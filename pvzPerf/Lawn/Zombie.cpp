@@ -1,5 +1,6 @@
 #include "Plant.h"
 #include "Board.h"
+#include "PlantCellIteration.h"
 #include "Zombie.h"
 #include "Motion.h"
 #include "CatapultState.h"
@@ -7080,23 +7081,14 @@ Zombie* Zombie::FindZombieTarget()
 //0x52E920
 void Zombie::SquishAllInSquare(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, int theX, int theY, ZombieAttackType theAttackType)
 {
-    // 玉米加农炮登记在两列，格内压扁只处理种植列。
-    for (int aLayer = 0; aLayer < PLANT_CELL_COUNT; aLayer++)
+    ForEachLivePlantPlantedAt(*mBoard, theX, theY, [&](Plant& plant)
     {
-        Plant* aPlant = mBoard->GetCellPlant(theY, theX, aLayer);
-        while (aPlant != nullptr)
-        {
-            Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Squish 不摘链但防御性前取
-            if (!aPlant->mDead && aPlant->mPlantCol == theX &&
-                !(theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky()) &&
-                aPlant->mSeedType != SeedType::SEED_SPIKEROCK && aPlant->mSeedType != SeedType::SEED_TALLNUT)
-            {
-                mBoard->mPlantsEaten++;
-                aPlant->Squish(ownerNowNs, visualNowNs, animationNowNs);
-            }
-            aPlant = aNext;
-        }
-    }
+        if ((theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && plant.IsSpiky()) ||
+            plant.mSeedType == SeedType::SEED_SPIKEROCK || plant.mSeedType == SeedType::SEED_TALLNUT)
+            return;
+        ++mBoard->mPlantsEaten;
+        plant.Squish(ownerNowNs, visualNowNs, animationNowNs);
+    });
 }
 
 //0x52E9A0
