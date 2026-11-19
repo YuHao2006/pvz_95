@@ -10612,7 +10612,7 @@ int Board::PixelToGridY(int theX, int theY)
 //0x41C650
 int Board::PixelToGridYKeepOnBoard(int theX, int theY)
 {
-	int aGridY = PixelToGridY(std::max(theX, 80), theY);
+	int aGridY = PixelToGridY(std::max(theX, LAWN_XMIN), theY);
 	return std::max(aGridY, 0);
 }
 
