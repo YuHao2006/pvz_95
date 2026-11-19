@@ -5251,7 +5251,7 @@ GridItem* Challenge::IZombieGetBrainTarget(Zombie* theZombie)
 	}
 	if (theZombie->mZombieType == ZOMBIE_BALLOON)
 	{
-		aZombieRect.mX += 25;
+		aZombieRect.mX += 15;
 	}
 
 	if (aZombieRect.mX > 20)
