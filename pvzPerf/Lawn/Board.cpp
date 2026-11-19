@@ -3471,12 +3471,6 @@ Zombie* Board::AddZombieInRow(ZombieType theZombieType, int theRow, int theFromW
 		return nullptr;
 	}
 
-	// @Patoke: implemented
-	if (theZombieType == ZombieType::ZOMBIE_YETI) {
-		if (mApp->IsAdventureMode() && mLevel == 40 && theFromWave >= 0)
-			ReportAchievement::GiveAchievement(mApp, Zombologist, true);
-	}
-
 	bool aVariant = !Rand(5);
 	const auto visualNowNs = mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
 	const bool preview = theFromWave == Zombie::ZOMBIE_WAVE_CUTSCENE || theFromWave == Zombie::ZOMBIE_WAVE_UI;
