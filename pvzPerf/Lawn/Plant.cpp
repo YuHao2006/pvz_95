@@ -2635,12 +2635,12 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
     mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
 
     MagnetItem* aMagnetItem = GetFreeMagnetItem();
-    const float aDrawHeight = PlantDrawHeightOffset(ownerNowNs, mBoard, this, mSeedType, mPlantCol, mRow);
     const auto aTakeTrack = [&](ReanimTrackId track, MagnetItemType type)
     {
         // Capture the visible track center before removing equipment or changing
         // animation. Magnet items draw from their scaled top-left, with the
         // receiving plant's height applied again by DrawMagnetItems.
+        const float aDrawHeight = PlantDrawHeightOffset(ownerNowNs, mBoard, this, mSeedType, mPlantCol, mRow);
         theZombie->GetTrackPosition(track, aMagnetItem->mPosX, aMagnetItem->mPosY);
         const auto sprite = static_cast<size_t>(kMagnetSprites[static_cast<size_t>(type)]);
         const TextureRegion& rect = MagnetAtlas::Images[sprite];
@@ -2696,11 +2696,12 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
     else if (theZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER)
     {
         int aDamageIndex = theZombie->GetShieldDamageIndex();
-        aTakeTrack(ReanimTrackId::Zombie_ladder_1,
-            (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_LADDER_1 + aDamageIndex));
-
         theZombie->DetachShield(ownerNowNs);
 
+        const auto& ladder = MagnetAtlas::Images[static_cast<size_t>(MagnetAtlas::Sprite::REANIM_ZOMBIE_LADDER_5)];
+        aMagnetItem->mPosX = theZombie->mX + 31.0f - ladder.mWidth / 2;
+        aMagnetItem->mPosY = theZombie->mY + 20.0f - ladder.mHeight / 2;
+        aMagnetItem->mItemType = static_cast<MagnetItemType>(MAGNET_ITEM_LADDER_1 + aDamageIndex);
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
     }
