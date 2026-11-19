@@ -820,7 +820,9 @@ void Board::PickZombieWaves()
 			}
 		}
 
-		if (mApp->mBoard && mApp->mGameMode != GameMode::GAMEMODE_CUSTOM_LEVEL)
+		if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_COLUMN)
+			aZombiePoints *= 6;
+		else if (mApp->mBoard && mApp->mGameMode != GameMode::GAMEMODE_CUSTOM_LEVEL)
 			aZombiePoints *= 4;
 		else if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_INVISIGHOUL ||
 		         mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_PORTAL_COMBAT)
