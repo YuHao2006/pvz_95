@@ -3210,11 +3210,8 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
             mBoard->mShakeAmountX = 1;
             mBoard->mShakeAmountY = -2;
 
-            if (mSeedType == SeedType::SEED_GIANT_WALLNUT)
-            {
-                aZombie->TakeDamage(ownerNowNs, visualNowNs, animationNowNs, 1'000'000, 0U);
-            }
-            else if (aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR && mState != PlantState::STATE_NOTREADY)
+            if (mSeedType == SeedType::SEED_GIANT_WALLNUT ||
+                (aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR && mState != PlantState::STATE_NOTREADY))
             {
                 aZombie->TakeDamage(ownerNowNs, visualNowNs, animationNowNs, 1800, 0U);
             }
