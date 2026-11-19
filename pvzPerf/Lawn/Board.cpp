@@ -3359,8 +3359,8 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType)
 	{
 		return false;
 	}
-	// “自古一路无巨人”（生存模式除外）
-	if (theRow == 0 && !mApp->IsSurvivalMode())
+	// 95 版仅在无尽生存中允许巨人从第一路入场。
+	if (theRow == 0 && !mApp->IsSurvivalEndless(mApp->mGameMode))
 	{
 		if (theZombieType == ZombieType::ZOMBIE_GARGANTUAR || theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)
 		{
