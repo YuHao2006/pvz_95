@@ -1612,7 +1612,7 @@ void Zombie::PogoBreak(std::int64_t ownerNowNs, unsigned int theDamageFlags)
 //0x525460
 bool Zombie::IsBouncingPogo()
 {
-    return mZombiePhase >= ZombiePhase::PHASE_POGO_BOUNCING && mZombiePhase <= ZombiePhase::PHASE_POGO_FORWARD_BOUNCE_2; // 上界收紧：BOUNCE_7+ 不可达
+    return mZombiePhase >= ZombiePhase::PHASE_POGO_BOUNCING && mZombiePhase <= ZombiePhase::PHASE_POGO_FORWARD_BOUNCE_7;
 }
 
 //0x525480
@@ -1622,7 +1622,7 @@ void Zombie::UpdateZombiePogo(std::int64_t ownerNowNs)
         return;
 
     float aHeight = 40.0f;
-    if (mZombiePhase == ZombiePhase::PHASE_POGO_HIGH_BOUNCE_1) // 上界收紧：HIGH_BOUNCE_2+ 不可达（仅 1 被赋值）
+    if (mZombiePhase >= ZombiePhase::PHASE_POGO_HIGH_BOUNCE_1 && mZombiePhase <= ZombiePhase::PHASE_POGO_HIGH_BOUNCE_6)
     {
         aHeight = 50.0f + 20.0f * (mZombiePhase - ZombiePhase::PHASE_POGO_HIGH_BOUNCE_1);
     }
@@ -1630,7 +1630,10 @@ void Zombie::UpdateZombiePogo(std::int64_t ownerNowNs)
     {
         aHeight = 90.0f;
     }
-    // FORWARD_BOUNCE_7 分支已删（不可达）
+    else if (mZombiePhase == ZombiePhase::PHASE_POGO_FORWARD_BOUNCE_7)
+    {
+        aHeight = 170.0f;
+    }
     mAltitude = TodAnimateCurveNs(POGO_BOUNCE_TIME * 10'000'000LL, 0, mPhaseCounter.mNanoseconds, 9.0f, aHeight + 9.0f, Curves::BounceSlowMiddle);
     mFrame = ClampInt(3 - mAltitude / 3, 0, 3);
 
