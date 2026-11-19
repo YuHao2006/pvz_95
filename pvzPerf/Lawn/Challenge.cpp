@@ -4691,7 +4691,7 @@ void Challenge::IZombieMouseDownWithZombie(int theX, int theY, int theClickCount
 		SeedType aSeedType = mBoard->mCursorObject->mType;
 		int aGridX = mBoard->PlantingPixelToGridX(theX, theY, aSeedType);
 		int aGridY = mBoard->PlantingPixelToGridY(theX, theY, aSeedType);
-		if (aGridX != -1 && aGridY != -1 && theClickCount)
+		if (aGridX != -1 && aGridY != -1)
 		{
 			if (CanPlantAt(aGridX, aGridY, aSeedType) == PLANTING_OK)
 			{
@@ -5183,20 +5183,7 @@ int Challenge::IsZombieSeedType(SeedType theSeedType)
 	return
 		theSeedType == SEED_ZOMBIQUARIUM_SNORKLE ||
 		theSeedType == SEED_ZOMBIQUARIUM_TROPHY ||
-		theSeedType == SEED_ZOMBIE_NORMAL ||
-		theSeedType == SEED_ZOMBIE_TRAFFIC_CONE ||
-		theSeedType == SEED_ZOMBIE_POLEVAULTER ||
-		theSeedType == SEED_ZOMBIE_PAIL ||
-		theSeedType == SEED_ZOMBIE_LADDER ||
-		theSeedType == SEED_ZOMBIE_DIGGER ||
-		theSeedType == SEED_ZOMBIE_BUNGEE ||
-		theSeedType == SEED_ZOMBIE_FOOTBALL ||
-		theSeedType == SEED_ZOMBIE_BALLOON ||
-		theSeedType == SEED_ZOMBIE_SCREEN_DOOR ||
-		// SEED_ZOMBONI / SEED_ZOMBIE_POGO 已删（不可达：I,Zombie 全关卡不投放）
-		theSeedType == SEED_ZOMBIE_DANCER ||
-		theSeedType == SEED_ZOMBIE_GARGANTUAR ||
-		theSeedType == SEED_ZOMBIE_IMP;
+		(theSeedType >= SEED_ZOMBIE_NORMAL && theSeedType <= SEED_ZOMBIE_IMP);
 }
 
 //0x42B590
