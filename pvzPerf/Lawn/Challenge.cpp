@@ -5122,10 +5122,7 @@ void Challenge::IZombieStart()
 //0x42B340
 void Challenge::IZombieUpdate()
 {
-	// GOTY 1.2.0.1073 counts every live sun coin on the lawn before deciding
-	// that the player can no longer afford a zombie.  CountSunBeingCollected()
-	// only includes coins already flying toward the counter and reproduces the
-	// older false-loss bug when a sunflower's sun is still resting on the lawn.
+	// All live sun counts toward survival, including sun still on the lawn.
 	int aSunMoney = mBoard->mSunMoney;
 	Coin* aSunCoin = nullptr;
 	while (mBoard->IterateCoins(aSunCoin))
