@@ -2832,7 +2832,6 @@ void Plant::UpdateMagnetShroom(std::int64_t ownerNowNs)
         while (mBoard->IterateZombiesInRowRange(mRow - 2, mRow + 2, aZombie))
         {
             int aDiffY = aZombie->mRow - mRow;
-            Rect aZombieRect = aZombie->GetZombieRect();
 
             if (aZombie->mMindControlled)
                 continue;
@@ -2846,7 +2845,7 @@ void Plant::UpdateMagnetShroom(std::int64_t ownerNowNs)
             if (aZombie->IsDeadOrDying())
                 continue;
 
-            if (aZombieRect.mX > BOARD_WIDTH || aDiffY > 2 || aDiffY < -2)
+            if (aDiffY > 2 || aDiffY < -2)
                 continue;
 
             if (aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
@@ -2863,7 +2862,11 @@ void Plant::UpdateMagnetShroom(std::int64_t ownerNowNs)
                 aZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING))
                 continue;
 
-            int aRadius = aZombie->mIsEating ? 320 : 270;
+            const Rect aZombieRect = aZombie->GetZombieRect();
+            if (aZombieRect.mX > BOARD_WIDTH)
+                continue;
+
+            const int aRadius = aZombie->mIsEating ? 320 : 270;
             if (GetCircleRectOverlap((mX), (mY) + 20, aRadius, aZombieRect))
             {
                 float aDistance = Distance2D((mX), (mY), aZombieRect.mX, aZombieRect.mY);
