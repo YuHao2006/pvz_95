@@ -293,7 +293,7 @@ public:
     void                            UpdateDancerWalking() { ; }
     void                            StartEating(std::int64_t ownerNowNs);
     void                            StopEating(std::int64_t ownerNowNs);
-    void                            UpdateAnimSpeed(std::int64_t ownerNowNs);
+    Reanimation*                            UpdateAnimSpeed(std::int64_t ownerNowNs);
     /*inline*/ void                 ReanimShowRange(const ReanimTrackIdRange& theTrackRange, int theRenderGroup);
     void                            PlayDeathAnim(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, unsigned int theDamageFlags);
     void                            UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);

@@ -5225,9 +5225,12 @@ void Plant::BurnRow(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int6
             aZombie->mIceTrapEndTimeNs = ReanimClock::Add(ownerNowNs, 7'500'000'000LL);
             aZombie->mChilledEndTimeNs = ReanimClock::Add(ownerNowNs, 25'000'000'000LL);
             aZombie->ApplyBurn(ownerNowNs, visualNowNs, animationNowNs, 0);
-            aZombie->UpdateAnimSpeed(ownerNowNs);
-            // The original hit inherits the chilled animation status byte.
-            const unsigned int damageFlags = aZombie->mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD ? 3U : 0xffU;
+            const Reanimation* body = aZombie->UpdateAnimSpeed(ownerNowNs);
+            // The 95 hit inherits the animation update result, including its early exits.
+            unsigned int damageFlags = aZombie->mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD ? 3U : 0xffU;
+            if (!body)
+                damageFlags = aZombie->IsOnBoard() ? static_cast<unsigned int>(aZombie->mBodyReanimID)
+                                                  : static_cast<unsigned int>(aZombie->mFromWave);
             aZombie->TakeDamage(ownerNowNs, visualNowNs, animationNowNs, 1000, damageFlags);
         }
     }

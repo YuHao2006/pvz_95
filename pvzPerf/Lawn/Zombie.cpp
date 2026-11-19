@@ -7287,27 +7287,27 @@ void Zombie::ApplyAnimRate(std::int64_t ownerNowNs, float theAnimRate)
 }
 
 //0x52F050
-void Zombie::UpdateAnimSpeed(std::int64_t ownerNowNs)
+Reanimation* Zombie::UpdateAnimSpeed(std::int64_t ownerNowNs)
 {
     const auto aStatusNowNs = ownerNowNs;
 
     if (!IsOnBoard())
-        return;
+        return nullptr;
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
     if (aBodyReanim == nullptr)
-        return;
+        return nullptr;
 
     if (IsImmobilizied(ownerNowNs) || (mYuckyFace && aStatusNowNs-mYuckyFaceStartTimeNs < 1'700'000'000))
     {
         ApplyAnimRate(ownerNowNs, 0.0f);
-        return;
+        return aBodyReanim;
     }
 
     if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_UP_TO_EAT || mZombiePhase == ZombiePhase::PHASE_SNORKEL_DOWN_FROM_EAT || IsDeadOrDying())
     {
         ApplyAnimRate(ownerNowNs, mOriginalAnimRate);
-        return;
+        return aBodyReanim;
     }
 
     if (mIsEating)
@@ -7346,6 +7346,7 @@ void Zombie::UpdateAnimSpeed(std::int64_t ownerNowNs)
             }
         }
     }
+    return aBodyReanim;
 }
 
 void Zombie::ConvertToNormalZombie(std::int64_t ownerNowNs)
