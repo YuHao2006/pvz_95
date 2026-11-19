@@ -458,7 +458,7 @@ void AlmanacDialog::DrawPlants(Graphics* g)
 	DrawAtlasImage(g,aTexture,AlmanacAtlas::Images[static_cast<unsigned>(AlmanacSprite::ALMANAC_PLANTCARD)],459,86);
 	PlantDefinition& aPlantDef = GetPlantDefinition(mSelectedSeed);
 	SexyString aName = Plant::GetNameString(mSelectedSeed, SEED_NONE);
-	SexyString aDescriptionName = EntityPlantDescription(mSelectedSeed);
+	const SexyString& aDescriptionName = EntityPlantDescription(mSelectedSeed);
 	TodDrawString(g, aName, 617, 288, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
 	Rect aDescRect(485, 309, 258, 205); // stop above the Cost/Recharge row (y=520)
 	int aTextHeight = TodDrawStringWrappedHelper(g, aDescriptionName, aDescRect, Sexy::FONT_BRIANNETOD12, Color(40, 50, 90), DS_ALIGN_LEFT, false);
