@@ -538,7 +538,7 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 
 //0x46D490
 // GOTY @Patoke: 0x471B41
-void Projectile::UpdateLobMotion()
+void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 {
 	if (mProjectileType == ProjectileType::PROJECTILE_COBBIG && mPosZ < -700.0f)
 	{
@@ -551,19 +551,19 @@ void Projectile::UpdateLobMotion()
 		mRotation = -PI / 2;
 	}
 
-	mVelZ += Sexy::UpdateDelta(mAccZ);
+	mVelZ += mAccZ * motionTicks;
 	if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_HIGH_GRAVITY)
-		mVelZ += Sexy::UpdateDelta(mAccZ);
-	mPosX += Sexy::UpdateDelta(mVelX);
-	mPosY += Sexy::UpdateDelta(mVelY);
-	mPosZ += Sexy::UpdateDelta(mVelZ);
+		mVelZ += mAccZ * motionTicks;
+	mPosX += mVelX * motionTicks;
+	mPosY += mVelY * motionTicks;
+	mPosZ += mVelZ * motionTicks;
 
 	const bool isRising = mVelZ < 0.0f;
 	if (isRising && (mProjectileType == ProjectileType::PROJECTILE_BASKETBALL || mProjectileType == ProjectileType::PROJECTILE_COBBIG))
 	{
 		return;
 	}
-	if (ProjectileAge(*this) > 20)
+	if (ageTicks > 20)
 	{
 		if (isRising)
 		{
@@ -839,13 +839,13 @@ void Projectile::UpdateNormalMotion()
 }
 
 //0x46DC70
-void Projectile::UpdateMotion()
+void Projectile::UpdateMotion(float motionTicks, double ageTicks)
 {
 	const int oldRow = mRow;
 	const float oldRoofY = mBoard->GetPosYBasedOnRow(mPosX, oldRow);
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED)
 	{
-		UpdateLobMotion();
+		UpdateLobMotion(motionTicks, ageTicks);
 	}
 	else
 	{
@@ -1084,14 +1084,29 @@ void Projectile::Update()
 	static_assert(sizeof(kImmediateRender) / sizeof(kImmediateRender[0]) == (int)ProjectileType::NUM_PROJECTILES,
 		"直飞槽位须与 ProjectileType 枚举同步");
 	int aTime = kImmediateRender[mProjectileType] ? 0 : 20;
-	if (ProjectileAge(*this) > aTime)
+	constexpr std::int64_t tickNs = 10'000'000;
+	const auto ageNs = ReanimClock::Subtract(ProjectileNow(*this), mCreationTimeNs);
+	const double ageTicks = static_cast<double>(ageNs) / tickNs;
+	if (ageTicks > aTime)
 	{
 		mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
 	}
 
 	mRotation += Sexy::UpdateDelta(mRotationSpeed);
 
-	UpdateMotion();
+	if (mProjectileType == ProjectileType::PROJECTILE_COBBIG && mMotionType == ProjectileMotion::MOTION_LOBBED)
+	{
+		// The apex changes position before the same tick applies the roof slope.
+		// Resolve each complete tick in order, including the first update at launch.
+		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
+		const auto firstTick = ageNs == 0 ? 0 : previousAgeNs / tickNs + 1;
+		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
+			UpdateMotion(1.0f, static_cast<double>(tick));
+	}
+	else
+	{
+		UpdateMotion(static_cast<float>(Sexy::gUpdateTicks), ageTicks);
+	}
 	AttachmentUpdateAndMoveAt(mAttachmentID, mPosX, mPosY + mPosZ,
 		static_cast<std::int64_t>(mBoard->mLevelTimeNs), Sexy::gUpdateIntervalNs);
 }

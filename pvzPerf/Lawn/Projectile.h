@@ -56,10 +56,10 @@ public:
     void                    DrawShadow(Graphics* g);
     void                    Die();
     void                    DoImpact(Zombie* theZombie);
-    void                    UpdateMotion();
+    void                    UpdateMotion(float motionTicks, double ageTicks);
     void                    CheckForCollision();
     [[nodiscard]] Zombie*                 FindCollisionTarget();
-    void                    UpdateLobMotion();
+    void                    UpdateLobMotion(float motionTicks, double ageTicks);
     void                    CheckForHighGround();
     bool                    CantHitHighGround();
     void                    DoSplashDamage(Zombie* theZombie);
