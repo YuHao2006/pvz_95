@@ -29,7 +29,6 @@
 #include "Sexy.TodLib/TodParticle.h"
 #include "Sexy.TodLib/EffectSystem.h"
 #include "Sexy.TodLib/TodStringFile.h"
-#include "Widget/AchievementsWidget.h"
 #include "Sexy.TodLib/generated/SceneAtlasData.h"
 #include "graphics/AtlasDraw.h"
 #include <array>
@@ -3242,22 +3241,16 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
                 // Bowling and ZenGarden are mutually exclusive: this original
                 // auxiliary slot counts impacts here, in legacy integer units.
                 mZenProductionCountdown += 1;
-                // B 形态 -> 常量表 kBowlingBounceCoins（原 4 支链合并）：行序 =
-                // impact count-2 直下标（==2/==3/==4 各一槽，>=5 收敛末槽）；
-                // 四支共有的 SPAWN_SUN 音效提至分发前；>=5 支的成就发放为唯一
-                // 动作差异，以 mAchv 位承载。多枚币按偏移升序逐枚投放在循环中
-                // 保持原调用次序。
                 static constexpr struct
                 {
                     int mCount;
                     CoinType mCoin;
                     int mOffsets[3];
-                    bool mAchv;
                 } kBowlingBounceCoins[] = {
-                    /* impacts == 2 */ { 1, CoinType::COIN_SILVER, { 0, 0, 0 }, false },
-                    /* impacts == 3 */ { 2, CoinType::COIN_SILVER, { -5, 5, 0 }, false },
-                    /* impacts == 4 */ { 3, CoinType::COIN_SILVER, { -10, 0, 10 }, false },
-                    /* impacts >= 5 */ { 1, CoinType::COIN_GOLD, { 0, 0, 0 }, true },
+                    /* impacts == 2 */ { 1, CoinType::COIN_SILVER, { 0, 0, 0 } },
+                    /* impacts == 3 */ { 2, CoinType::COIN_SILVER, { -5, 5, 0 } },
+                    /* impacts == 4 */ { 3, CoinType::COIN_SILVER, { -10, 0, 10 } },
+                    /* impacts >= 5 */ { 1, CoinType::COIN_GOLD, { 0, 0, 0 } },
                 };
                 static_assert(sizeof(kBowlingBounceCoins) / sizeof(kBowlingBounceCoins[0]) == 4, "kBowlingBounceCoins 槽位（2/3/4/>=5）");
 
@@ -3270,10 +3263,6 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
                     for (int i = 0; i < aRow.mCount; i++)
                     {
                         mBoard->AddCoin(aPosX + aRow.mOffsets[i], aPosY, aRow.mCoin, CoinMotion::COIN_MOTION_COIN);
-                    }
-                    if (aRow.mAchv)
-                    {
-                        ReportAchievement::GiveAchievement(mApp, RollSomeHeads, true); // @Patoke: add achievement
                     }
                 }
             }
