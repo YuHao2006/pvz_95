@@ -244,8 +244,7 @@ void LawnMower::Update()
 
     Rect aAttackRect = GetLawnMowerAttackRect();
     Zombie* aZombie = nullptr;
-    // 行段纯行路径（2026-10-04 用户裁决：主动偏离 1073，删 Boss 检测——
-    // 割草机不能击杀/伤害僵王；纯行段迭代不吐 Boss，体内 Boss 判定删除）
+    // The row-only iterator already excludes the boss, as the mower collision check requires.
     while (mBoard->IterateZombiesInRowOnly(mRow, aZombie))
     {
         if (aZombie->mZombiePhase != ZombiePhase::PHASE_ZOMBIE_MOWERED && 
@@ -256,7 +255,7 @@ void LawnMower::Update()
             int aOverlap = GetRectOverlap(aAttackRect, aZombieRect);
             if (aOverlap > (aZombie->mZombieType == ZombieType::ZOMBIE_BALLOON ? 20 : 0))
             {
-                // �ļ���ʬ���������Ľ�ʬ������������С�Ƴ�
+                // Bungees and headless zombies can be hit once the mower is moving.
                 if (mMowerState != LawnMowerState::MOWER_READY || (aZombie->mZombieType != ZombieType::ZOMBIE_BUNGEE && aZombie->mHasHead))
                 {
                     MowZombie(aZombie);
