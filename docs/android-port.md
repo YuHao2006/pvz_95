@@ -70,7 +70,7 @@ Activity 不是独立的游戏逻辑更新线程。正常 Quit 完成存档、�
 
 交换链采用600高的逻辑输出，SurfaceFlinger 负责缩放到物理显示；触点仍取实际窗口坐标。
 `SUBOPTIMAL_KHR` 可继续呈现，只有失效表面／尺寸变化等条件触发重建，防止逐帧重建。
-帧资源、纹理生命周期和各后端差异见[GPU提交](gpu-submission.md)，不在此重复维护性能数值。
+帧资源、纹理生命周期和各后端差异见[GPU提交](archive/performance/gpu-submission.md)，不在此重复维护性能数值。
 
 Android HDR 当前禁用，设置项 disabled，旧配置的 `hdr=true` 静默归一为 false。
 保留的 `PVZ_ANDROID_HDR_TEST` 仅供后续调查，不凭“支持HDR”的系统标志开启发行路径。
@@ -79,4 +79,4 @@ Windows 的 HDR 结论不外推到 Android。HLSL 缩放链不属于 Android 发
 
 签名、ZIP／ELF16KiB对齐、库／PAK／shader 配对检查不等于实机验收。
 准确范围记录于对应发行附件的 `build-verification.json`。
-完整测试入口见[验证说明](validation.md)，性能原始数据与口径见[性能总账](perf-fix-ledger.md)。
+完整测试入口见[验证说明](validation.md)，性能原始数据与口径见[性能总账](archive/performance/perf-fix-ledger.md)。

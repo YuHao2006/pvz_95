@@ -494,12 +494,15 @@ void Challenge::StartLevel()
 			}
 		}
 	}
-	if (mApp->IsWallnutBowlingLevel())
+	if (mApp->mBoard)
 	{
 		mBoard->mNextZombieWaveTimeNs = static_cast<long long>(mBoard->mLevelTimeNs) + 2'000'000'000LL;
 		mBoard->mZombieWaveCountdownDurationNs = mBoard->mNextZombieWaveTimeNs - static_cast<long long>(mBoard->mLevelTimeNs);
-		mBoard->mSeedBank->AddSeed(SEED_WALLNUT);
+		mBoard->mSeedBank->AddSeed(SEED_NONE);
 		mConveyorBeltCounter = 400;
+	}
+	if (mApp->IsWallnutBowlingLevel())
+	{
 		mShowBowlingLine = true;
 	}
 	if (aGameMode == GAMEMODE_LIMBO_SHOVEL || aGameMode == GAMEMODE_LIMBO_SQUIRREL)
@@ -620,23 +623,12 @@ int Challenge::BeghouledTwistMoveCausesMatch(int theGridX, int theGridY, Beghoul
 	if (theGridX == -1 || !BeghouledTwistValidMove(theGridX, theGridY, theBoardState))
 		return false;
 
-	SeedType aSeed1 = theBoardState->mSeedType[theGridX][theGridY];
-	SeedType aSeed2 = theBoardState->mSeedType[theGridX + 1][theGridY];
-	SeedType aSeed3 = theBoardState->mSeedType[theGridX][theGridY + 1];
-	SeedType aSeed4 = theBoardState->mSeedType[theGridX + 1][theGridY + 1];
-
-	theBoardState->mSeedType[theGridX + 1][theGridY] = aSeed1;
-	theBoardState->mSeedType[theGridX + 1][theGridY + 1] = aSeed2;
-	theBoardState->mSeedType[theGridX][theGridY] = aSeed3;
-	theBoardState->mSeedType[theGridX][theGridY + 1] = aSeed4;
-
-	int aHasMatch = BeghouledBoardHasMatch(theBoardState);
-
-	theBoardState->mSeedType[theGridX][theGridY] = aSeed1;
-	theBoardState->mSeedType[theGridX + 1][theGridY] = aSeed2;
-	theBoardState->mSeedType[theGridX][theGridY + 1] = aSeed3;
-	theBoardState->mSeedType[theGridX + 1][theGridY + 1] = aSeed4;
-
+	auto& cells = theBoardState->mSeedType;
+	std::swap(cells[theGridX][theGridY], cells[theGridX + 1][theGridY + 1]);
+	std::swap(cells[theGridX + 1][theGridY], cells[theGridX][theGridY + 1]);
+	const int aHasMatch = BeghouledBoardHasMatch(theBoardState);
+	std::swap(cells[theGridX][theGridY], cells[theGridX + 1][theGridY + 1]);
+	std::swap(cells[theGridX + 1][theGridY], cells[theGridX][theGridY + 1]);
 	return aHasMatch;
 }
 
@@ -666,39 +658,40 @@ void Challenge::BeghouledTwistMouseDown(int x, int y)
 	int aGridX, aGridY;
 	if (BeghouledTwistSquareFromMouse(x, y, aGridX, aGridY) && BeghouledTwistValidMove(aGridX, aGridY, &aBoardState))
 	{
-		Plant* aPlant1 = mBoard->GetTopPlantAt(aGridX, aGridY, TOPPLANT_ANY);
-		Plant* aPlant2 = mBoard->GetTopPlantAt(aGridX + 1, aGridY, TOPPLANT_ANY);
-		Plant* aPlant3 = mBoard->GetTopPlantAt(aGridX, aGridY + 1, TOPPLANT_ANY);
-		Plant* aPlant4 = mBoard->GetTopPlantAt(aGridX + 1, aGridY + 1, TOPPLANT_ANY);
-		if (!BeghouledTwistMoveCausesMatch(aGridX, aGridY, &aBoardState))
+		Plant* plants[4];
+		for (int i = 0; i < 4; ++i)
+			plants[i] = mBoard->GetTopPlantAt(aGridX + i % 2, aGridY + i / 2, TOPPLANT_ANY);
+
+		const bool hasMatch = BeghouledTwistMoveCausesMatch(aGridX, aGridY, &aBoardState);
+		for (int i = 0; i < 4; ++i)
 		{
-			{ aPlant1->mX = (mBoard->GridToPixelX(aPlant1->mPlantCol, aPlant1->mRow) + 20); aPlant1->mRootBindingGeneration = 0; }
-			aPlant2->mY = (mBoard->GridToPixelY(aPlant2->mPlantCol, aPlant2->mRow) + 20);
-			aPlant3->mY = (mBoard->GridToPixelY(aPlant3->mPlantCol, aPlant3->mRow) - 20);
-			{ aPlant4->mX = (mBoard->GridToPixelX(aPlant4->mPlantCol, aPlant4->mRow) - 20); aPlant4->mRootBindingGeneration = 0; }
-			mApp->PlayFoley(FOLEY_FLOOP);
+			Plant& plant = *plants[i];
+			const int oldCol = plant.mPlantCol;
+			const int oldRow = plant.mRow;
+			const int dx = (i % 2 == 0) ? 1 : -1;
+			const int dy = (i < 2) ? 1 : -1;
+			if (hasMatch)
+			{
+				plant.mPlantCol += dx;
+				plant.mRow += dy;
+				plant.mRenderOrder = plant.CalcRenderOrder();
+				mBoard->MovePlantCellBucket(&plant, oldRow, oldCol);
+			}
+			else
+			{
+				plant.mX = mBoard->GridToPixelX(oldCol, oldRow) + 20 * dx;
+				plant.mY = mBoard->GridToPixelY(oldCol, oldRow) + 20 * dy;
+				plant.mRootBindingGeneration = 0;
+			}
+		}
+
+		if (hasMatch)
+		{
+			BeghouledStartFalling(STATECHALLENGE_BEGHOULED_MOVING);
 		}
 		else
 		{
-			// 格桶同步（2026-10-04）：twist 旋转四连移直写坐标——普通拖拽
-			// 交换已挂桶，此 twist 变体漏挂（同 FallIntoSquare 病）
-			const int anOldCol1 = aPlant1->mPlantCol;
-			aPlant1->mPlantCol++;
-			aPlant1->mRenderOrder = aPlant1->CalcRenderOrder();
-			mBoard->MovePlantCellBucket(aPlant1, aPlant1->mRow, anOldCol1);
-			const int anOldRow2 = aPlant2->mRow;
-			aPlant2->mRow++;
-			aPlant2->mRenderOrder = aPlant2->CalcRenderOrder();
-			mBoard->MovePlantCellBucket(aPlant2, anOldRow2, aPlant2->mPlantCol);
-			const int anOldRow3 = aPlant3->mRow;
-			aPlant3->mRow--;
-			aPlant3->mRenderOrder = aPlant3->CalcRenderOrder();
-			mBoard->MovePlantCellBucket(aPlant3, anOldRow3, aPlant3->mPlantCol);
-			const int anOldCol4 = aPlant4->mPlantCol;
-			aPlant4->mPlantCol--;
-			aPlant4->mRenderOrder = aPlant4->CalcRenderOrder();
-			mBoard->MovePlantCellBucket(aPlant4, aPlant4->mRow, anOldCol4);
-			BeghouledStartFalling(STATECHALLENGE_BEGHOULED_MOVING);
+			mApp->PlayFoley(FOLEY_FLOOP);
 		}
 	}
 }
@@ -1352,7 +1345,7 @@ int MouseDownChallengeDefault(Challenge&, int, int, int, HitResult&)
 
 int MouseDownChallengeBeghouled(Challenge& c, int x, int y, int, HitResult& hit)
 {
-	if (c.mChallengeState != STATECHALLENGE_NORMAL || hit.mObjectType != OBJECT_TYPE_PLANT)
+	if (hit.mObjectType != OBJECT_TYPE_PLANT)
 		return false;
 	c.BeghouledDragStart(x, y);
 	return true;
@@ -1360,8 +1353,6 @@ int MouseDownChallengeBeghouled(Challenge& c, int x, int y, int, HitResult& hit)
 
 int MouseDownChallengeTwist(Challenge& c, int x, int y, int, HitResult&)
 {
-	if (c.mChallengeState != STATECHALLENGE_NORMAL)
-		return false;
 	c.BeghouledTwistMouseDown(x, y);
 	// The original twist path also lets Board process the hit afterwards.
 	return false;
@@ -1415,16 +1406,6 @@ int MouseDownChallengeAquarium(Challenge& c, int x, int y, int clicks, HitResult
 	return false;
 }
 
-int MouseDownChallengeVases(Challenge& c, int, int, int, HitResult& hit)
-{
-	if (hit.mObjectType == OBJECT_TYPE_SCARY_POT)
-	{
-		c.ScaryPotterMalletPot(static_cast<GridItem*>(hit.mObject));
-		return true;
-	}
-	return false;
-}
-
 int MouseDownChallengeAdventure(Challenge& c, int x, int y, int clicks, HitResult& hit)
 {
 	// Adventure predicates use the profile level, including out-of-range no-ops.
@@ -1453,7 +1434,18 @@ int MouseDownChallengePlaying(Challenge& c, int x, int y, int clicks, HitResult&
 	}
 	if (hit.mObjectType == OBJECT_TYPE_COIN && clicks >= 0)
 		return false;
-	return Handler(c, x, y, clicks, hit);
+	if constexpr (Handler == MouseDownChallengeBeghouled || Handler == MouseDownChallengeTwist)
+	{
+		if (c.mChallengeState != STATECHALLENGE_NORMAL)
+			return false;
+	}
+	if (Handler(c, x, y, clicks, hit))
+		return true;
+	if (hit.mObjectType != OBJECT_TYPE_SCARY_POT)
+		return false;
+	c.ScaryPotterMalletPot(static_cast<GridItem*>(hit.mObject));
+	c.mBoard->ClearCursor();
+	return true;
 }
 }
 
@@ -1461,7 +1453,6 @@ constexpr std::array<Challenge::MouseDownFn, NUM_LEVELS> Challenge::kAdventureCh
 	std::array<MouseDownFn, NUM_LEVELS> handlers{};
 	handlers.fill(MouseDownChallengeDefault);
 	handlers[15 - 1] = MouseDownChallengeWhack;
-	handlers[35 - 1] = MouseDownChallengeVases;
 	return handlers;
 }();
 
@@ -1474,8 +1465,6 @@ constexpr std::array<Challenge::MouseDownFn, NUM_GAME_MODES> Challenge::kChallen
 	handlers[GAMEMODE_MINIGAME_SLOT_MACHINE] = MouseDownChallengePlaying<MouseDownChallengeSlotMachine>;
 	handlers[GAMEMODE_MINIGAME_WHACK_A_ZOMBIE] = MouseDownChallengePlaying<MouseDownChallengeWhack>;
 	handlers[GAMEMODE_MINIGAME_ZOMBIQUARIUM] = MouseDownChallengePlaying<MouseDownChallengeAquarium>;
-	for (int mode = GAMEMODE_SCARY_POTTER_1; mode <= GAMEMODE_SCARY_POTTER_ENDLESS; ++mode)
-		handlers[mode] = MouseDownChallengePlaying<MouseDownChallengeVases>;
 	handlers[GAMEMODE_LIMBO_ZEN_GARDEN] = MouseDownChallengeGarden;
 	return handlers;
 }();
@@ -1844,16 +1833,16 @@ namespace
 		{ SeedType::SEED_CHERRYBOMB, 10 },
 	};
 	constexpr ConveyorSeedRow kConveyorRowsPortalCombat[] = {
-		{ SeedType::SEED_PEASHOOTER, 25 }, { SeedType::SEED_REPEATER, 20 }, { SeedType::SEED_TORCHWOOD, 10 },
-		{ SeedType::SEED_CACTUS, 15 }, { SeedType::SEED_WALLNUT, 15 }, { SeedType::SEED_CHERRYBOMB, 15 },
+		{ SeedType::SEED_THREEPEATER, 25 }, { SeedType::SEED_REPEATER, 20 }, { SeedType::SEED_TORCHWOOD, 10 },
+		{ SeedType::SEED_CACTUS, 15 }, { SeedType::SEED_EXPLODE_O_NUT, 15 }, { SeedType::SEED_DOOMSHROOM, 15 },
 	};
 	constexpr ConveyorSeedRow kConveyorRowsColumn[] = {
 		{ SeedType::SEED_FLOWERPOT, 155 }, { SeedType::SEED_MELONPULT, 5 }, { SeedType::SEED_CHOMPER, 5 },
 		{ SeedType::SEED_PUMPKINSHELL, 15 }, { SeedType::SEED_JALAPENO, 10 }, { SeedType::SEED_SQUASH, 10 },
 	};
 	constexpr ConveyorSeedRow kConveyorRowsInvisighoul[] = {
-		{ SeedType::SEED_PEASHOOTER, 25 }, { SeedType::SEED_WALLNUT, 15 }, { SeedType::SEED_KERNELPULT, 5 },
-		{ SeedType::SEED_SQUASH, 15 }, { SeedType::SEED_LILYPAD, 30 }, { SeedType::SEED_ICESHROOM, 10 },
+		{ SeedType::SEED_THREEPEATER, 25 }, { SeedType::SEED_WALLNUT, 15 }, { SeedType::SEED_KERNELPULT, 5 },
+		{ SeedType::SEED_CHERRYBOMB, 15 }, { SeedType::SEED_LILYPAD, 30 }, { SeedType::SEED_ICESHROOM, 10 },
 	};
 
 	// 冒险关卡→出卡序列表（B 形态）：mLevel-1 直下标（1..50）；mRows == nullptr = 原链落空（断言）。
@@ -2135,7 +2124,7 @@ void Challenge::UpdateRainingSeeds()
 	if (mBoard->HasLevelAwardDropped() || --mChallengeStateCounter != 0)
 		return;
 
-	mChallengeStateCounter = RandRangeInt(500, 999);
+	mChallengeStateCounter = RandRangeInt(200, 699);
 
 	Coin* aCoin = mBoard->AddCoin(RandRangeInt(100, 649), 60, COIN_USABLE_SEED_PACKET, COIN_MOTION_FROM_SKY_SLOW);
 
@@ -2363,7 +2352,6 @@ void UpdateChallengeSeedBank(Challenge& challenge)
 
 void UpdateChallengeVases(Challenge& challenge, std::uint64_t)
 {
-	challenge.ScaryPotterUpdate();
 	UpdateChallengeSeedBank(challenge);
 }
 
@@ -2377,6 +2365,7 @@ void UpdateChallengeWhack(Challenge& challenge, std::uint64_t)
 void UpdateChallengeBeghouled(Challenge& challenge, std::uint64_t)
 {
 	challenge.UpdateBeghouled();
+	challenge.ScaryPotterUpdate();
 }
 
 void UpdateChallengeIZombie(Challenge& challenge, std::uint64_t)
@@ -2434,13 +2423,6 @@ constexpr std::array<Challenge::UpdateFn, NUM_GAME_MODES> Challenge::kChallengeU
 	updates[GAMEMODE_LIMBO_SQUIRREL] = +[](Challenge& c, std::uint64_t) { c.SquirrelUpdate(); };
 	updates[GAMEMODE_MINIGAME_ZOMBIQUARIUM] = +[](Challenge& c, std::uint64_t) { c.ZombiquariumUpdate(); };
 	updates[GAMEMODE_TREE_OF_WISDOM] = +[](Challenge& c, std::uint64_t) { c.TreeOfWisdomUpdate(); };
-	updates[GAMEMODE_LIMBO_ICE] = +[](Challenge& c, std::uint64_t deltaNs) {
-		if (c.mBoard->mLevelTimeNs - deltaNs < 30'000'000'000 && c.mBoard->mLevelTimeNs >= 30'000'000'000)
-		{
-			c.mApp->PlayFoley(FOLEY_FLOOP);
-			c.mApp->PlaySample(Sexy::SOUND_LOSEMUSIC);
-		}
-	};
 	updates[GAMEMODE_MINIGAME_LAST_STAND] = +[](Challenge& c, std::uint64_t) { c.LastStandUpdate(); };
 	return updates;
 }();
@@ -2477,7 +2459,12 @@ void Challenge::Update(std::uint64_t theLevelDeltaNs)
 	{
 		UpdateConveyorBelt();
 	}
-	kChallengeUpdates[mApp->mGameMode](*this, theLevelDeltaNs);
+	const GameMode mode = mApp->mGameMode;
+	if (mChallengeState == STATECHALLENGE_SCARY_POTTER_MALLETING &&
+		mode != GAMEMODE_MINIGAME_BEGHOULED && mode != GAMEMODE_MINIGAME_BEGHOULED_TWIST &&
+		mode != GAMEMODE_INTRO && !mApp->IsIZombieLevel())
+		ScaryPotterUpdate();
+	kChallengeUpdates[mode](*this, theLevelDeltaNs);
 
 	Reanimation* aReanim = mApp->ReanimationTryToGet(mReanimChallenge);
 	if (aReanim && aReanim->mIsAttachment)
@@ -2818,31 +2805,31 @@ constexpr uint64_t kModeZombieMask[GameMode::NUM_GAME_MODES] = {
 	/* [ 1] GAMEMODE_MINIGAME_BEGHOULED  (v1 20) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_NEWSPAPER),
 	/* [ 2] GAMEMODE_MINIGAME_BEGHOULED_TWIST  (v1 24) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_NEWSPAPER),
 	/* [ 3] GAMEMODE_MINIGAME_BOBSLED_BONANZA  (v1 28) */ (1ULL << ZOMBIE_BOBSLED) | (1ULL << ZOMBIE_ZAMBONI),
-	/* [ 4] GAMEMODE_MINIGAME_COLUMN  (v1 27) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_FOOTBALL),
+	/* [ 4] GAMEMODE_MINIGAME_COLUMN  (v1 27) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_PAIL),
 	/* [ 5] GAMEMODE_MINIGAME_FINAL_BOSS  (v1 35) */ kZombieMaskDefault,
-	/* [ 6] GAMEMODE_MINIGAME_INVISIGHOUL  (v1 21) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOLPHIN_RIDER) | (1ULL << ZOMBIE_ZAMBONI) | (1ULL << ZOMBIE_JACK_IN_THE_BOX),
+	/* [ 6] GAMEMODE_MINIGAME_INVISIGHOUL  (v1 21) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_SNORKEL) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_BUNGEE),
 	/* [ 7] GAMEMODE_MINIGAME_LAST_STAND  (v1 31) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_DOLPHIN_RIDER) | (1ULL << ZOMBIE_LADDER),
-	/* [ 8] GAMEMODE_MINIGAME_LITTLE_TROUBLE  (v1 25) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_SNORKEL),
-	/* [ 9] GAMEMODE_MINIGAME_POGO_PARTY  (v1 34) */ (1ULL << ZOMBIE_POGO),
-	/* [10] GAMEMODE_MINIGAME_PORTAL_COMBAT  (v1 26) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_BALLOON),
-	/* [11] GAMEMODE_MINIGAME_RAINING_SEEDS  (v1 19) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_BUNGEE),
+	/* [ 8] GAMEMODE_MINIGAME_LITTLE_TROUBLE  (v1 25) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_SNORKEL) | (1ULL << ZOMBIE_LADDER),
+	/* [ 9] GAMEMODE_MINIGAME_POGO_PARTY  (v1 34) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_ZAMBONI) | (1ULL << ZOMBIE_GARGANTUAR),
+	/* [10] GAMEMODE_MINIGAME_PORTAL_COMBAT  (v1 26) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_BALLOON),
+	/* [11] GAMEMODE_MINIGAME_RAINING_SEEDS  (v1 19) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_FLAG) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_BUNGEE),
 	/* [12] GAMEMODE_MINIGAME_SEEING_STARS  (v1 22) */ kZombieMaskDefault,
 	/* [13] GAMEMODE_MINIGAME_SLOT_MACHINE  (v1 18) */ kZombieMaskDefault,
-	/* [14] GAMEMODE_MINIGAME_SPEED  (v1 29) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_DOLPHIN_RIDER) | (1ULL << ZOMBIE_POLEVAULTER),
-	/* [15] GAMEMODE_MINIGAME_WALLNUT_BOWLING  (v1 17) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_NEWSPAPER),
+	/* [14] GAMEMODE_MINIGAME_SPEED  (v1 29) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_DOLPHIN_RIDER) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_LADDER),
+	/* [15] GAMEMODE_MINIGAME_WALLNUT_BOWLING  (v1 17) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_FLAG) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_LADDER),
 	/* [16] GAMEMODE_MINIGAME_WALLNUT_BOWLING_2  (v1 33) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_DANCER) | (1ULL << ZOMBIE_DOOR),
-	/* [17] GAMEMODE_MINIGAME_WAR_AND_PEAS  (v1 16) */ (1ULL << ZOMBIE_PEA_HEAD) | (1ULL << ZOMBIE_WALLNUT_HEAD),
+	/* [17] GAMEMODE_MINIGAME_WAR_AND_PEAS  (v1 16) */ (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_BALLOON) | (1ULL << ZOMBIE_POGO) | (1ULL << ZOMBIE_GARGANTUAR),
 	/* [18] GAMEMODE_MINIGAME_WAR_AND_PEAS_2  (v1 32) */ (1ULL << ZOMBIE_PEA_HEAD) | (1ULL << ZOMBIE_WALLNUT_HEAD) | (1ULL << ZOMBIE_JALAPENO_HEAD) | (1ULL << ZOMBIE_GATLING_HEAD) | (1ULL << ZOMBIE_SQUASH_HEAD) | (1ULL << ZOMBIE_TALLNUT_HEAD),
 	/* [19] GAMEMODE_MINIGAME_WHACK_A_ZOMBIE  (v1 30) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL),
 	/* [20] GAMEMODE_MINIGAME_ZOMBIQUARIUM  (v1 23) */ kZombieMaskDefault,
-	/* [21] GAMEMODE_LIMBO_AIR_RAID  (v1 41) */ (1ULL << ZOMBIE_BALLOON),
+	/* [21] GAMEMODE_LIMBO_AIR_RAID  (v1 41) */ (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_POLEVAULTER) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_BALLOON),
 	/* [22] GAMEMODE_LIMBO_ART_CHALLENGE_SUNFLOWER  (v1 40) */ kZombieMaskDefault,
 	/* [23] GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT  (v1 36) */ kZombieMaskDefault,
-	/* [24] GAMEMODE_LIMBO_BIG_TIME  (v1 39) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_FOOTBALL) | (1ULL << ZOMBIE_JACK_IN_THE_BOX),
+	/* [24] GAMEMODE_LIMBO_BIG_TIME  (v1 39) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_JACK_IN_THE_BOX) | (1ULL << ZOMBIE_POGO),
 	/* [25] GAMEMODE_LIMBO_BUNGEE_BLITZ  (v1 48) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_LADDER),
 	/* [26] GAMEMODE_LIMBO_GRAVE_DANGER  (v1 45) */ kZombieMaskDefault,
 	/* [27] GAMEMODE_LIMBO_HIGH_GRAVITY  (v1 44) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_DOOR) | (1ULL << ZOMBIE_BALLOON),
-	/* [28] GAMEMODE_LIMBO_ICE  (v1 42) */ kZombieMaskDefault,
+	/* [28] GAMEMODE_LIMBO_ICE  (v1 42) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE) | (1ULL << ZOMBIE_PAIL) | (1ULL << ZOMBIE_NEWSPAPER) | (1ULL << ZOMBIE_DANCER) | (1ULL << ZOMBIE_SNORKEL) | (1ULL << ZOMBIE_DOLPHIN_RIDER) | (1ULL << ZOMBIE_DIGGER),
 	/* [29] GAMEMODE_LIMBO_RESODDED  (v1 38) */ kZombieMaskDefault,
 	/* [30] GAMEMODE_LIMBO_SHOVEL  (v1 46) */ (1ULL << ZOMBIE_NORMAL) | (1ULL << ZOMBIE_TRAFFIC_CONE),
 	/* [31] GAMEMODE_LIMBO_SQUIRREL  (v1 49) */ kZombieMaskDefault,
@@ -3042,13 +3029,12 @@ void Challenge::WhackAZombieSpawning()
 	{
 		// 根据当前波数计算当前处于的阶段
 		int aPhase = ClampInt((mBoard->mCurrentWave - 1) * 6 / 12, 0, 5);
-		// 在不同阶段下出现路障、铁桶僵尸及出现二、三只僵尸的权重
-        static constexpr int aDoubleChance[6] = { 0, 30, 10, 10, 15, 18 };
+		// 在不同阶段下出现路障、铁桶僵尸及出现三只僵尸的权重
 		static constexpr int aTripleChance[6] = { 0, 0, 0, 0, 10, 13 };
 		static constexpr int aPailChance[6] = { 0, 0, 0, 10, 15, 15 };
 		static constexpr int aConeChance[6] = { 0, 0, 30, 30, 30, 30 };
-		// 默认的僵尸数量为 1 只
-		int aZombieCount = 1;
+		// 默认的僵尸数量为 2 只
+		int aZombieCount = 2;
 		// 默认的僵尸类型为普通僵尸
 		ZombieType aZombieType = ZOMBIE_NORMAL;
 		// 分别取僵尸类型及僵尸数量的随机值
@@ -3065,10 +3051,6 @@ void Challenge::WhackAZombieSpawning()
 		else if (aNumHit < aTripleChance[aPhase])
 		{
 			aZombieCount = 3;
-		}
-		else if (aNumHit < aTripleChance[aPhase] + aDoubleChance[aPhase])
-		{
-			aZombieCount = 2;
 		}
 
 		// 确定僵尸类型
@@ -3098,7 +3080,7 @@ void Challenge::WhackAZombieSpawning()
 				}
 			}
 		}
-		float aMaxSpeed = TodAnimateCurve(1, 12, mBoard->mCurrentWave, 1, 3, Curves::EaseIn);
+		float aMaxSpeed = 3.0f;
 		if (aZombieCount > aGridPicksCount)
 		{
 			aZombieCount = aGridPicksCount;
@@ -3147,7 +3129,6 @@ ZombieSpawningUpdateResult Challenge::UpdateZombieSpawning()
 	}
 
 	if (mApp->IsFinalBossLevel() ||
-		mApp->mGameMode == GAMEMODE_LIMBO_ICE ||
 		mApp->mGameMode == GAMEMODE_LIMBO_ZEN_GARDEN ||
 		mApp->mGameMode == GAMEMODE_TREE_OF_WISDOM ||
 		mApp->mGameMode == GAMEMODE_MINIGAME_ZOMBIQUARIUM ||
@@ -3236,13 +3217,13 @@ void Challenge::SpawnZombieWave()
 	}
 
 	int aIsFlagWave = mBoard->IsFlagWave(mBoard->mCurrentWave);
-	if (mApp->mGameMode == GAMEMODE_LIMBO_GRAVE_DANGER && mBoard->mCurrentWave != mBoard->mNumWaves - 1)
+	if (!mBoard->mDaisyMode && mBoard->mCurrentWave != mBoard->mNumWaves - 1)
 	{
 		if (aIsFlagWave)
 		{
 			mBoard->SpawnZombiesFromGraves();
 		}
-		else if (mBoard->mCurrentWave > 5)
+		else if (mBoard->mCurrentWave > 9)
 		{
 			GraveDangerSpawnRandomGrave();
 		}
@@ -4172,37 +4153,37 @@ namespace
 	// 每关 ScaryPotterPlacePot 序列（扁平表 + kScaryPotterPotBegin 段界）
 	constexpr ScaryPotterPot kScaryPotterPots[] = {
 	// 0 SCARY_POTTER_1
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_PEASHOOTER, 5},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_REPEATER, 5},
 	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_SNOWPEA, 5},
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_SQUASH, 5},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_PEASHOOTER, 5},
 	{SCARYPOT_ZOMBIE, ZOMBIE_NORMAL, SEED_NONE, 6},
 	{SCARYPOT_ZOMBIE, ZOMBIE_PAIL, SEED_NONE, 3},
-	{SCARYPOT_ZOMBIE, ZOMBIE_JACK_IN_THE_BOX, SEED_NONE, 1},
+	{SCARYPOT_ZOMBIE, ZOMBIE_DOOR, SEED_NONE, 1},
 	// 1 SCARY_POTTER_2
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_LEFTPEATER, 7},
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_SNOWPEA, 3},
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_WALLNUT, 3},
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_POTATOMINE, 2},
-	{SCARYPOT_ZOMBIE, ZOMBIE_NORMAL, SEED_NONE, 6},
-	{SCARYPOT_ZOMBIE, ZOMBIE_PAIL, SEED_NONE, 3},
-	{SCARYPOT_ZOMBIE, ZOMBIE_JACK_IN_THE_BOX, SEED_NONE, 1},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_POTATOMINE, 7},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_ICESHROOM, 3},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_EXPLODE_O_NUT, 3},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_CHERRYBOMB, 2},
+	{SCARYPOT_ZOMBIE, ZOMBIE_FOOTBALL, SEED_NONE, 6},
+	{SCARYPOT_ZOMBIE, ZOMBIE_NEWSPAPER, SEED_NONE, 3},
+	{SCARYPOT_ZOMBIE, ZOMBIE_REDEYE_GARGANTUAR, SEED_NONE, 1},
 	// 2 SCARY_POTTER_3
 	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_LEFTPEATER, 6},
 	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_SNOWPEA, 4},
 	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_SQUASH, 2},
 	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_HYPNOSHROOM, 3},
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_WALLNUT, 3},
-	{SCARYPOT_ZOMBIE, ZOMBIE_NORMAL, SEED_NONE, 8},
-	{SCARYPOT_ZOMBIE, ZOMBIE_PAIL, SEED_NONE, 2},
-	{SCARYPOT_ZOMBIE, ZOMBIE_DANCER, SEED_NONE, 1},
-	{SCARYPOT_ZOMBIE, ZOMBIE_JACK_IN_THE_BOX, SEED_NONE, 1},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_HYPNOSHROOM, 3},
+	{SCARYPOT_ZOMBIE, ZOMBIE_PAIL, SEED_NONE, 8},
+	{SCARYPOT_ZOMBIE, ZOMBIE_NEWSPAPER, SEED_NONE, 2},
+	{SCARYPOT_ZOMBIE, ZOMBIE_GARGANTUAR, SEED_NONE, 1},
+	{SCARYPOT_ZOMBIE, ZOMBIE_FLAG, SEED_NONE, 1},
 	// 3 SCARY_POTTER_4
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_PUFFSHROOM, 11},
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_HYPNOSHROOM, 4},
-	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_LEFTPEATER, 4},
-	{SCARYPOT_ZOMBIE, ZOMBIE_JACK_IN_THE_BOX, SEED_NONE, 8},
-	{SCARYPOT_ZOMBIE, ZOMBIE_NORMAL, SEED_NONE, 7},
-	{SCARYPOT_ZOMBIE, ZOMBIE_FOOTBALL, SEED_NONE, 1},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_BLOVER, 11},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_POTATOMINE, 4},
+	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_BLOVER, 4},
+	{SCARYPOT_ZOMBIE, ZOMBIE_TRAFFIC_CONE, SEED_NONE, 8},
+	{SCARYPOT_ZOMBIE, ZOMBIE_POLEVAULTER, SEED_NONE, 7},
+	{SCARYPOT_ZOMBIE, ZOMBIE_DANCER, SEED_NONE, 1},
 	// 4 SCARY_POTTER_5
 	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_LEFTPEATER, 6},
 	{SCARYPOT_SEED, ZOMBIE_INVALID, SEED_PUMPKINSHELL, 3},
@@ -5312,7 +5293,7 @@ void Challenge::IZombiePlantDropRemainingSun(Plant* thePlant)
 		int aSunCount = thePlant->mPlantHealth / 40 + 1;
 		for (int i = 0; i < aSunCount; i++)
 		{
-			mBoard->AddCoin((thePlant->mX) + 5 * i, (thePlant->mY), COIN_SUN, COIN_MOTION_FROM_PLANT);
+			mBoard->AddCoin((thePlant->mX) + 5 * i, (thePlant->mY), COIN_SMALLSUN, COIN_MOTION_FROM_PLANT);
 		}
 	}
 }

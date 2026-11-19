@@ -143,7 +143,7 @@ def main():
     out.append("# 段表总索引\n")
     out.append("生成：`python tools/gen_table_registry.py`（改动段表后重跑刷新；`--check` 仅校验门禁，适合提交前跑）。")
     out.append("**门禁：函数内裸 constexpr/const 表 = 生成失败**（MSVC 每调用栈物化，见账本 static 事故节）。")
-    out.append("命名空间级表已有内部链接无需 static。性能数据一律以 `docs/perf-fix-ledger.md` 统一登记表为准，本索引只记位置/形态/存储/维度。\n")
+    out.append("命名空间级表已有内部链接无需 static。性能数据一律以 `docs/archive/performance/perf-fix-ledger.md` 统一登记表为准，本索引只记位置/形态/存储/维度。\n")
     ns_count = sum(1 for t in all_tables if t[5] == "命名空间级")
     fn_count = len(all_tables) - ns_count
     out.append(f"合计 {len(all_tables)} 张：命名空间级 {ns_count}，函数内 static {fn_count}。按文件：\n")

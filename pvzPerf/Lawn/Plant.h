@@ -257,7 +257,7 @@ public:
     void                    DoSquashDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     void                    BurnRow(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, int theRow);
     void                    IceZombies(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
-    void                    BlowAwayFliers();
+    void                    BlowAwayFliers(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     void                    UpdateGraveBuster(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     TodParticleSystem*      AddAttachedParticle(std::int64_t ownerNowNs, int thePosX, int thePosY, int theRenderPosition, ParticleEffect theEffect);
     void                    GetPeaHeadOffset(std::int64_t ownerNowNs, int& theOffsetX, int& theOffsetY);
@@ -311,7 +311,7 @@ public:
     void                    ImitaterMorph(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     void                    UpdateImitater(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     void                    UpdateReanim(std::int64_t ownerNowNs, std::int64_t animationNowNs);
-    void                    SpikeRockTakeDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
+    void                    TakeHeavyImpactDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     bool                    IsSpiky();
     static /*inline*/ void  PreloadPlantResources(SeedType theSeedType);
     /*inline*/ bool         IsInPlay();

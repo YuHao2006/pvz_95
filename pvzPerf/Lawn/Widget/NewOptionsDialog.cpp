@@ -87,8 +87,7 @@ NewOptionsDialog::NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector) :
         }
     }
 
-    if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ICE || 
-        mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN || 
+    if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN ||
         mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
     {
         mRestartButton->SetVisible(false);

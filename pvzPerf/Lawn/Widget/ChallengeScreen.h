@@ -38,7 +38,6 @@ public:
     virtual ~ChallengeScreen();
     void                        SetUnlockChallengeIndex(ChallengePage thePage, bool theIsIZombie = false);
     int                         MoreTrophiesNeeded(int theChallengeIndex);
-    /*inline*/ bool             ShowPageButtons();
     void                        UpdateButtons();
     int                         AccomplishmentsNeeded(int theChallengeIndex);
     void                        DrawButton(Graphics* g, int theChallengeIndex);

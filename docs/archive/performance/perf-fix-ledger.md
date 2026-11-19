@@ -1,6 +1,6 @@
 # 性能优化原理与基准
 
-本页按优化原理组织；每节先解释减少了什么工作，再列对应基准与测量边界。当前版与1.0未见明确提升的同口径指标只列当前值；改善明确且口径一致时保留1.0比较。细小波动不登记为新收益。完整历史原始记录继续归档，已退役路径不留在现行性能表中。仍生效的机制先例单独保留；没有新同口径测量时明确标注历史，不因删除旧夹具而删除优化原理。局部表缺少static属于本项目代码缺陷，修复记录见[修复总账](fix-ledger.md)，不列为原版路径的优化收益。
+本页按优化原理组织；每节先解释减少了什么工作，再列对应基准与测量边界。当前版与1.0未见明确提升的同口径指标只列当前值；改善明确且口径一致时保留1.0比较。细小波动不登记为新收益。完整历史原始记录继续归档，已退役路径不留在现行性能表中。仍生效的机制先例单独保留；没有新同口径测量时明确标注历史，不因删除旧夹具而删除优化原理。局部表缺少static属于本项目代码缺陷，修复记录见[修复总账](../../fix-ledger.md)，不列为原版路径的优化收益。
 
 本页已归档数值以2026-11-01的v3.2.4测量构建为准；当前发行版不自动继承为“已复测”。保留仍有比较意义的1.0同口径数据；已退役机制只解释原理与历史边界，不重新包装成当前收益。
 
@@ -24,7 +24,7 @@
 | 商店29项有效商品 | 48.766／49.008 | 10.570／10.605 |
 | 大头贴调色范围 | 41.489／41.809 | 8.725／8.725 |
 
-输出向量一致，花盆高度核对float位模式。输入包装和checksum计入时间；x86/x64、编译器、ABI、LTO不同，不能把全部差值归于查表。此处种子尾段不是下表的75项成本夹具，商店29项也不是旧31槽输入。[本轮原始结果](../Tests/evidence/v324-microbenchmarks-20261101/production/summary.json)、[原版ABI](../Tests/evidence/production-small-benchmarks-20261029/retail-abi.json)。
+输出向量一致，花盆高度核对float位模式。输入包装和checksum计入时间；x86/x64、编译器、ABI、LTO不同，不能把全部差值归于查表。此处种子尾段不是下表的75项成本夹具，商店29项也不是旧31槽输入。[本轮原始结果](../../../Tests/evidence/v324-microbenchmarks-20261101/production/summary.json)、[原版ABI](../../../Tests/evidence/production-small-benchmarks-20261029/retail-abi.json)。
 
 ### 同口径参数选择模型
 
@@ -46,7 +46,7 @@
 | kPlantShadow | 40.40／40.47 | 22.83／22.85 |
 | kZombatarPaletteRange | 26.64／26.69 | 8.67／8.67 |
 
-这些机制与1.0同口径指标没有明确的新提升时，只列当前值，不重复1.0列。kSeedTypeUpdates夹具已适配显式owner／visual／animation三时钟参数；共同Mix桩忽略时间，不代表完整植物更新。商店模型仍均匀输入31槽，其10.72ns级结果不等于29项有效购买业务的完整成本；原版模型、当前表声明与实际函数不混用。本轮13项均通过checksum，全部两进程结果保留。[当前表声明和原始输出](../Tests/evidence/v324-microbenchmarks-20261101/table-models/manifest.json)。
+这些机制与1.0同口径指标没有明确的新提升时，只列当前值，不重复1.0列。kSeedTypeUpdates夹具已适配显式owner／visual／animation三时钟参数；共同Mix桩忽略时间，不代表完整植物更新。商店模型仍均匀输入31槽，其10.72ns级结果不等于29项有效购买业务的完整成本；原版模型、当前表声明与实际函数不混用。本轮13项均通过checksum，全部两进程结果保留。[当前表声明和原始输出](../../../Tests/evidence/v324-microbenchmarks-20261101/table-models/manifest.json)。
 
 ## 2. 缩小候选集合，减少全池与全轨道扫描
 
@@ -73,7 +73,7 @@
 | 5%活动，每实例2条attacher | 44.937／45.228 | 9.943／9.914 |
 | 绘制组，18组／实际占用组 | 203.768／210.871 | 58.856／59.161 |
 
-命中数、下游调用数及原版／当前对象查询checksum一致。本轮植物全池约282ns，前次约259ns，出现退步；格桶约55ns仍接近前次，僵尸行查询约3969ns也与前次约3966ns接近。轨道筛选与分组扫描有混合变化，不由其中一个内核推断完整Update变快。全部两进程原始数据和当前对象尺寸见[本轮生产基准](../Tests/evidence/v324-microbenchmarks-20261101/production/summary.json)。
+命中数、下游调用数及原版／当前对象查询checksum一致。本轮植物全池约282ns，前次约259ns，出现退步；格桶约55ns仍接近前次，僵尸行查询约3969ns也与前次约3966ns接近。轨道筛选与分组扫描有混合变化，不由其中一个内核推断完整Update变快。全部两进程原始数据和当前对象尺寸见[本轮生产基准](../../../Tests/evidence/v324-microbenchmarks-20261101/production/summary.json)。
 
 ### 连续粒子名册与附件平面遍历
 
@@ -81,7 +81,7 @@
 
 附件保留固定效果数组，以平面for遍历和可达效果分支取代旧显式DFS栈及不可达嵌套附件处理。实现为Attachment.cpp的UpdateAt、SetPosition、SetMatrix、Draw等；本轮时间域传递变化不等于恢复嵌套遍历。
 
-历史粒子名册模型记录132.2→2.42µs/pass（900粒），已知槽删除模型801.5→550.3ns；它们是旧布局的历史模型，不能冒充当前184字节粒子完整更新。附件历史模型含particle/trail/reanim/other且下游为空桩，trail已退役，因此不恢复为现行混合负载指标。机制保留，旧数据与条件可追溯到[v2.0总账](https://github.com/YuHao2006/pvz_perf/blob/v2.0/docs/perf-fix-ledger.md)及[56项覆盖清单](../Tests/evidence/production-small-benchmarks-20261029/coverage.json)，不将历史模型复跑当成当前生产性能。
+历史粒子名册模型记录132.2→2.42µs/pass（900粒），已知槽删除模型801.5→550.3ns；它们是旧布局的历史模型，不能冒充当前184字节粒子完整更新。附件历史模型含particle/trail/reanim/other且下游为空桩，trail已退役，因此不恢复为现行混合负载指标。机制保留，旧数据与条件可追溯到[v2.0总账](https://github.com/YuHao2006/pvz_perf/blob/v2.0/docs/perf-fix-ledger.md)及[56项覆盖清单](../../../Tests/evidence/production-small-benchmarks-20261029/coverage.json)，不将历史模型复跑当成当前生产性能。
 
 ## 3. 把字符串身份与重复解析移到编译期
 
@@ -112,7 +112,7 @@
 | 整数ID线性扫描模型 | 51.979／51.984 |
 | 实际FindTrackIndex／MPHF接口 | 15.529／15.470 |
 
-这隔离的是整数身份查找结构，不是原版字符串函数；不能与上面的历史字符串区间拼接算倍率。[原始两进程与2641项校验](../Tests/evidence/v324-microbenchmarks-20261101/reanim_identity_benchmark/)。
+这隔离的是整数身份查找结构，不是原版字符串函数；不能与上面的历史字符串区间拼接算倍率。[原始两进程与2641项校验](../../../Tests/evidence/v324-microbenchmarks-20261101/reanim_identity_benchmark/)。
 
 ### 粒子身份查询
 
@@ -143,7 +143,7 @@
 | find_fadeout_full_corpus | 29.731896 | 5.528908 | 5.964354 |
 
 
-与1.0最终机制相比没有明确新提升，故只列当前数据。语料未覆盖新增变体，不扩称所有现行粒子定义。[完整固定语料与两进程原始样本](../Tests/evidence/v324-microbenchmarks-20261101/table-models/13_bench_particle_emitter_names/)。
+与1.0最终机制相比没有明确新提升，故只列当前数据。语料未覆盖新增变体，不扩称所有现行粒子定义。[完整固定语料与两进程原始样本](../../../Tests/evidence/v324-microbenchmarks-20261101/table-models/13_bench_particle_emitter_names/)。
 
 NRSC4直接向具名图片／字体／声音变量赋值，运行期ResourceId与ImageSymbolId已退役，旧身份只在离线转换使用。加载后释放CPU解码图片。这里解释减少的工作，没有另测启动时间，不虚构启动提速。
 
@@ -168,19 +168,19 @@ bindless只减少纹理描述符切换，不会自动合并不同混合状态。
 
 ### 复用资源，缩小派生缓存
 
-同一地图不再重复放入 Credits 图集。DSL 的 `shared-image` 在加载期绑定已有地图纹理；共享纹理统一放入全局表并按资源去重，表里不保存任何 reanim 专用图集。当前只有5个外部纹理指针；4个 Credits 定义用8个紧排的整数索引引用它们，普通图像槽不占这些表。编译器把外部槽排在各定义末尾，同时重排关键帧槽号与UV；普通定义的数据顺序不变。每个定义仍保留专用图集，普通 reanim 在渲染组入口读取一次外观纹理，轨道循环不查询外部表。x64静态定义为88字节，范围元数据利用对齐空隙；全局指针与索引合计72字节，不增加实例或存档字段。共享绑定、完整资源重载和14张Credits截图逐像素对拍均通过，见[全局外部纹理证据](../Tests/evidence/reanim-global-external-textures-20261114/README.txt)。
+同一地图不再重复放入 Credits 图集。DSL 的 `shared-image` 在加载期绑定已有地图纹理；共享纹理统一放入全局表并按资源去重，表里不保存任何 reanim 专用图集。当前只有5个外部纹理指针；4个 Credits 定义用8个紧排的整数索引引用它们，普通图像槽不占这些表。编译器把外部槽排在各定义末尾，同时重排关键帧槽号与UV；普通定义的数据顺序不变。每个定义仍保留专用图集，普通 reanim 在渲染组入口读取一次外观纹理，轨道循环不查询外部表。x64静态定义为88字节，范围元数据利用对齐空隙；全局指针与索引合计72字节，不增加实例或存档字段。共享绑定、完整资源重载和14张Credits截图逐像素对拍均通过，见[全局外部纹理证据](../../../Tests/evidence/reanim-global-external-textures-20261114/README.txt)。
 
 图鉴把三页完全相同的像素保存一份，差异作为补片，地面复用地图与冰道；大头贴静态界面离线烘焙并裁去透明边缘。逻辑尺寸和点击位置仍独立保留。普通卡牌用底板和植物预览；战斗／传送带在选卡结束后建立临时卡牌图集，退出关卡或生存换轮销毁。升级植物价格变化只覆盖对应卡片区域，不在每帧重建图集。
 
-同口径全资源组显存夹具的一次候选运行中，空阵型无尽阶段的采样纹理需求由173.532降至169.712 MiB，池内实际使用由206.643降至203.354 MiB；64 MiB分块预留仍为256 MiB，不能声称驱动已分配显存同步下降。该夹具不是重负载无尽实战，不产生FPS收益结论；演员预览缓存仍保留。原始记录与像素证明见[资源候选证据](../Tests/evidence/vulkan-memory-candidate-20261114/README.txt)。
+同口径全资源组显存夹具的一次候选运行中，空阵型无尽阶段的采样纹理需求由173.532降至169.712 MiB，池内实际使用由206.643降至203.354 MiB；64 MiB分块预留仍为256 MiB，不能声称驱动已分配显存同步下降。该夹具不是重负载无尽实战，不产生FPS收益结论；演员预览缓存仍保留。原始记录与像素证明见[资源候选证据](../../../Tests/evidence/vulkan-memory-candidate-20261114/README.txt)。
 
 reanim插值、三角函数与particle模拟及绘制参数均在CPU；GPU只消费最终几何。颜色压缩、矩形实例、生成图像合批等未进入当前路径的试验不计入已落地收益；双槽主帧资源已落地。
 
-DX12已接入普通精灵专用shader、normal／additive双源合批、四顶点矩形、静态16位索引与混合索引前缀，并复用提交暂存数组及未变的根常量。共享加载路径中的透明边缘修补同样生效。当前DX12场景目标仍为BGRA8：源RGB乘alpha前移到shader后会改变UNORM取整位置，四层叠加对拍容许累计4个字节级色阶差异；覆盖率字形仍保持精确比较。独立RTX 4070渲染检查包括80000顶点跨界拆批和混合图元，不能把检查通过写成已测提速倍率。[DX12验证证据](../Tests/evidence/dx12-gpu-submission-20261029/)。
+DX12已接入普通精灵专用shader、normal／additive双源合批、四顶点矩形、静态16位索引与混合索引前缀，并复用提交暂存数组及未变的根常量。共享加载路径中的透明边缘修补同样生效。当前DX12场景目标仍为BGRA8：源RGB乘alpha前移到shader后会改变UNORM取整位置，四层叠加对拍容许累计4个字节级色阶差异；覆盖率字形仍保持精确比较。独立RTX 4070渲染检查包括80000顶点跨界拆批和混合图元，不能把检查通过写成已测提速倍率。[DX12验证证据](../../../Tests/evidence/dx12-gpu-submission-20261029/)。
 
-OpenGL已接入下文的普通贴图硬件采样及状态缓存专项，功能验证见[OpenGL证据](../Tests/evidence/opengl-sprite-v3-20261029/)。帧资源轮换现已扩展到GL／WebGL、DX12及DX9：每个槽位的动态数据由其完成信号保护，主画面只轮询状态，忙时延期绘制而不阻塞逻辑；纹理仍共用。GL不再每帧glFinish，DX12的可写描述符也按槽位隔离，只同步变化的纹理描述符。资源上传、读回、销毁和尺寸变化所必需的同步仍保留。
+OpenGL已接入下文的普通贴图硬件采样及状态缓存专项，功能验证见[OpenGL证据](../../../Tests/evidence/opengl-sprite-v3-20261029/)。帧资源轮换现已扩展到GL／WebGL、DX12及DX9：每个槽位的动态数据由其完成信号保护，主画面只轮询状态，忙时延期绘制而不阻塞逻辑；纹理仍共用。GL不再每帧glFinish，DX12的可写描述符也按槽位隔离，只同步变化的纹理描述符。资源上传、读回、销毁和尺寸变化所必需的同步仍保留。
 
-Metal源码同样按双槽位组织，复用顶点和argument buffer，并使用四顶点矩形与静态16位索引；当前没有Apple编译环境或实机，不能视为已通过验证或已测提速。Web通过requestAnimationFrame让出执行权，避免绘制提交计数高于浏览器重绘节奏；绘制FPS仍不等同于屏幕实际呈现FPS。各后端验证边界见[本版说明](releases/v3.3.2.md)。历史DX12与当前Vulkan不用于量化单项GPU优化收益。
+Metal源码同样按双槽位组织，复用顶点和argument buffer，并使用四顶点矩形与静态16位索引；当前没有Apple编译环境或实机，不能视为已通过验证或已测提速。Web通过requestAnimationFrame让出执行权，避免绘制提交计数高于浏览器重绘节奏；绘制FPS仍不等同于屏幕实际呈现FPS。各后端验证边界见[本版说明](../../releases/v3.3.2.md)。历史DX12与当前Vulkan不用于量化单项GPU优化收益。
 
 
 ### 同口径固定DrawScreen：保留1.0对照
@@ -193,7 +193,7 @@ Metal源码同样按双槽位组织，复用顶点和argument buffer，并使用
 | CPU Draw p90 | 2453.100µs | 1312.100µs | 1329.900µs |
 | 线程周期中位数 | 7065293.25 | 3867034.0 | 3900672.0 |
 
-同一计时范围相对1.0的中位数观测下降约45.6%～45.1%。这是整套引擎与绘制改动的共同结果，不能单独归因某项GPU优化。本轮两进程画面稳定，像素SHA256与归档3.0相同；1.0旧画面二进制没有归档，不声称与1.0逐像素零差异。[固定场景原始结果](../Tests/evidence/v324-microbenchmarks-20261101/frozen-draw-summary.json)。
+同一计时范围相对1.0的中位数观测下降约45.6%～45.1%。这是整套引擎与绘制改动的共同结果，不能单独归因某项GPU优化。本轮两进程画面稳定，像素SHA256与归档3.0相同；1.0旧画面二进制没有归档，不声称与1.0逐像素零差异。[固定场景原始结果](../../../Tests/evidence/v324-microbenchmarks-20261101/frozen-draw-summary.json)。
 
 ### reanim／particle：GPU化不可行，保留CPU求值
 
@@ -216,7 +216,7 @@ CPU侧使用FastSinCos，让同一角度的sin／cos共享一次角度归一化�
 | 原四次FastSin／FastCos | 62.047／62.019 |
 | 共享范围归一化FastSinCos | 53.332／53.305 |
 
-[原始样本](../Tests/evidence/v324-microbenchmarks-20261101/trig/)同时保留CRT、sqrt和pow诊断；后几项不是现行优化候选，不纳入收益表。
+[原始样本](../../../Tests/evidence/v324-microbenchmarks-20261101/trig/)同时保留CRT、sqrt和pow诊断；后几项不是现行优化候选，不纳入收益表。
 
 
 发射器系统渲染参数缓存未采用。它对同发射器的多粒子负载有局部收益，但单粒子负载会增加成本，实际效果还取决于改版的轨道和生命周期设计。为保持通用路径精简，已撤销缓存侧表、失效处理及专属测试，系统参数继续逐粒子求值；不在现行优化指标中登记该试验收益，存档格式未改变。
@@ -227,7 +227,7 @@ CPU侧使用FastSinCos，让同一角度的sin／cos共享一次角度归一化�
 
 共享纳秒时钟与出生／结束时间避免浮点时间逐拍漂移。reanim以整数时间定位相位，根运动用完整周期位移加当前周期插值，位置不从上一拍坐标累加。普通物件和粒子仍按实际纳秒步长模拟，复杂力场不强行公式化；公式粒子和运动指数采样表已退役。
 
-目标FPS控制调度节拍，不等于把每次更新伪装成固定时长。单次逻辑更新消费实际积累的纳秒时间，不截成10ms，也不拆补拍；节拍余量用于安排下次更新，避免同一段时间被模拟两次。逾期不额外sleep，离散碰撞／力场精度允许随步长变化；reanim相位和根运动仍按共享时间求值，规则见[运行时](runtime.md)。
+目标FPS控制调度节拍，不等于把每次更新伪装成固定时长。单次逻辑更新消费实际积累的纳秒时间，不截成10ms，也不拆补拍；节拍余量用于安排下次更新，避免同一段时间被模拟两次。逾期不额外sleep，离散碰撞／力场精度允许随步长变化；reanim相位和根运动仍按共享时间求值，规则见[运行时](../../runtime.md)。
 
 ### 常值轨道短路
 
@@ -246,7 +246,7 @@ FloatTrackEvaluate在单节点且low==high时直接返回常量，跳过曲线�
 | 有轨道，刷新＋四次消费 | 204.110／204.196 | 200.726／201.073 |
 | 默认快路，刷新＋一次消费 | 84.541／84.462 | 94.273／94.025 |
 
-物理更新本来已有年龄求值。默认快路通常没有读取收益，计入刷新后可能更慢；多消费者才有复用空间。夹具不代表完整粒子更新或整局成本。[全部两进程与逐粒子对拍](../Tests/evidence/v324-microbenchmarks-20261101/particle_life_side_cache_benchmark/)。
+物理更新本来已有年龄求值。默认快路通常没有读取收益，计入刷新后可能更慢；多消费者才有复用空间。夹具不代表完整粒子更新或整局成本。[全部两进程与逐粒子对拍](../../../Tests/evidence/v324-microbenchmarks-20261101/particle_life_side_cache_benchmark/)。
 
 普通波次进度条仅在50ms／200ms边界改变宽度，因此先递减旗帜动画倒计时，再在无边界时直接返回，跳过波次血量扫描及几何／血量比例计算；最终Boss每次更新的进度路径保持原有规则。主循环中仅demo快进使用的pendingAdvanceNs换算也移入对应分支。这些改动尚未单独量化，不将减少操作数直接换算为整局FPS收益。
 
@@ -269,9 +269,9 @@ GetFrameTime、RootMotion及坚果保龄球共用实例帧状态，避免反复�
 | 4 | 196.21 | 209.80 | 234.23 |
 | 8 | 342.72 | 381.07 | 422.99 |
 
-缓存维护有成本，单次消费可能更慢，多次独立消费能复用结果。后两列使用同一周期锚点策略，更适合隔离缓存成本；当前实现还保留原存档锚点语义与完整边界行为。此夹具不含矩阵或GPU提交，频率未锁定，不换算整局FPS；实验步长不代表修改了运行时帧率限制。[原始数据与验证](../Tests/evidence/reanim-multi-query-20261030/README.md)。
+缓存维护有成本，单次消费可能更慢，多次独立消费能复用结果。后两列使用同一周期锚点策略，更适合隔离缓存成本；当前实现还保留原存档锚点语义与完整边界行为。此夹具不含矩阵或GPU提交，频率未锁定，不换算整局FPS；实验步长不代表修改了运行时帧率限制。[原始数据与验证](../../../Tests/evidence/reanim-multi-query-20261030/README.md)。
 
-手写余数为a-q*b未获收益：独立商／余数消费下，120Hz数据集的相邻/与%约5.52ns/输入，手写式约11.01ns。该MSVC上下文为手写式生成了两次同输入DIV；相邻/与%共享一次DIV的商和余数。这是编译器与上下文的结果，不能推广为乘减天然更慢。[源码与机器码证据](../Tests/evidence/reanim-divmod-remainder-20261030/README.md)。
+手写余数为a-q*b未获收益：独立商／余数消费下，120Hz数据集的相邻/与%约5.52ns/输入，手写式约11.01ns。该MSVC上下文为手写式生成了两次同输入DIV；相邻/与%共享一次DIV的商和余数。这是编译器与上下文的结果，不能推广为乘减天然更慢。[源码与机器码证据](../../../Tests/evidence/reanim-divmod-remainder-20261030/README.md)。
 
 #### 当前共享帧API：查询与推进分开计时
 
@@ -284,7 +284,7 @@ Windows Vulkan Release/LTO、LP14、用户控制11x。四种真实行走定义�
 | 报纸 | 41.183／41.217 | 29.806／29.803 | 87.522／87.298 | 74.208／74.187 | 91.229／91.728 |
 | 撑杆 | 41.204／41.255 | 29.831／29.815 | 87.546／87.399 | 74.173／74.259 | 91.589／91.359 |
 
-完整推进、不同步长和独立多处消费者数据分别保存在[当前帧缓存基准](../Tests/evidence/v324-microbenchmarks-20261101/reanim_frame_cache_benchmark/)。各定义有独立帧号、比例、根位移和世界坐标对拍。frozen_v36内核只是冻结的旧精确相位算术模型，边界与完整API不同，不冒充原版EXE或用来计算原版提速。原3.0数据保留在历史证据中，不继续充当当前成绩。
+完整推进、不同步长和独立多处消费者数据分别保存在[当前帧缓存基准](../../../Tests/evidence/v324-microbenchmarks-20261101/reanim_frame_cache_benchmark/)。各定义有独立帧号、比例、根位移和世界坐标对拍。frozen_v36内核只是冻结的旧精确相位算术模型，边界与完整API不同，不冒充原版EXE或用来计算原版提速。原3.0数据保留在历史证据中，不继续充当当前成绩。
 
 伴舞普通相位为200ms×23帧，入场为100ms×11帧，继续使用原app时钟语义。真实UnsignedTimeCounter的多步长与旧32位回绕测试通过；不把它擅自换成会随Board暂停的关卡时钟。
 
@@ -312,18 +312,18 @@ v3.2.4对应运行路径的Vulkan Release/LTO（改版本标记前采集，核�
 
 原版沿用已验证记录，没有重测。两边起点原档哈希一致，但渲染后端、逻辑步长和演化轨迹不同，完整战斗区间长度也不同；观测绘制FPS比为4.476，不作为孤立算法或绘制路径提速倍率。GPU频率未核验。现行整局结果统一采用本节240Hz上限数据，已替换旧100Hz上限记录；跨上限结果不用于推导单项优化收益。
 
-![v3.2.4测量构建240Hz上限的FPS与CPU占用](../Tests/evidence/windows-vulkan-lp14-240-20261101/project-timeline.png)
+![v3.2.4测量构建240Hz上限的FPS与CPU占用](../../../Tests/evidence/windows-vulkan-lp14-240-20261101/project-timeline.png)
 
-[完整汇总](../Tests/evidence/windows-vulkan-lp14-240-20261101/summary.json)、[逐秒样本](../Tests/evidence/windows-vulkan-lp14-240-20261101/samples.csv)、[条件](../Tests/evidence/windows-vulkan-lp14-240-20261101/conditions.json)、[构建及源文件哈希](../Tests/evidence/windows-vulkan-lp14-240-20261101/build-source.json)、[原版对照边界](../Tests/evidence/windows-vulkan-lp14-240-20261101/comparison.json)。
+[完整汇总](../../../Tests/evidence/windows-vulkan-lp14-240-20261101/summary.json)、[逐秒样本](../../../Tests/evidence/windows-vulkan-lp14-240-20261101/samples.csv)、[条件](../../../Tests/evidence/windows-vulkan-lp14-240-20261101/conditions.json)、[构建及源文件哈希](../../../Tests/evidence/windows-vulkan-lp14-240-20261101/build-source.json)、[原版对照边界](../../../Tests/evidence/windows-vulkan-lp14-240-20261101/comparison.json)。
 
-![原版1073完整无尽](../Tests/evidence/original-1073-11x-full-20261029/original-timeline.png)
+![原版1073完整无尽](../../../Tests/evidence/original-1073-11x-full-20261029/original-timeline.png)
 
-[原版汇总](../Tests/evidence/original-1073-11x-full-20261029/summary.json)、[原版条件](../Tests/evidence/original-1073-11x-full-20261029/conditions.json)。本节只给出上述Windows构建的结果；其他平台或频率条件不能沿用这些数值。
+[原版汇总](../../../Tests/evidence/original-1073-11x-full-20261029/summary.json)、[原版条件](../../../Tests/evidence/original-1073-11x-full-20261029/conditions.json)。本节只给出上述Windows构建的结果；其他平台或频率条件不能沿用这些数值。
 
 
 <!-- CURRENT-ENDLESS-RESULTS-END -->
 
-原版1073的Board字段已按当前英文零售EXE校验：三个独立连续网格数组唯一对应原版档，记录基址为Board+0x17C；旧参考布局早0x18。暂停起点的计时229196、波次0／20和阳光9990已读回一致。[偏移校验证据](../Tests/evidence/retail-1073-layout-20261028/verification.json)。
+原版1073的Board字段已按当前英文零售EXE校验：三个独立连续网格数组唯一对应原版档，记录基址为Board+0x17C；旧参考布局早0x18。暂停起点的计时229196、波次0／20和阳光9990已读回一致。[偏移校验证据](../../../Tests/evidence/retail-1073-layout-20261028/verification.json)。
 
 采样程序通过ReadProcessMemory读取现有mDrawCount、场景、波次和暂停标志，通过GetProcessTimes读取进程user+kernel时间，不向游戏注入代码或计时器。CPU单核满载为100%。
 
@@ -332,13 +332,13 @@ v3.2.4对应运行路径的Vulkan Release/LTO（改版本标记前采集，核�
 - CPU毫秒／绘制帧＝累计CPU秒×1000／累计绘制帧；包含进程内更新、绘制及其他线程工作。
 - 一秒样本不能给出独立单帧p99，mDrawCount也不等于显示器实际呈现次数。
 
-排除预热、暂停、后台和其他场景；保存原始CSV、EXE／PAK／存档哈希、设置和采样条件。GPU频率未核实时明确标记，不从CPU占用推导GPU耗时或整机功耗。采集入口为[Release测量脚本](../tools/measure-release-vulkan.ps1)，启动入口为[Release启动脚本](../tools/run-endless-modern.cmd)。按Enter后留3秒恢复战斗，默认持续到游戏Quit／进程退出；Enter不会中止。只有显式传入-Seconds才限制时长。
+排除预热、暂停、后台和其他场景；保存原始CSV、EXE／PAK／存档哈希、设置和采样条件。GPU频率未核实时明确标记，不从CPU占用推导GPU耗时或整机功耗。采集入口为[Release测量脚本](../../../tools/measure-release-vulkan.ps1)，启动入口为[Release启动脚本](../../../tools/run-endless-modern.cmd)。按Enter后留3秒恢复战斗，默认持续到游戏Quit／进程退出；Enter不会中止。只有显式传入-Seconds才限制时长。
 
 
 ## 测量覆盖、退役路径与复现
 
 主表只保留仍有现行意义且范围明确的基准。IDT4/IDT5运行时行为解码、旧投掷物全局参数／即时绘制／动力字段、旧tick倒计数、CanFly/Jumper实验、已回退的大头贴分类高亮、旧GPU reanim／particle计算路径均已退役，不用新系统中生态位不同的指标替代。
 
-原版EXE目前实测七项受控查询，不是七项的硬上限。新增调用必须还原ABI、对象布局、全局依赖和输入状态；复杂Update／Draw需要真实运行上下文，替换为空桩会改变测量范围。本轮56份旧夹具的逐项适用性和原始数值留在[覆盖清单](../Tests/evidence/production-small-benchmarks-20261029/coverage.json)，不把“旧模型成功运行”叫作“当前生产函数已测”。
+原版EXE目前实测七项受控查询，不是七项的硬上限。新增调用必须还原ABI、对象布局、全局依赖和输入状态；复杂Update／Draw需要真实运行上下文，替换为空桩会改变测量范围。本轮56份旧夹具的逐项适用性和原始数值留在[覆盖清单](../../../Tests/evidence/production-small-benchmarks-20261029/coverage.json)，不把“旧模型成功运行”叫作“当前生产函数已测”。
 
-本轮现行微基准包含5项实际叶查询、10项真实布局结构内核、四种定义的5类实际共享帧入口与多消费者／跨帧组、2641条轨道身份查询、真实FastMath片段、粒子侧表、固定DrawScreen、13项当前段表模型及17项粒子身份模型；对应范围分别保留，不将模型叫作完整生产函数。[本轮数据总目录](../Tests/evidence/v324-microbenchmarks-20261101/)。全部微基准串行、LP14/0x4000；11x由用户控制，未独立锁频验证。功能检查与像素对拍不等于性能提升。普通Release不含逐帧诊断／性能日志；独立夹具才编译计时。后续复测记录存档、波次、画幅、音频、缩放、预热、CPU/GPU条件、编译器及构建哈希，优先串行ABBA。工具见[性能工具](../Tests/performance/README.md)，功能检查见[验证说明](validation.md)。
+本轮现行微基准包含5项实际叶查询、10项真实布局结构内核、四种定义的5类实际共享帧入口与多消费者／跨帧组、2641条轨道身份查询、真实FastMath片段、粒子侧表、固定DrawScreen、13项当前段表模型及17项粒子身份模型；对应范围分别保留，不将模型叫作完整生产函数。[本轮数据总目录](../../../Tests/evidence/v324-microbenchmarks-20261101/)。全部微基准串行、LP14/0x4000；11x由用户控制，未独立锁频验证。功能检查与像素对拍不等于性能提升。普通Release不含逐帧诊断／性能日志；独立夹具才编译计时。后续复测记录存档、波次、画幅、音频、缩放、预热、CPU/GPU条件、编译器及构建哈希，优先串行ABBA。工具见[性能工具](../../../Tests/performance/README.md)，功能检查见[验证说明](../../validation.md)。

@@ -56,8 +56,8 @@ static ProjectileDefinition gProjectileDefinition[] = {  //0x69F1C0
 	{ ProjectileType::PROJECTILE_PUFF,          20  },
 	{ ProjectileType::PROJECTILE_WINTERMELON,   80  },
 	{ ProjectileType::PROJECTILE_FIREBALL,      40  },
-	{ ProjectileType::PROJECTILE_STAR,          20  },
-	{ ProjectileType::PROJECTILE_SPIKE,         20  },
+	{ ProjectileType::PROJECTILE_STAR,          40  },
+	{ ProjectileType::PROJECTILE_SPIKE,         1   },
 	{ ProjectileType::PROJECTILE_BASKETBALL,    75  },
 	{ ProjectileType::PROJECTILE_KERNEL,        20  },
 	{ ProjectileType::PROJECTILE_COBBIG,        300 },
@@ -313,7 +313,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	if (mMotionType == ProjectileMotion::MOTION_HOMING)
+	if (mMotionType == ProjectileMotion::MOTION_HOMING && mProjectileType != ProjectileType::PROJECTILE_SPIKE)
 	{
 		Zombie* aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
 		if (aZombie && aZombie->EffectedByDamage((unsigned int)mDamageRangeFlags))
@@ -735,13 +735,24 @@ constexpr ProjMotionFn kProjMotionCases[(int)ProjectileMotion::MOTION_HOMING + 1
     // 原 case MOTION_STAR
     [](Projectile& p)
     {
-        p.mPosY += Sexy::UpdateDelta(p.mVelY);
-        p.mPosX += Sexy::UpdateDelta(p.mVelX);
-        p.mShadowY += Sexy::UpdateDelta(p.mVelY);
-
-        if (p.mVelY != 0.0f)
-        {
+        const bool poolOrFog = p.mBoard->mBackground == BackgroundType::BACKGROUND_3_POOL ||
+                               p.mBoard->mBackground == BackgroundType::BACKGROUND_4_FOG;
+        const double turnAge = poolOrFog ? 56.0 : 64.0;
+        const double step = Sexy::gUpdateTicks;
+        const double straightTicks = std::clamp(ProjectileAge(p) - turnAge, 0.0, step);
+        const float starTicks = static_cast<float>(step - straightTicks);
+        p.mPosX += p.mVelX * starTicks;
+        p.mPosY += p.mVelY * starTicks;
+        p.mShadowY += p.mVelY * starTicks;
+        if (starTicks > 0.0f && p.mVelY != 0.0f)
             p.mRow = p.mBoard->PixelToGridYKeepOnBoard(p.mPosX, p.mPosY);
+
+        if (straightTicks > 0.0)
+        {
+            p.mMotionType = ProjectileMotion::MOTION_STRAIGHT;
+            p.mVelX = 3.33f;
+            p.mVelY = 0.0f;
+            p.mPosX += p.mVelX * static_cast<float>(straightTicks);
         }
     },  // 7 MOTION_STAR
     // 原 case MOTION_FLOAT_OVER
@@ -790,6 +801,7 @@ void Projectile::UpdateNormalMotion()
     // C 形态 -> 匿名 lambda 表（上方 kProjMotionCases）：行序 = ProjectileMotion
     // 枚举序（0..9，无 NUM 哨兵=末值 MOTION_HOMING 锚定）；default 具名并被
     // 缺槽/越界复用。
+    const float startX = mPosX, startY = mPosY, startShadowY = mShadowY;
     const unsigned aMotionIndex = static_cast<unsigned>(mMotionType);
     if (aMotionIndex <= static_cast<unsigned>(ProjectileMotion::MOTION_HOMING))
     {
@@ -806,8 +818,37 @@ void Projectile::UpdateNormalMotion()
 		mPosY += Sexy::UpdateDelta(mVelZ);
 	}
 
-	CheckForCollision();
-	CheckForHighGround();
+	if (mProjectileType != ProjectileType::PROJECTILE_SPIKE)
+	{
+		CheckForCollision();
+		CheckForHighGround();
+		return;
+	}
+
+	// Resolve spike contacts on legacy tick boundaries within this movement step.
+	constexpr std::int64_t tick = 10'000'000;
+	const auto age = ProjectileNow(*this) - mCreationTimeNs;
+	const auto startAge = std::max<std::int64_t>(0, age - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
+	const float endX = mPosX, endY = mPosY, endShadowY = mShadowY;
+	for (auto i = startAge / tick + 1; i <= age / tick && !mDead; ++i)
+	{
+		const float t = static_cast<float>(i * tick - startAge) / static_cast<float>(age - startAge);
+		mPosX = std::lerp(startX, endX, t);
+		mPosY = std::lerp(startY, endY, t);
+		mShadowY = std::lerp(startShadowY, endShadowY, t);
+		mX = static_cast<int>(mPosX);
+		mY = static_cast<int>(mPosY + mPosZ);
+		if (mMotionType == ProjectileMotion::MOTION_HOMING)
+			mRow = mBoard->PixelToGridYKeepOnBoard(mPosX, mPosY);
+		CheckForCollision();
+		if (!mDead)
+			CheckForHighGround();
+	}
+	mPosX = endX;
+	mPosY = endY;
+	mShadowY = endShadowY;
+	if (mMotionType == ProjectileMotion::MOTION_HOMING)
+		mRow = mBoard->PixelToGridYKeepOnBoard(endX, endY);
 }
 
 //0x46DC70
@@ -895,7 +936,11 @@ void Projectile::DoImpact(Zombie* theZombie)
 	{
 		if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL && theZombie)
 		{
-			theZombie->RemoveColdEffects(static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+			const auto now = static_cast<std::int64_t>(mBoard->mLevelTimeNs);
+			if (theZombie->mIceTrapEndTimeNs > now)
+				theZombie->RemoveIceTrap(now);
+			theZombie->mChilledEndTimeNs = ReanimClock::Add(now, 10'000'000'000LL);
+			theZombie->UpdateAnimSpeed(now);
 		}
 
 		DoSplashDamage(theZombie);
@@ -1209,7 +1254,11 @@ void Projectile::DrawShadow(Graphics* g)
 //0x46EB20
 void Projectile::Die()
 {
-	mDead = true;
+	// Spikes use the saved cob target row, initialized to zero and unused by their motion.
+	if (mProjectileType == ProjectileType::PROJECTILE_SPIKE && mCobTargetRow < 63)
+		++mCobTargetRow;
+	else
+		mDead = true;
 
 	if (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
 	{
@@ -1252,13 +1301,13 @@ void Projectile::ConvertToFireball(int theGridX)
 }
 
 //0x46EE00
-void Projectile::ConvertToPea(int theGridX)
+void Projectile::ConvertToSnowPea(int theGridX)
 {
 	if (mHitTorchwoodGridX == theGridX)
 		return;
 
 	AttachmentDie(mAttachmentID);
-	mProjectileType = ProjectileType::PROJECTILE_PEA;
+	mProjectileType = ProjectileType::PROJECTILE_SNOWPEA;
 	mHitTorchwoodGridX = theGridX;
 	mApp->PlayFoley(FoleyType::FOLEY_THROW);
 }

@@ -43,7 +43,7 @@
 
 `settings.json` 可设置 `"unlockAllLevels": true`，临时开放全部已实现的小游戏、解谜、生存关卡，并在小游戏选择页显示 Limbo 入口；默认为 `false`。修改后重启生效，不修改用户进度；改回 `false` 后恢复按用户存档解锁。未实现的“自制关卡”占位始终隐藏。
 
-Android HDR 当前禁用，设置项保留但不可启用；Win7 使用 SDR。桌面缩放配置由 `scale.json` 管理，各后端支持范围见[GPU 提交](docs/gpu-submission.md)。
+Android HDR 当前禁用，设置项保留但不可启用；Win7 使用 SDR。桌面缩放配置由 `scale.json` 管理，各后端支持范围见[GPU 提交](docs/archive/performance/gpu-submission.md)。
 
 ## 性能与实现
 
@@ -54,7 +54,7 @@ Android HDR 当前禁用，设置项保留但不可启用；Win7 使用 SDR。�
 | 项目 Vulkan，240 FPS 上限 | 196.736 | 4.552 ms |
 | 原版 1073，100 Hz 逻辑 | 43.951 | 20.676 ms |
 
-两边使用同源阵型起点，但渲染器、步长及战斗演化不同；这些是整局观测，不是某个函数的提速倍率。逐秒曲线、原始样本、构建哈希、微基准及手机测量口径集中在[性能总账](docs/perf-fix-ledger.md)，不在首页维护第二套数字。
+两边使用同源阵型起点，但渲染器、步长及战斗演化不同；这些是整局观测，不是某个函数的提速倍率。逐秒曲线、原始样本、构建哈希、微基准及手机测量口径集中在[性能总账](docs/archive/performance/perf-fix-ledger.md)，不在首页维护第二套数字。
 
 当前主要机制包括：按类型和动作身份组织的段表、行／格索引、reanim 整数纳秒相位和共享帧缓存、CPU 粒子模拟、离线图集及 UV、上传后释放 CPU 图片、各后端的帧资源复用。已撤回的 GPU 动画求值和线程流水线不属于现行路径。
 
@@ -78,8 +78,10 @@ Android 不需要安装 Android Studio；可使用命令行 SDK、NDK、JDK、CM
 
 ## 文档与贡献
 
+- [95 版改动调查](docs/95-version-changes.md)。
+
 - [文档索引](docs/README.md)：现行机制和平台说明。
-- [性能总账](docs/perf-fix-ledger.md)：优化原理、有效基准与复现边界；保留仍有对照意义的 1.0 微基准。
+- [历史性能文档](docs/archive/performance/README.md)。
 - [原版调查](docs/research/README.md)：1073、Windows Phone、Free 与资源证据。
 - [验证说明](docs/validation.md)、[无尽基准](Tests/README.md)、[性能工具](Tests/performance/README.md)。
 - [资产与许可边界](docs/ASSETS.md)、[参与开发](CONTRIBUTING.md)。

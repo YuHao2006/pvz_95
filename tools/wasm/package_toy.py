@@ -137,7 +137,7 @@ def main():
     support_files += ['save-editor-document.js', 'save-editor-manifest.json', 'save-codec.js', 'lineup-library.js']
     readme = args.output / 'README.txt'
     text = readme.read_text(encoding='utf-8')
-    readme.write_text('pvz_perf Web v' + version + '\n' + text.split('\n', 1)[1], encoding='utf-8')
+    readme.write_text('PvZ 95 Web v' + version + '\n' + text.split('\n', 1)[1], encoding='utf-8')
     (args.output / 'web-config.js').write_text('window.PVZWebConfig = ' + json.dumps(config, ensure_ascii=False, indent=2) + ';\n', encoding='utf-8')
     shutil.copyfile(resource_build / 'pvz-perf.data', args.output / 'pvz-perf.data')
     files = support_files + ['web-config.js', 'pvz-perf.data']
@@ -230,7 +230,7 @@ def main():
         'source_commit': source_commit,
         'source_dirty': bool(subprocess.check_output(
             ['git', 'status', '--porcelain', '--', 'tools/wasm', 'pvzPerf', 'CMake'], cwd=ROOT, text=True).strip()),
-        'source_url': 'https://github.com/YuHao2006/pvz_perf/tree/' + source_commit,
+        'source_url': 'https://github.com/YuHao2006/pvz_95/tree/' + source_commit,
         'bypass_bilibili_checks': config['bypassBilibiliChecks'],
         'files': {name: {'bytes': (args.output / name).stat().st_size,
                          'sha256': hashlib.sha256((args.output / name).read_bytes()).hexdigest()}

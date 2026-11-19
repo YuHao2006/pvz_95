@@ -2496,7 +2496,9 @@ void MinigameBehaviorRuntime(TestApp& app)
         board.mDroppedFirstCoin=false;
         Zombie* balloon=board.AddZombieInRow(ZOMBIE_BALLOON,row,0);
         Plant blover;
-        blover.BlowAwayFliers();
+        blover.BlowAwayFliers(static_cast<std::int64_t>(board.mLevelTimeNs), clocks.mVisualTimeNs,
+            static_cast<std::int64_t>(board.mLevelTimeNs));
+        Require(board.mFogBlownCountDown == 10000, "Blover fog timer differs from the 95 build");
         Require(balloon->mBlowingAway,"Blover did not mark the flying balloon");
         const auto step=1'000'000'000ULL/hz;
         for(int n=0;n<hz*2 && !balloon->mDead;++n)

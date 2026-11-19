@@ -194,7 +194,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	mAttachmentID = AttachmentID::ATTACHMENTID_NULL;
 	mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_COIN_BANK, 0, 1);
     mScale = 1.0f;
-	mUsableSeedType = SeedType::SEED_NONE;
+	mUsableSeedType = SeedType::SEED_BLOVER;
 	mNeedsBouncyArrow = false;
 	mHasBouncyArrow = false;
 	mHitGround = false;

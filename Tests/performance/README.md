@@ -150,7 +150,7 @@ $bench = 'out/x64-win32-vulkan/SexyAppFramework/graphics/vulkan/sexy_vulkan_spri
 输入为固定合成精灵，不能替代完整无尽关卡或手机实测。
 原始输出写系统 Temp，未锁频结果不写入正式性能总账。
 实现、当前实验边界和正确性记录见
-[GPU 专项](../../docs/gpu-submission.md)。
+[GPU 专项](../../docs/archive/performance/gpu-submission.md)。
 
 额外互斥实验选项：`--compare-index-widths` 比较 16／32 位索引；
 `--baked-filters` 配合 `--bake-format=rgba16f|rgba8|rgba8-manual` 比较派生滤镜；
@@ -194,7 +194,7 @@ Android 可用默认关闭的 `PVZ_VULKAN_SEPARATE_BLEND_TEST` 编译开关生�
 在控制台按Enter开始，3秒后恢复战斗；默认没有180秒上限，也不会因再次Enter停止。
 直到游戏Quit／进程退出才结束并写入汇总，采样器不会主动关闭游戏。
 如需短诊断，必须显式传入`-Seconds`；这类记录不能当作完整一轮。
-历史算法／固定Draw小指标继续保留用于3.0对照，整局新结果见docs/perf-fix-ledger.md。
+历史算法／固定Draw小指标继续保留用于3.0对照，整局新结果见 [历史性能总账](../../docs/archive/performance/perf-fix-ledger.md)。
 
 
 单组当前记录复用`report-windows-game-perf.py <measurement目录> <证据目录> --single --label <图标题>`。

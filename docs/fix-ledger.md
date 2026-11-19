@@ -59,7 +59,7 @@ Reanimation的帧缓存与根运动是现行生产机制；旧的逐Zombie候选
   属性查询等待音频线程确认，读档和暂停恢复共用。原生BASS不走Web适配层。
 - Web宿主抢焦点或取消指针捕获时释放当前手势；点击canvas恢复焦点，暂停按钮不依赖旧鼠标位置。
 - Windows图形后端不因Android条件编译遗漏镜像／上传；旧系统动态入口与运行时依赖单独审计。
-- 图形主帧使用双槽位并非复制所有纹理，详见[GPU提交](gpu-submission.md)。
+- 图形主帧使用双槽位并非复制所有纹理，详见[GPU提交](archive/performance/gpu-submission.md)。
 
 ## 存档边界
 
