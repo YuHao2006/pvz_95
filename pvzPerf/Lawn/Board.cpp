@@ -315,20 +315,6 @@ int Board::CountZombiesOnScreen()
 	return aCount;
 }
 
-// GOTY @Patoke: 0x40B3B0
-int Board::GetLiveGargantuarCount() {
-	int aCount = 0;
-	Zombie* aZombie = nullptr;
-	while (IterateZombies(aZombie))
-	{
-		if (!aZombie->mDead && aZombie->mHasHead && !aZombie->IsDeadOrDying() && aZombie->IsOnBoard() && (aZombie->mZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombie->mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR))
-		{
-			aCount++;
-		}
-	}
-	return aCount;
-}
-
 //0x408BF0
 int Board::CountUntriggerLawnMowers()
 {

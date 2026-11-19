@@ -13,7 +13,6 @@
 #include "Sexy.TodLib/Reanimator.h"
 #include "Sexy.TodLib/Attachment.h"
 #include "Sexy.TodLib/EffectSystem.h"
-#include "Widget/AchievementsWidget.h"
 #include "ProjectileResources.h"
 #include "Sexy.TodLib/DefinitionImageRegion.h"
 #include "Sexy.TodLib/generated/GeneratedDefinitions.h"
@@ -658,14 +657,7 @@ void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 	{
-		// @Patoke: implemented
-		int aBeforeGargantuarCount = mBoard->GetLiveGargantuarCount();
 		mBoard->KillAllZombiesInRadius(mRow, mPosX + 80, mPosY + 40, 115, 1, true, mDamageRangeFlags);
-		int aAfterGargantuarCount = mBoard->GetLiveGargantuarCount();
-		mBoard->mGargantuarsKillsByCornCob += aBeforeGargantuarCount - aAfterGargantuarCount;
-		if (mBoard->mGargantuarsKillsByCornCob >= 2)
-			ReportAchievement::GiveAchievement(mApp, PopcornParty, true);
-
 		DoImpact(nullptr);
 	}
 	else
