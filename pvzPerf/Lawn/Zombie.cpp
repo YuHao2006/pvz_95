@@ -889,18 +889,6 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     TOD_ASSERT(theType >= 0 && theType <= ZombieType::NUM_ZOMBIE_TYPES);
 
     mHasZombatar = false;
-    // GOTY 1073 rewrites a flag zombie to the dedicated Zombatar type before
-    // the rest of initialization, then selects one saved avatar at random.
-    if (theType == ZombieType::ZOMBIE_FLAG && mApp->mPlayerInfo &&
-        mApp->mPlayerInfo->mNumZombatars > 0)
-    {
-        theType = ZombieType::ZOMBIE_ZOMBATAR;
-        mHasZombatar = true;
-        mZombatarIndex = Rand(mApp->mPlayerInfo->mNumZombatars);
-        if (mZombatarIndex >= mApp->mPlayerInfo->mNumZombatars)
-            mZombatarIndex = mApp->mPlayerInfo->mNumZombatars - 1;
-    }
-
     mRow = theRow;
     mFromWave = theFromWave;
     { mX = (780 + Rand(ZOMBIE_START_RANDOM_OFFSET)); mRootBindingGeneration = 0; }
