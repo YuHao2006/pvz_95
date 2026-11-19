@@ -2923,10 +2923,8 @@ void Plant::UpdateMagnetShroom(std::int64_t ownerNowNs)
             aClosestLadder->GridItemDie();
 
             MagnetItem* aMagnetItem = GetFreeMagnetItem();
-            // Match GridItem::DrawLadder's actual top-left before transfer.
-            aMagnetItem->mPosX = mBoard->GridToPixelX(aClosestLadder->mGridX, aClosestLadder->mGridY) + 25.0f;
-            aMagnetItem->mPosY = mBoard->GridToPixelY(aClosestLadder->mGridX, aClosestLadder->mGridY) - 4.0f -
-                PlantDrawHeightOffset(ownerNowNs, mBoard, this, mSeedType, mPlantCol, mRow);
+            aMagnetItem->mPosX = mBoard->GridToPixelX(aClosestLadder->mGridX, aClosestLadder->mGridY) + 40.0f;
+            aMagnetItem->mPosY = mBoard->GridToPixelY(aClosestLadder->mGridX, aClosestLadder->mGridY);
             aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 10.0f;
             aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
             aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_LADDER_PLACED;
