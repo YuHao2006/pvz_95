@@ -3031,19 +3031,23 @@ void Challenge::WhackAZombieSpawning()
 	{
 		mBoard->NextWaveComing();
 	}
-	if (now >= mBoard->mNextZombieWaveTimeNs)
+	const bool waveStarted = now >= mBoard->mNextZombieWaveTimeNs;
+	if (waveStarted)
 	{
 		mBoard->mNextZombieWaveTimeNs = static_cast<long long>(mBoard->mLevelTimeNs) + 20'000'000'000LL;
 		mBoard->mZombieWaveCountdownDurationNs = mBoard->mNextZombieWaveTimeNs - static_cast<long long>(mBoard->mLevelTimeNs);
 		mBoard->mCurrentWave++;
-		mChallengeStateCounter = mBoard->mCurrentWave == mBoard->mNumWaves ? 300 : 1;
+		// The 95 wave transition consumes one 10 ms tick of the new batch timer.
+		mChallengeStateCounter = mBoard->mCurrentWave == mBoard->mNumWaves ? 299 : 0;
 	}
 	else if (mBoard->mNextZombieWaveTimeNs - now < 3'000'000'000LL)
 	{
 		return;
 	}
 
-	if (--mChallengeStateCounter == 0)
+	if (!waveStarted)
+		--mChallengeStateCounter;
+	if (mChallengeStateCounter == 0)
 	{
 		// 根据当前波数计算当前处于的阶段
 		int aPhase = ClampInt((mBoard->mCurrentWave - 1) * 6 / 12, 0, 5);
