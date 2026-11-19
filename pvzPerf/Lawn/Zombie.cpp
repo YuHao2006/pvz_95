@@ -7087,7 +7087,7 @@ void Zombie::SquishAllInSquare(std::int64_t ownerNowNs, std::int64_t visualNowNs
         while (aPlant != nullptr)
         {
             Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Squish 不摘链但防御性前取
-            if (aPlant->mPlantCol == theX &&
+            if (!aPlant->mDead && aPlant->mPlantCol == theX &&
                 !(theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky()) &&
                 aPlant->mSeedType != SeedType::SEED_SPIKEROCK && aPlant->mSeedType != SeedType::SEED_TALLNUT)
             {
