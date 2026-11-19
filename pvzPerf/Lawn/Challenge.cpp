@@ -1522,10 +1522,10 @@ int Challenge::UpdateBeghouledPlant(Plant* thePlant)
 	int aMoving = false;
 	const float aDiffX = mBoard->GridToPixelX(thePlant->mPlantCol, thePlant->mRow) - thePlant->mX;
 	const float aDiffY = mBoard->GridToPixelY(thePlant->mPlantCol, thePlant->mRow) - thePlant->mY;
-	// Speeds are pixels per second; every update contributes its actual duration.
-	const float aSpeed = mChallengeState == STATECHALLENGE_BEGHOULED_MOVING ? 300.0f
-		: TodAnimateCurveNs(900'000'000, 300'000'000, mChallengeStateCounter.mNanoseconds, 100.0f, 2000.0f, Curves::EaseIn);
-	const float aDelta = aSpeed * (static_cast<float>(Sexy::gUpdateIntervalNs) * 1.0e-9f);
+	// The original curve rounds to whole pixels per 10 ms before movement is scaled.
+	const int pixelsPerTick = mChallengeState == STATECHALLENGE_BEGHOULED_MOVING ? 3
+		: TodAnimateCurveNs(900'000'000, 300'000'000, mChallengeStateCounter.mNanoseconds, 1, 20, Curves::EaseIn);
+	const float aDelta = pixelsPerTick * (static_cast<float>(Sexy::gUpdateIntervalNs) / 10'000'000.0f);
 	float aDeltaX = 0, aDeltaY = 0;
 
 	if (aDiffX > 0)
