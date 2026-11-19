@@ -1618,7 +1618,7 @@ void Plant::UpdateGraveBuster(std::int64_t ownerNowNs, std::int64_t visualNowNs,
             mBoard->mGravesCleared++;
         }
 
-        mApp->AddTodParticle((mX) + 40, (mY) + 40, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE, ownerNowNs);
+        mApp->AddTodParticle((mX) + 40, (mY) + 80, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE, ownerNowNs);
         Die(ownerNowNs, visualNowNs, animationNowNs);
         mBoard->DropLootPiece((mX) + 40, (mY), 12);
     }
