@@ -2718,12 +2718,16 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
     }
     else if (theZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING)
     {
-        aTakeTrack(ReanimTrackId::Zombie_jackbox_box, MagnetItemType::MAGNET_ITEM_JACK_IN_THE_BOX);
         theZombie->StopZombieSound();
         theZombie->PickRandomSpeed(ownerNowNs);
         theZombie->mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
         theZombie->ReanimShowRange(ReanimTrackRanges::Zombie_jackbox_box, RENDER_GROUP_HIDDEN);
         theZombie->ReanimShowRange(ReanimTrackRanges::Zombie_jackbox_handle, RENDER_GROUP_HIDDEN);
+        theZombie->GetTrackPosition(ReanimTrackId::Zombie_jackbox_box, aMagnetItem->mPosX, aMagnetItem->mPosY);
+        const auto& box = MagnetAtlas::Images[static_cast<size_t>(MagnetAtlas::Sprite::REANIM_ZOMBIE_JACKBOX_BOX)];
+        aMagnetItem->mPosX -= box.mWidth / 2;
+        aMagnetItem->mPosY -= box.mHeight / 2;
+        aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_JACK_IN_THE_BOX;
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 15.0f;
     }
