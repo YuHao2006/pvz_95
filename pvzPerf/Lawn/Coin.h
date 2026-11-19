@@ -54,7 +54,7 @@ public:
     void                    Collect();
     inline int              GetSunValue()
     {
-        return mType == CoinType::COIN_SUN ? 25 : mType == CoinType::COIN_SMALLSUN ? 15 : mType == CoinType::COIN_LARGESUN ? 50 : 0;
+        return mType == CoinType::COIN_SUN ? 50 : mType == CoinType::COIN_SMALLSUN ? 25 : mType == CoinType::COIN_LARGESUN ? 75 : 0;
     }
     static inline int       GetCoinValue(CoinType theCoinType)
     {

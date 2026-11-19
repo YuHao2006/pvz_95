@@ -368,7 +368,6 @@ void Board::TryToSaveGame()
 bool Board::NeedSaveGame()
 {
 	return
-		mApp->mGameMode != GameMode::GAMEMODE_LIMBO_ICE &&
 		mApp->mGameMode != GameMode::GAMEMODE_INTRO &&
 		mApp->mGameMode != GameMode::GAMEMODE_LIMBO_ZEN_GARDEN &&
 		mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM &&
@@ -673,66 +672,64 @@ void Board::PutInMissingZombies(int theWaveNumber, ZombiePicker* theZombiePicker
 
 namespace
 {
-// 模式→关卡总波数表（B 形态；仅非冒险分支查表）：GameMode 直下标；40 = 原兜底 else。
-// 表外：冒险 [0]（外层 gZombieWaves 关卡阶梯）、生存 [1..15] 与坚不可摧 [31]
-// （= GetNumWavesPerSurvivalStage()，见调用点前置分支）。其余未列模式 = 原链落空 40。
+// 95 版每局生成波数，按当前 GameMode 编号索引。冒险模式按关卡单独计算。
 constexpr int kNumWavesPerMode[GameMode::NUM_GAME_MODES] = {
 	/* [ 0] GAMEMODE_ADVENTURE  (v2 0) */ 40,
-	/* [ 1] GAMEMODE_MINIGAME_BEGHOULED  (v2 4) */ 40,
-	/* [ 2] GAMEMODE_MINIGAME_BEGHOULED_TWIST  (v2 5) */ 40,
-	/* [ 3] GAMEMODE_MINIGAME_BOBSLED_BONANZA  (v2 7) */ 40,
-	/* [ 4] GAMEMODE_MINIGAME_COLUMN  (v2 9) */ 30,
-	/* [ 5] GAMEMODE_MINIGAME_FINAL_BOSS  (v2 10) */ 40,
-	/* [ 6] GAMEMODE_MINIGAME_INVISIGHOUL  (v2 14) */ 20,
-	/* [ 7] GAMEMODE_MINIGAME_LAST_STAND  (v2 15) */ 40,
-	/* [ 8] GAMEMODE_MINIGAME_LITTLE_TROUBLE  (v2 16) */ 30,
-	/* [ 9] GAMEMODE_MINIGAME_POGO_PARTY  (v2 17) */ 30,
-	/* [10] GAMEMODE_MINIGAME_PORTAL_COMBAT  (v2 18) */ 20,
-	/* [11] GAMEMODE_MINIGAME_RAINING_SEEDS  (v2 19) */ 40,
-	/* [12] GAMEMODE_MINIGAME_SEEING_STARS  (v2 21) */ 40,
-	/* [13] GAMEMODE_MINIGAME_SLOT_MACHINE  (v2 23) */ 40,
-	/* [14] GAMEMODE_MINIGAME_SPEED  (v2 24) */ 40,
-	/* [15] GAMEMODE_MINIGAME_WALLNUT_BOWLING  (v2 28) */ 20,
-	/* [16] GAMEMODE_MINIGAME_WALLNUT_BOWLING_2  (v2 29) */ 30,
-	/* [17] GAMEMODE_MINIGAME_WAR_AND_PEAS  (v2 30) */ 20,
-	/* [18] GAMEMODE_MINIGAME_WAR_AND_PEAS_2  (v2 31) */ 30,
-	/* [19] GAMEMODE_MINIGAME_WHACK_A_ZOMBIE  (v2 32) */ 12,
-	/* [20] GAMEMODE_MINIGAME_ZOMBIQUARIUM  (v2 34) */ 40,
-	/* [21] GAMEMODE_LIMBO_AIR_RAID  (v2 1) */ 20,
-	/* [22] GAMEMODE_LIMBO_ART_CHALLENGE_SUNFLOWER  (v2 2) */ 40,
-	/* [23] GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT  (v2 3) */ 40,
-	/* [24] GAMEMODE_LIMBO_BIG_TIME  (v2 6) */ 40,
-	/* [25] GAMEMODE_LIMBO_BUNGEE_BLITZ  (v2 8) */ 30,
-	/* [26] GAMEMODE_LIMBO_GRAVE_DANGER  (v2 11) */ 20,
-	/* [27] GAMEMODE_LIMBO_HIGH_GRAVITY  (v2 12) */ 20,
-	/* [28] GAMEMODE_LIMBO_ICE  (v2 13) */ 40,
-	/* [29] GAMEMODE_LIMBO_RESODDED  (v2 20) */ 40,
-	/* [30] GAMEMODE_LIMBO_SHOVEL  (v2 22) */ 30,
+	/* [ 1] GAMEMODE_MINIGAME_BEGHOULED  (v2 4) */ 50,
+	/* [ 2] GAMEMODE_MINIGAME_BEGHOULED_TWIST  (v2 5) */ 50,
+	/* [ 3] GAMEMODE_MINIGAME_BOBSLED_BONANZA  (v2 7) */ 50,
+	/* [ 4] GAMEMODE_MINIGAME_COLUMN  (v2 9) */ 40,
+	/* [ 5] GAMEMODE_MINIGAME_FINAL_BOSS  (v2 10) */ 50,
+	/* [ 6] GAMEMODE_MINIGAME_INVISIGHOUL  (v2 14) */ 40,
+	/* [ 7] GAMEMODE_MINIGAME_LAST_STAND  (v2 15) */ 10,
+	/* [ 8] GAMEMODE_MINIGAME_LITTLE_TROUBLE  (v2 16) */ 40,
+	/* [ 9] GAMEMODE_MINIGAME_POGO_PARTY  (v2 17) */ 40,
+	/* [10] GAMEMODE_MINIGAME_PORTAL_COMBAT  (v2 18) */ 40,
+	/* [11] GAMEMODE_MINIGAME_RAINING_SEEDS  (v2 19) */ 50,
+	/* [12] GAMEMODE_MINIGAME_SEEING_STARS  (v2 21) */ 50,
+	/* [13] GAMEMODE_MINIGAME_SLOT_MACHINE  (v2 23) */ 50,
+	/* [14] GAMEMODE_MINIGAME_SPEED  (v2 24) */ 50,
+	/* [15] GAMEMODE_MINIGAME_WALLNUT_BOWLING  (v2 28) */ 40,
+	/* [16] GAMEMODE_MINIGAME_WALLNUT_BOWLING_2  (v2 29) */ 40,
+	/* [17] GAMEMODE_MINIGAME_WAR_AND_PEAS  (v2 30) */ 40,
+	/* [18] GAMEMODE_MINIGAME_WAR_AND_PEAS_2  (v2 31) */ 40,
+	/* [19] GAMEMODE_MINIGAME_WHACK_A_ZOMBIE  (v2 32) */ 20,
+	/* [20] GAMEMODE_MINIGAME_ZOMBIQUARIUM  (v2 34) */ 50,
+	/* [21] GAMEMODE_LIMBO_AIR_RAID  (v2 1) */ 40,
+	/* [22] GAMEMODE_LIMBO_ART_CHALLENGE_SUNFLOWER  (v2 2) */ 50,
+	/* [23] GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT  (v2 3) */ 50,
+	/* [24] GAMEMODE_LIMBO_BIG_TIME  (v2 6) */ 50,
+	/* [25] GAMEMODE_LIMBO_BUNGEE_BLITZ  (v2 8) */ 40,
+	/* [26] GAMEMODE_LIMBO_GRAVE_DANGER  (v2 11) */ 40,
+	/* [27] GAMEMODE_LIMBO_HIGH_GRAVITY  (v2 12) */ 40,
+	/* [28] GAMEMODE_LIMBO_ICE  (v2 13) */ 50,
+	/* [29] GAMEMODE_LIMBO_RESODDED  (v2 20) */ 50,
+	/* [30] GAMEMODE_LIMBO_SHOVEL  (v2 22) */ 40,
 	/* [31] GAMEMODE_LIMBO_SQUIRREL  (v2 25) */ 0,
-	/* [32] GAMEMODE_LIMBO_STORMY_NIGHT  (v2 26) */ 30,
-	/* [33] GAMEMODE_LIMBO_SUNNY_DAY  (v2 27) */ 40,
+	/* [32] GAMEMODE_LIMBO_STORMY_NIGHT  (v2 26) */ 40,
+	/* [33] GAMEMODE_LIMBO_SUNNY_DAY  (v2 27) */ 50,
 	/* [34] GAMEMODE_LIMBO_ZEN_GARDEN  (v2 33) */ 0,
-	/* [35] GAMEMODE_INTRO  (v2 35) */ 40,
-	/* [36] GAMEMODE_PUZZLE_I_ZOMBIE_1  (v2 36) */ 40,
-	/* [37] GAMEMODE_PUZZLE_I_ZOMBIE_2  (v2 37) */ 40,
-	/* [38] GAMEMODE_PUZZLE_I_ZOMBIE_3  (v2 38) */ 40,
-	/* [39] GAMEMODE_PUZZLE_I_ZOMBIE_4  (v2 39) */ 40,
-	/* [40] GAMEMODE_PUZZLE_I_ZOMBIE_5  (v2 40) */ 40,
-	/* [41] GAMEMODE_PUZZLE_I_ZOMBIE_6  (v2 41) */ 40,
-	/* [42] GAMEMODE_PUZZLE_I_ZOMBIE_7  (v2 42) */ 40,
-	/* [43] GAMEMODE_PUZZLE_I_ZOMBIE_8  (v2 43) */ 40,
-	/* [44] GAMEMODE_PUZZLE_I_ZOMBIE_9  (v2 44) */ 40,
-	/* [45] GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS  (v2 45) */ 40,
-	/* [46] GAMEMODE_SCARY_POTTER_1  (v2 46) */ 40,
-	/* [47] GAMEMODE_SCARY_POTTER_2  (v2 47) */ 40,
-	/* [48] GAMEMODE_SCARY_POTTER_3  (v2 48) */ 40,
-	/* [49] GAMEMODE_SCARY_POTTER_4  (v2 49) */ 40,
-	/* [50] GAMEMODE_SCARY_POTTER_5  (v2 50) */ 40,
-	/* [51] GAMEMODE_SCARY_POTTER_6  (v2 51) */ 40,
-	/* [52] GAMEMODE_SCARY_POTTER_7  (v2 52) */ 40,
-	/* [53] GAMEMODE_SCARY_POTTER_8  (v2 53) */ 40,
-	/* [54] GAMEMODE_SCARY_POTTER_9  (v2 54) */ 40,
-	/* [55] GAMEMODE_SCARY_POTTER_ENDLESS  (v2 55) */ 40,
+	/* [35] GAMEMODE_INTRO  (v2 35) */ 50,
+	/* [36] GAMEMODE_PUZZLE_I_ZOMBIE_1  (v2 36) */ 50,
+	/* [37] GAMEMODE_PUZZLE_I_ZOMBIE_2  (v2 37) */ 50,
+	/* [38] GAMEMODE_PUZZLE_I_ZOMBIE_3  (v2 38) */ 50,
+	/* [39] GAMEMODE_PUZZLE_I_ZOMBIE_4  (v2 39) */ 50,
+	/* [40] GAMEMODE_PUZZLE_I_ZOMBIE_5  (v2 40) */ 50,
+	/* [41] GAMEMODE_PUZZLE_I_ZOMBIE_6  (v2 41) */ 50,
+	/* [42] GAMEMODE_PUZZLE_I_ZOMBIE_7  (v2 42) */ 50,
+	/* [43] GAMEMODE_PUZZLE_I_ZOMBIE_8  (v2 43) */ 50,
+	/* [44] GAMEMODE_PUZZLE_I_ZOMBIE_9  (v2 44) */ 50,
+	/* [45] GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS  (v2 45) */ 50,
+	/* [46] GAMEMODE_SCARY_POTTER_1  (v2 46) */ 50,
+	/* [47] GAMEMODE_SCARY_POTTER_2  (v2 47) */ 50,
+	/* [48] GAMEMODE_SCARY_POTTER_3  (v2 48) */ 50,
+	/* [49] GAMEMODE_SCARY_POTTER_4  (v2 49) */ 50,
+	/* [50] GAMEMODE_SCARY_POTTER_5  (v2 50) */ 50,
+	/* [51] GAMEMODE_SCARY_POTTER_6  (v2 51) */ 50,
+	/* [52] GAMEMODE_SCARY_POTTER_7  (v2 52) */ 50,
+	/* [53] GAMEMODE_SCARY_POTTER_8  (v2 53) */ 50,
+	/* [54] GAMEMODE_SCARY_POTTER_9  (v2 54) */ 50,
+	/* [55] GAMEMODE_SCARY_POTTER_ENDLESS  (v2 55) */ 50,
 	/* [56] GAMEMODE_SURVIVAL_ENDLESS_STAGE_1  (v2 56) */ 40,
 	/* [57] GAMEMODE_SURVIVAL_ENDLESS_STAGE_2  (v2 57) */ 40,
 	/* [58] GAMEMODE_SURVIVAL_ENDLESS_STAGE_3  (v2 58) */ 40,
@@ -743,97 +740,17 @@ constexpr int kNumWavesPerMode[GameMode::NUM_GAME_MODES] = {
 	/* [63] GAMEMODE_SURVIVAL_HARD_STAGE_3  (v2 63) */ 40,
 	/* [64] GAMEMODE_SURVIVAL_HARD_STAGE_4  (v2 64) */ 40,
 	/* [65] GAMEMODE_SURVIVAL_HARD_STAGE_5  (v2 65) */ 40,
-	/* [66] GAMEMODE_SURVIVAL_NORMAL_STAGE_1  (v2 66) */ 40,
-	/* [67] GAMEMODE_SURVIVAL_NORMAL_STAGE_2  (v2 67) */ 40,
-	/* [68] GAMEMODE_SURVIVAL_NORMAL_STAGE_3  (v2 68) */ 40,
-	/* [69] GAMEMODE_SURVIVAL_NORMAL_STAGE_4  (v2 69) */ 40,
-	/* [70] GAMEMODE_SURVIVAL_NORMAL_STAGE_5  (v2 70) */ 40,
+	/* [66] GAMEMODE_SURVIVAL_NORMAL_STAGE_1  (v2 66) */ 20,
+	/* [67] GAMEMODE_SURVIVAL_NORMAL_STAGE_2  (v2 67) */ 20,
+	/* [68] GAMEMODE_SURVIVAL_NORMAL_STAGE_3  (v2 68) */ 20,
+	/* [69] GAMEMODE_SURVIVAL_NORMAL_STAGE_4  (v2 69) */ 20,
+	/* [70] GAMEMODE_SURVIVAL_NORMAL_STAGE_5  (v2 70) */ 20,
 	/* [71] GAMEMODE_TREE_OF_WISDOM  (v2 71) */ 0,
 	/* [72] GAMEMODE_CUSTOM_LEVEL（哨兵；策略层覆写）*/ 10,
 };
 static_assert(sizeof(kNumWavesPerMode) / sizeof(kNumWavesPerMode[0]) == (int)GameMode::NUM_GAME_MODES,
 	"总波数表槽位须与 GameMode 枚举尾同步");
 
-// 模式→波点数倍率表（B 形态；仅非冒险分支查表）：GameMode 直下标；1 = 无倍率（原链落空）。
-// 表外：冒险 [0] 的关卡重定向倍率（LittleTrouble/WallnutBowling 4、MiniBoss/StormyNight 3、
-// BungeeBlitz 2）次序敏感，保留 if 链（见调用点）。
-constexpr int kWavePointsMultPerMode[GameMode::NUM_GAME_MODES] = {
-	/* [ 0] GAMEMODE_ADVENTURE  (v2 0) */ 1,
-	/* [ 1] GAMEMODE_MINIGAME_BEGHOULED  (v2 4) */ 1,
-	/* [ 2] GAMEMODE_MINIGAME_BEGHOULED_TWIST  (v2 5) */ 1,
-	/* [ 3] GAMEMODE_MINIGAME_BOBSLED_BONANZA  (v2 7) */ 1,
-	/* [ 4] GAMEMODE_MINIGAME_COLUMN  (v2 9) */ 6,
-	/* [ 5] GAMEMODE_MINIGAME_FINAL_BOSS  (v2 10) */ 1,
-	/* [ 6] GAMEMODE_MINIGAME_INVISIGHOUL  (v2 14) */ 2,
-	/* [ 7] GAMEMODE_MINIGAME_LAST_STAND  (v2 15) */ 1,
-	/* [ 8] GAMEMODE_MINIGAME_LITTLE_TROUBLE  (v2 16) */ 4,
-	/* [ 9] GAMEMODE_MINIGAME_POGO_PARTY  (v2 17) */ 1,
-	/* [10] GAMEMODE_MINIGAME_PORTAL_COMBAT  (v2 18) */ 2,
-	/* [11] GAMEMODE_MINIGAME_RAINING_SEEDS  (v2 19) */ 1,
-	/* [12] GAMEMODE_MINIGAME_SEEING_STARS  (v2 21) */ 1,
-	/* [13] GAMEMODE_MINIGAME_SLOT_MACHINE  (v2 23) */ 1,
-	/* [14] GAMEMODE_MINIGAME_SPEED  (v2 24) */ 1,
-	/* [15] GAMEMODE_MINIGAME_WALLNUT_BOWLING  (v2 28) */ 4,
-	/* [16] GAMEMODE_MINIGAME_WALLNUT_BOWLING_2  (v2 29) */ 4,
-	/* [17] GAMEMODE_MINIGAME_WAR_AND_PEAS  (v2 30) */ 1,
-	/* [18] GAMEMODE_MINIGAME_WAR_AND_PEAS_2  (v2 31) */ 1,
-	/* [19] GAMEMODE_MINIGAME_WHACK_A_ZOMBIE  (v2 32) */ 1,
-	/* [20] GAMEMODE_MINIGAME_ZOMBIQUARIUM  (v2 34) */ 1,
-	/* [21] GAMEMODE_LIMBO_AIR_RAID  (v2 1) */ 1,
-	/* [22] GAMEMODE_LIMBO_ART_CHALLENGE_SUNFLOWER  (v2 2) */ 1,
-	/* [23] GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT  (v2 3) */ 1,
-	/* [24] GAMEMODE_LIMBO_BIG_TIME  (v2 6) */ 1,
-	/* [25] GAMEMODE_LIMBO_BUNGEE_BLITZ  (v2 8) */ 2,
-	/* [26] GAMEMODE_LIMBO_GRAVE_DANGER  (v2 11) */ 1,
-	/* [27] GAMEMODE_LIMBO_HIGH_GRAVITY  (v2 12) */ 1,
-	/* [28] GAMEMODE_LIMBO_ICE  (v2 13) */ 1,
-	/* [29] GAMEMODE_LIMBO_RESODDED  (v2 20) */ 1,
-	/* [30] GAMEMODE_LIMBO_SHOVEL  (v2 22) */ 2,
-	/* [31] GAMEMODE_LIMBO_SQUIRREL  (v2 25) */ 1,
-	/* [32] GAMEMODE_LIMBO_STORMY_NIGHT  (v2 26) */ 1,
-	/* [33] GAMEMODE_LIMBO_SUNNY_DAY  (v2 27) */ 1,
-	/* [34] GAMEMODE_LIMBO_ZEN_GARDEN  (v2 33) */ 1,
-	/* [35] GAMEMODE_INTRO  (v2 35) */ 1,
-	/* [36] GAMEMODE_PUZZLE_I_ZOMBIE_1  (v2 36) */ 1,
-	/* [37] GAMEMODE_PUZZLE_I_ZOMBIE_2  (v2 37) */ 1,
-	/* [38] GAMEMODE_PUZZLE_I_ZOMBIE_3  (v2 38) */ 1,
-	/* [39] GAMEMODE_PUZZLE_I_ZOMBIE_4  (v2 39) */ 1,
-	/* [40] GAMEMODE_PUZZLE_I_ZOMBIE_5  (v2 40) */ 1,
-	/* [41] GAMEMODE_PUZZLE_I_ZOMBIE_6  (v2 41) */ 1,
-	/* [42] GAMEMODE_PUZZLE_I_ZOMBIE_7  (v2 42) */ 1,
-	/* [43] GAMEMODE_PUZZLE_I_ZOMBIE_8  (v2 43) */ 1,
-	/* [44] GAMEMODE_PUZZLE_I_ZOMBIE_9  (v2 44) */ 1,
-	/* [45] GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS  (v2 45) */ 1,
-	/* [46] GAMEMODE_SCARY_POTTER_1  (v2 46) */ 1,
-	/* [47] GAMEMODE_SCARY_POTTER_2  (v2 47) */ 1,
-	/* [48] GAMEMODE_SCARY_POTTER_3  (v2 48) */ 1,
-	/* [49] GAMEMODE_SCARY_POTTER_4  (v2 49) */ 1,
-	/* [50] GAMEMODE_SCARY_POTTER_5  (v2 50) */ 1,
-	/* [51] GAMEMODE_SCARY_POTTER_6  (v2 51) */ 1,
-	/* [52] GAMEMODE_SCARY_POTTER_7  (v2 52) */ 1,
-	/* [53] GAMEMODE_SCARY_POTTER_8  (v2 53) */ 1,
-	/* [54] GAMEMODE_SCARY_POTTER_9  (v2 54) */ 1,
-	/* [55] GAMEMODE_SCARY_POTTER_ENDLESS  (v2 55) */ 1,
-	/* [56] GAMEMODE_SURVIVAL_ENDLESS_STAGE_1  (v2 56) */ 1,
-	/* [57] GAMEMODE_SURVIVAL_ENDLESS_STAGE_2  (v2 57) */ 1,
-	/* [58] GAMEMODE_SURVIVAL_ENDLESS_STAGE_3  (v2 58) */ 1,
-	/* [59] GAMEMODE_SURVIVAL_ENDLESS_STAGE_4  (v2 59) */ 1,
-	/* [60] GAMEMODE_SURVIVAL_ENDLESS_STAGE_5  (v2 60) */ 1,
-	/* [61] GAMEMODE_SURVIVAL_HARD_STAGE_1  (v2 61) */ 1,
-	/* [62] GAMEMODE_SURVIVAL_HARD_STAGE_2  (v2 62) */ 1,
-	/* [63] GAMEMODE_SURVIVAL_HARD_STAGE_3  (v2 63) */ 1,
-	/* [64] GAMEMODE_SURVIVAL_HARD_STAGE_4  (v2 64) */ 1,
-	/* [65] GAMEMODE_SURVIVAL_HARD_STAGE_5  (v2 65) */ 1,
-	/* [66] GAMEMODE_SURVIVAL_NORMAL_STAGE_1  (v2 66) */ 1,
-	/* [67] GAMEMODE_SURVIVAL_NORMAL_STAGE_2  (v2 67) */ 1,
-	/* [68] GAMEMODE_SURVIVAL_NORMAL_STAGE_3  (v2 68) */ 1,
-	/* [69] GAMEMODE_SURVIVAL_NORMAL_STAGE_4  (v2 69) */ 1,
-	/* [70] GAMEMODE_SURVIVAL_NORMAL_STAGE_5  (v2 70) */ 1,
-	/* [71] GAMEMODE_TREE_OF_WISDOM  (v2 71) */ 1,
-	/* [72] GAMEMODE_CUSTOM_LEVEL（哨兵；策略层覆写）*/ 1,
-};
-static_assert(sizeof(kWavePointsMultPerMode) / sizeof(kWavePointsMultPerMode[0]) == (int)GameMode::NUM_GAME_MODES,
-	"波点数倍率表槽位须与 GameMode 枚举尾同步");
 }  // namespace
 
 //0x4092E0
@@ -853,18 +770,13 @@ void Board::PickZombieWaves()
 			mNumWaves = gZombieWaves[ClampInt(mLevel - 1, 0, 49)];
 			if (!mApp->IsFirstTimeAdventureMode() && !mApp->IsMiniBossLevel())
 			{
-				mNumWaves = mNumWaves < 10 ? 20 : mNumWaves + 10;
+				mNumWaves = mNumWaves < 10 ? 40 : mNumWaves + 10;
 			}
 		}
 	}
 	else
 	{
-		// B 形态 -> 常量表（上方 kNumWavesPerMode，GameMode 直下标；40 = 原兜底 else）；
-		// 生存/坚不可摧 = GetNumWavesPerSurvivalStage()，异构调用表外前置
-		if (mApp->IsSurvivalMode() || mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_LAST_STAND)
-			mNumWaves = GetNumWavesPerSurvivalStage();
-		else
-			mNumWaves = kNumWavesPerMode[(int)mApp->mGameMode];
+		mNumWaves = kNumWavesPerMode[(int)mApp->mGameMode];
 	}
 
 	// ====================================================================================================
@@ -934,36 +846,11 @@ void Board::PickZombieWaves()
 			}
 		}
 
-		// 部分关卡的多倍出怪
-		// B 形态 -> 常量表（上方 kWavePointsMultPerMode，GameMode 直下标；1 = 原链落空）；
-		// 冒险模式的关卡重定向倍率次序敏感（25/5 级 4 倍 → 小 boss 3 倍 → 40 级 3 倍 → 45 级 2 倍），表外保留 if 链
-		if (mApp->IsAdventureMode())
-		{
-			if (mApp->IsLittleTroubleLevel() || mApp->IsWallnutBowlingLevel())
-			{
-				aZombiePoints *= 4;
-			}
-			else if (mApp->IsMiniBossLevel())
-			{
-				aZombiePoints *= 3;
-			}
-			else if (mApp->IsStormyNightLevel())
-			{
-				aZombiePoints *= 3;
-			}
-			else if (mApp->IsBungeeBlitzLevel())
-			{
-				aZombiePoints *= 2;
-			}
-		}
-		else
-		{
-			int aWaveMult = kWavePointsMultPerMode[(int)mApp->mGameMode];
-			if (aWaveMult != 1)
-			{
-				aZombiePoints *= aWaveMult;
-			}
-		}
+		if (mApp->mBoard && mApp->mGameMode != GameMode::GAMEMODE_CUSTOM_LEVEL)
+			aZombiePoints *= 4;
+		else if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_INVISIGHOUL ||
+		         mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_PORTAL_COMBAT)
+			aZombiePoints *= 2;
 
 		// ------------------------------------------------------------------------------------------------
 		// △ 向出怪列表中加入固定刷出的僵尸
@@ -1673,10 +1560,8 @@ constexpr SeedType kInitLevelSeeds[] = {
 	SEED_ZOMBIQUARIUM_SNORKLE, SEED_ZOMBIQUARIUM_TROPHY,
 	// [30] GAMEMODE_MINIGAME_WHACK_A_ZOMBIE（第 3 槽表外按冒险修正为樱桃炸弹）
 	SEED_POTATOMINE, SEED_GRAVEBUSTER, SEED_ICESHROOM,
-	// [42] GAMEMODE_LIMBO_ICE
-	SEED_PEASHOOTER, SEED_CHERRYBOMB, SEED_WALLNUT, SEED_REPEATER, SEED_SNOWPEA, SEED_CHOMPER,
 	// [51..60] GAMEMODE_SCARY_POTTER_1..ENDLESS（共体分支，同值填多槽）
-	SEED_CHERRYBOMB,
+	SEED_PLANTERN,
 	// [61] GAMEMODE_PUZZLE_I_ZOMBIE_1
 	SEED_ZOMBIE_NORMAL, SEED_ZOMBIE_PAIL, SEED_ZOMBIE_FOOTBALL,
 	// [62] GAMEMODE_PUZZLE_I_ZOMBIE_2
@@ -1727,7 +1612,7 @@ constexpr InitLevelSeedRow kInitLevelSeedRows[GameMode::NUM_GAME_MODES] = {
 	/* [25] GAMEMODE_LIMBO_BUNGEE_BLITZ  (v1 48) */ {},
 	/* [26] GAMEMODE_LIMBO_GRAVE_DANGER  (v1 45) */ {},
 	/* [27] GAMEMODE_LIMBO_HIGH_GRAVITY  (v1 44) */ {},
-	/* [28] GAMEMODE_LIMBO_ICE  (v1 42) */ { &kInitLevelSeeds[8], 6, true },
+	/* [28] GAMEMODE_LIMBO_ICE  (v1 42) */ {},
 	/* [29] GAMEMODE_LIMBO_RESODDED  (v1 38) */ {},
 	/* [30] GAMEMODE_LIMBO_SHOVEL  (v1 46) */ {},
 	/* [31] GAMEMODE_LIMBO_SQUIRREL  (v1 49) */ {},
@@ -1735,26 +1620,26 @@ constexpr InitLevelSeedRow kInitLevelSeedRows[GameMode::NUM_GAME_MODES] = {
 	/* [33] GAMEMODE_LIMBO_SUNNY_DAY  (v1 37) */ {},
 	/* [34] GAMEMODE_LIMBO_ZEN_GARDEN  (v1 43) */ {},
 	/* [35] GAMEMODE_INTRO  (v1 71) */ {},
-	/* [36] GAMEMODE_PUZZLE_I_ZOMBIE_1  (v1 61) */ { &kInitLevelSeeds[15], 3, true },
-	/* [37] GAMEMODE_PUZZLE_I_ZOMBIE_2  (v1 62) */ { &kInitLevelSeeds[18], 3, true },
-	/* [38] GAMEMODE_PUZZLE_I_ZOMBIE_3  (v1 63) */ { &kInitLevelSeeds[21], 3, true },
-	/* [39] GAMEMODE_PUZZLE_I_ZOMBIE_4  (v1 64) */ { &kInitLevelSeeds[24], 3, true },
-	/* [40] GAMEMODE_PUZZLE_I_ZOMBIE_5  (v1 65) */ { &kInitLevelSeeds[27], 4, true },
-	/* [41] GAMEMODE_PUZZLE_I_ZOMBIE_6  (v1 66) */ { &kInitLevelSeeds[31], 4, true },
-	/* [42] GAMEMODE_PUZZLE_I_ZOMBIE_7  (v1 67) */ { &kInitLevelSeeds[35], 4, true },
-	/* [43] GAMEMODE_PUZZLE_I_ZOMBIE_8  (v1 68) */ { &kInitLevelSeeds[39], 6, true },
-	/* [44] GAMEMODE_PUZZLE_I_ZOMBIE_9  (v1 69) */ { &kInitLevelSeeds[45], 8, true },
-	/* [45] GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS  (v1 70) */ { &kInitLevelSeeds[53], 9, true },
-	/* [46] GAMEMODE_SCARY_POTTER_1  (v1 51) */ { &kInitLevelSeeds[14], 1, true },
-	/* [47] GAMEMODE_SCARY_POTTER_2  (v1 52) */ { &kInitLevelSeeds[14], 1, true },
-	/* [48] GAMEMODE_SCARY_POTTER_3  (v1 53) */ { &kInitLevelSeeds[14], 1, true },
-	/* [49] GAMEMODE_SCARY_POTTER_4  (v1 54) */ { &kInitLevelSeeds[14], 1, true },
-	/* [50] GAMEMODE_SCARY_POTTER_5  (v1 55) */ { &kInitLevelSeeds[14], 1, true },
-	/* [51] GAMEMODE_SCARY_POTTER_6  (v1 56) */ { &kInitLevelSeeds[14], 1, true },
-	/* [52] GAMEMODE_SCARY_POTTER_7  (v1 57) */ { &kInitLevelSeeds[14], 1, true },
-	/* [53] GAMEMODE_SCARY_POTTER_8  (v1 58) */ { &kInitLevelSeeds[14], 1, true },
-	/* [54] GAMEMODE_SCARY_POTTER_9  (v1 59) */ { &kInitLevelSeeds[14], 1, true },
-	/* [55] GAMEMODE_SCARY_POTTER_ENDLESS  (v1 60) */ { &kInitLevelSeeds[14], 1, true },
+	/* [36] GAMEMODE_PUZZLE_I_ZOMBIE_1  (v1 61) */ { &kInitLevelSeeds[9], 3, true },
+	/* [37] GAMEMODE_PUZZLE_I_ZOMBIE_2  (v1 62) */ { &kInitLevelSeeds[12], 3, true },
+	/* [38] GAMEMODE_PUZZLE_I_ZOMBIE_3  (v1 63) */ { &kInitLevelSeeds[15], 3, true },
+	/* [39] GAMEMODE_PUZZLE_I_ZOMBIE_4  (v1 64) */ { &kInitLevelSeeds[18], 3, true },
+	/* [40] GAMEMODE_PUZZLE_I_ZOMBIE_5  (v1 65) */ { &kInitLevelSeeds[21], 4, true },
+	/* [41] GAMEMODE_PUZZLE_I_ZOMBIE_6  (v1 66) */ { &kInitLevelSeeds[25], 4, true },
+	/* [42] GAMEMODE_PUZZLE_I_ZOMBIE_7  (v1 67) */ { &kInitLevelSeeds[29], 4, true },
+	/* [43] GAMEMODE_PUZZLE_I_ZOMBIE_8  (v1 68) */ { &kInitLevelSeeds[33], 6, true },
+	/* [44] GAMEMODE_PUZZLE_I_ZOMBIE_9  (v1 69) */ { &kInitLevelSeeds[39], 8, true },
+	/* [45] GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS  (v1 70) */ { &kInitLevelSeeds[47], 9, true },
+	/* [46] GAMEMODE_SCARY_POTTER_1  (v1 51) */ { &kInitLevelSeeds[8], 1, true },
+	/* [47] GAMEMODE_SCARY_POTTER_2  (v1 52) */ { &kInitLevelSeeds[8], 1, true },
+	/* [48] GAMEMODE_SCARY_POTTER_3  (v1 53) */ { &kInitLevelSeeds[8], 1, true },
+	/* [49] GAMEMODE_SCARY_POTTER_4  (v1 54) */ { &kInitLevelSeeds[8], 1, true },
+	/* [50] GAMEMODE_SCARY_POTTER_5  (v1 55) */ { &kInitLevelSeeds[8], 1, true },
+	/* [51] GAMEMODE_SCARY_POTTER_6  (v1 56) */ { &kInitLevelSeeds[8], 1, true },
+	/* [52] GAMEMODE_SCARY_POTTER_7  (v1 57) */ { &kInitLevelSeeds[8], 1, true },
+	/* [53] GAMEMODE_SCARY_POTTER_8  (v1 58) */ { &kInitLevelSeeds[8], 1, true },
+	/* [54] GAMEMODE_SCARY_POTTER_9  (v1 59) */ { &kInitLevelSeeds[8], 1, true },
+	/* [55] GAMEMODE_SCARY_POTTER_ENDLESS  (v1 60) */ { &kInitLevelSeeds[8], 1, true },
 	/* [56] GAMEMODE_SURVIVAL_ENDLESS_STAGE_1  (v1 11) */ {},
 	/* [57] GAMEMODE_SURVIVAL_ENDLESS_STAGE_2  (v1 12) */ {},
 	/* [58] GAMEMODE_SURVIVAL_ENDLESS_STAGE_3  (v1 13) */ {},
@@ -1775,8 +1660,8 @@ constexpr InitLevelSeedRow kInitLevelSeedRows[GameMode::NUM_GAME_MODES] = {
 };
 static_assert(sizeof(kInitLevelSeedRows) / sizeof(kInitLevelSeedRows[0]) == (int)GameMode::NUM_GAME_MODES,
 	"固定卡牌表槽位须与 GameMode 枚举尾同步");
-static_assert(sizeof(kInitLevelSeeds) / sizeof(kInitLevelSeeds[0]) == 62,
-	"固定卡牌扁平段须与 kInitLevelSeedRows 各段界同步（0+3+2+3+6+1+3*4+4*3+6+8+9）");
+static_assert(sizeof(kInitLevelSeeds) / sizeof(kInitLevelSeeds[0]) == 56,
+	"固定卡牌扁平段须与 kInitLevelSeedRows 各段界同步（0+3+2+3+1+3*4+4*3+6+8+9）");
 }  // namespace
 
 //0x40AF90
@@ -1807,7 +1692,7 @@ void Board::InitLevel()
 	}
 	else if (aGameMode == GameMode::GAMEMODE_MINIGAME_LAST_STAND)
 	{
-		mSunMoney = 5000;
+		mSunMoney = 8000;
 	}
 	else if (mApp->IsIZombieLevel())
 	{
@@ -2003,8 +1888,7 @@ bool Board::ChooseSeedsOnCurrentLevel()
 	if (mApp->IsChallengeWithoutSeedBank() || HasConveyorBeltSeedBank())
 		return false;
 
-	if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ICE ||
-		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_BEGHOULED ||
+	if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_BEGHOULED ||
 		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_BEGHOULED_TWIST ||
 		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_ZOMBIQUARIUM)
 		return false;
@@ -2045,8 +1929,7 @@ void Board::StartLevel()
 		mApp->mSoundSystem->GamePause(false);
 	}
 
-	if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ICE ||
-		mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN ||
+	if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN ||
 		mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM ||
 		mApp->mGameMode == GameMode::GAMEMODE_INTRO ||
 		mApp->IsFinalBossLevel())
@@ -5361,8 +5244,7 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 	if (MouseHitTestPlant(x, y, theHitResult))
 		return true;
 
-	if (mApp->IsScaryPotterLevel() &&
-		mCursorObject->mCursorType == CursorType::CURSOR_TYPE_NORMAL &&
+	if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_NORMAL &&
 		mChallenge->mChallengeState != ChallengeState::STATECHALLENGE_SCARY_POTTER_MALLETING &&
 		mApp->mGameScene == GameScenes::SCENE_PLAYING &&
 		mApp->GetDialog(Dialogs::DIALOG_GAME_OVER) == nullptr &&
@@ -6661,7 +6543,6 @@ void Board::UpdateSunSpawning()
 	if (StageIsNight() ||
 		HasLevelAwardDropped() ||
 		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_RAINING_SEEDS ||
-		mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ICE ||
 		mApp->mGameMode == GameMode::GAMEMODE_INTRO ||
 		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_ZOMBIQUARIUM ||
 		mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN ||
@@ -6686,10 +6567,11 @@ void Board::UpdateSunSpawning()
 	if (mSunCountDown != 0)
 		return;
 
+	const int aDropX = RandRangeInt(100, 649);
 	mNumSunsFallen++;
 	mSunCountDown = std::min(SUN_COUNTDOWN_MAX, SUN_COUNTDOWN + mNumSunsFallen * 10) + Rand(SUN_COUNTDOWN_RANGE);
-	CoinType aSunType = mApp->mGameMode == GameMode::GAMEMODE_LIMBO_SUNNY_DAY ? CoinType::COIN_LARGESUN : CoinType::COIN_SUN;
-	AddCoin(RandRangeInt(100, 649), 60, aSunType, CoinMotion::COIN_MOTION_FROM_SKY);
+	const CoinType aDropType = mApp->mGameMode == GameMode::GAMEMODE_LIMBO_AIR_RAID ? CoinType::COIN_USABLE_SEED_PACKET : CoinType::COIN_SUN;
+	AddCoin(aDropX, 60, aDropType, CoinMotion::COIN_MOTION_FROM_SKY);
 }
 
 //0x413C00
@@ -8102,7 +7984,7 @@ struct ProgressMeterTextRow
 	bool mUseSunMoney;          // 分子源：真 = ClampInt(mSunMoney, 0, mMax)，假 = mChallengeScore
 };
 constexpr ProgressMeterTextRow kProgressMeterText[5] = {
-	{ 75,   &gStr.MATCHES,   false },  // 0 Beghouled / BeghouledTwist
+	{ BEGHOULED_WINNING_SCORE, &gStr.MATCHES,   false },  // 0 Beghouled / BeghouledTwist
 	{ 7,    &gStr.SQUIRRELS, false },  // 1 Squirrel
 	{ 2000, &gStr.SUN,       true  },  // 2 SlotMachine
 	{ 1000, &gStr.SUN,       true  },  // 3 Zombiquarium
@@ -9475,6 +9357,10 @@ void Board::SetMustacheMode(bool theEnableMustache)
 void Board::SetFutureMode(bool theEnableFuture)
 {
 	mApp->PlaySample(Sexy::SOUND_BOING);
+	const MusicTune currentTune = mApp->mMusic->mCurMusicTune;
+	const MusicTune nextTune = currentTune >= MUSIC_TUNE_DAY_GRASSWALK && currentTune < MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC
+		? static_cast<MusicTune>(currentTune + 1) : MUSIC_TUNE_DAY_GRASSWALK;
+	mApp->mMusic->MakeSureMusicIsPlaying(nextTune);
 	mFutureMode = theEnableFuture;
 	mApp->mFutureMode = theEnableFuture;
 
@@ -9497,6 +9383,14 @@ void Board::SetPinataMode(bool theEnablePinata)
 void Board::SetDanceMode(bool theEnableDance)
 {
 	mApp->PlayFoley(FoleyType::FOLEY_DANCER);
+	for (SeedPacket& packet : mSeedBank->mSeedPackets)
+	{
+		if (packet.mPacketType == SEED_WALLNUT || packet.mImitaterType == SEED_WALLNUT)
+		{
+			packet.mPacketType = SEED_EXPLODE_O_NUT;
+			break;
+		}
+	}
 	mDanceMode = theEnableDance;
 	mApp->mDanceMode = theEnableDance;
 
@@ -9520,6 +9414,8 @@ void Board::SetSuperMowerMode(bool theEnableSuperMower)
 	LawnMower* aLawnMower = nullptr;
 	while (IterateLawnMowers(aLawnMower))
 	{
+		if (mLawnMowers.DataArrayIndexOf(aLawnMower) < MAX_GRID_SIZE_Y)
+			aLawnMower->mMowerState = LawnMowerState::MOWER_TRIGGERED;
 		aLawnMower->EnableSuperMower(theEnableSuperMower);
 	}
 }
@@ -9536,6 +9432,7 @@ void Board::SetSukhbirMode(bool theEnableSukhbir)
 	mApp->PlaySample(Sexy::SOUND_SUKHBIR);
 	mSukhbirMode = theEnableSukhbir;
 	mApp->mSukhbirMode = theEnableSukhbir;
+	mApp->mEasyPlantingCheat = theEnableSukhbir;
 }
 
 //0x41B1D0
@@ -9563,54 +9460,18 @@ void Board::DoTypingCheck(KeyCode theKey)
 	}
 	if (mApp->mPinataCheck->Check(theKey))
 	{
-		if (mApp->CanDoPinataMode())
-		{
-			SetPinataMode(!mPinataMode);
-			return;
-		}
-		else
-		{
-			if (mApp->mGameScene == GameScenes::SCENE_PLAYING)
-			{
-				DisplayAdvice(gStr.CANT_USE_CODE, MessageStyle::MESSAGE_STYLE_BIG_MIDDLE_FAST, AdviceType::ADVICE_NONE);
-			}
-			mApp->PlaySample(Sexy::SOUND_BUZZER);
-			return;
-		}
+		SetPinataMode(!mPinataMode);
+		return;
 	}
 	if (mApp->mDanceCheck->Check(theKey))
 	{
-		if (mApp->CanDoDanceMode())
-		{
-			SetDanceMode(!mDanceMode);
-			return;
-		}
-		else
-		{
-			if (mApp->mGameScene == GameScenes::SCENE_PLAYING)
-			{
-				DisplayAdvice(gStr.CANT_USE_CODE, MessageStyle::MESSAGE_STYLE_BIG_MIDDLE_FAST, AdviceType::ADVICE_NONE);
-			}
-			mApp->PlaySample(Sexy::SOUND_BUZZER);
-			return;
-		}
+		SetDanceMode(!mDanceMode);
+		return;
 	}
 	if (mApp->mDaisyCheck->Check(theKey))
 	{
-		if (mApp->CanDoDaisyMode())
-		{
-			SetDaisyMode(!mDaisyMode);
-			return;
-		}
-		else
-		{
-			if (mApp->mGameScene == GameScenes::SCENE_PLAYING)
-			{
-				DisplayAdvice(gStr.CANT_USE_CODE, MessageStyle::MESSAGE_STYLE_BIG_MIDDLE_FAST, AdviceType::ADVICE_NONE);
-			}
-			mApp->PlaySample(Sexy::SOUND_BUZZER);
-			return;
-		}
+		SetDaisyMode(!mDaisyMode);
+		return;
 	}
 	if (mApp->mSukhbirCheck->Check(theKey))
 	{
@@ -10384,11 +10245,7 @@ void Board::KeyChar(SexyChar theChar)
 // GOTY @Patoke: 0x41E6E0
 void Board::AddSunMoney(int theAmount)
 {
-	mSunMoney += theAmount;
-	if (mSunMoney > 9990)
-	{
-		mSunMoney = 9990;
-	}
+	mSunMoney = static_cast<int>(std::min<std::int64_t>(static_cast<std::int64_t>(mSunMoney) + theAmount, 2'000'000'000));
 	if (mSunMoney >= 8000)
 	{
 		if (mApp->mPlayerInfo && !mApp->mPlayerInfo->mEarnedAchievements[SunnyDays])
@@ -10561,10 +10418,6 @@ int Board::GetNumSeedsInBank()
 	{
 		return 3;
 	}
-	if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ICE)
-	{
-		return 6;
-	}
 	if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_BEGHOULED || mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_BEGHOULED_TWIST)
 	{
 		return 0;
@@ -10615,17 +10468,7 @@ bool Board::StageIsNight()
 //0x41C040
 bool Board::StageHasGraveStones()
 {
-	if (mApp->IsWallnutBowlingLevel() ||
-		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_POGO_PARTY ||
-		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_BEGHOULED ||
-		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_BEGHOULED_TWIST ||
-		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_PORTAL_COMBAT ||
-		mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_LAST_STAND ||
-		mApp->IsIZombieLevel() ||
-		mApp->IsScaryPotterLevel())
-		return false;
-
-	return mBackground == BackgroundType::BACKGROUND_2_NIGHT;
+	return false;
 }
 
 //0x41C0B0
@@ -11255,15 +11098,15 @@ void Board::DropLootPiece(int thePosX, int thePosY, int theDropFactor)
 		aDropHit *= 5;
 	}
 
-	if (mApp->IsWhackAZombieLevel())
+	if (mApp->mBoard)
 	{
-		int aSunChanceMin = 2500;
-		int aSunChanceMax = mSunMoney > 500 ? 2800 : mSunMoney > 350 ? 3100 : mSunMoney > 200 ? 3700 : 5000;
-		if (aDropHit >= aSunChanceMin * theDropFactor && aDropHit <= aSunChanceMax * theDropFactor)
+		const int aSunChanceMin = 2500;
+		const int aSunChanceMax = mSunMoney > 500 ? 2800 : mSunMoney > 350 ? 3100 : mSunMoney > 200 ? 3700 : 5000;
+		if (aDropHit >= aSunChanceMin * theDropFactor && aDropHit < aSunChanceMax * theDropFactor)
 		{
 			mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
-			AddCoin(thePosX - 20, thePosY, CoinType::COIN_SUN, CoinMotion::COIN_MOTION_COIN);
-			AddCoin(thePosX - 40, thePosY, CoinType::COIN_SUN, CoinMotion::COIN_MOTION_COIN);
+			AddCoin(thePosX - 20, thePosY, CoinType::COIN_SMALLSUN, CoinMotion::COIN_MOTION_COIN);
+			AddCoin(thePosX - 40, thePosY, CoinType::COIN_LARGESUN, CoinMotion::COIN_MOTION_COIN);
 			AddCoin(thePosX - 60, thePosY, CoinType::COIN_SUN, CoinMotion::COIN_MOTION_COIN);
 			return;
 		}

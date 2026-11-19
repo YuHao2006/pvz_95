@@ -239,6 +239,10 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     {
     z.mHasObject = true;
     z.LoadPlainZombieReanim();
+    z.ReanimShowRange(ReanimTrackRanges::anim_bucket, RENDER_GROUP_NORMAL);
+    z.mBodyHealth = 820;
+    z.mHelmType = HelmType::HELMTYPE_PAIL;
+    z.mHelmHealth = 1100;
 
     Reanimation* aBodyReanim = z.mApp->ReanimationGet(z.mBodyReanimID);
     Reanimation* aFlagReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_FLAG, animationNowNs);
@@ -301,7 +305,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mZombieAttackRect = Rect(20, 0, 50, 115);
     z.mZombiePhase = ZombiePhase::PHASE_NEWSPAPER_READING;
     z.mShieldType = ShieldType::SHIELDTYPE_NEWSPAPER;
-    z.mShieldHealth = 150;
+    z.mShieldHealth = 1200;
     z.mVariant = false;
     z.AttachShield();
     ZombieInitializeTail(ownerNowNs, visualNowNs, animationNowNs, z, lc);
@@ -309,6 +313,8 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     // 原 case ZOMBIE_DOOR
     [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie& z, ZombieInitLocals& lc)
     {
+    z.mHelmType = HelmType::HELMTYPE_PAIL;
+    z.mHelmHealth = 1100;
     z.mShieldType = ShieldType::SHIELDTYPE_DOOR;
     z.mShieldHealth = 1100;
     z.LoadPlainZombieReanim();
@@ -321,7 +327,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mZombieRect = Rect(50, 0, 57, 115);
     z.ReanimShowRange(ReanimTrackRanges::anim_hair, RENDER_GROUP_HIDDEN);
     z.mHelmType = HelmType::HELMTYPE_FOOTBALL;
-    z.mHelmHealth = 1400;
+    z.mHelmHealth = 2800;
     z.mSpriteFramePeriodNs = 6 * 10'000'000LL;
     z.mVariant = false;
     ZombieInitializeTail(ownerNowNs, visualNowNs, animationNowNs, z, lc);
@@ -343,7 +349,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mPhaseCounter = 300 + Rand(12);
     z.PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_moonwalk, ReanimLoopType::REANIM_LOOP, 0, 24.0f);
     }
-    z.mBodyHealth = 500;
+    z.mBodyHealth = 1350;
     z.mVariant = false;
     ZombieInitializeTail(ownerNowNs, visualNowNs, animationNowNs, z, lc);
     },  // 8 ZOMBIE_DANCER
@@ -905,7 +911,8 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     mHeight = 120;
     mFrame = 0;
     mPrevFrame = 0;
-    mZombieType = theType;
+    // Screen doors keep the door spawn setup but use buckethead behavior in play.
+    mZombieType = theType == ZombieType::ZOMBIE_DOOR ? ZombieType::ZOMBIE_PAIL : theType;
     mVariant = theVariant;
     mIsEating = false;
     const auto aStatusNowNs = ownerNowNs;
@@ -1487,7 +1494,7 @@ void Zombie::BungeeLanding(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
     else  // 不存在关联的僵尸时，开始偷取植物
     {
         mZombiePhase = ZombiePhase::PHASE_BUNGEE_AT_BOTTOM;
-        mPhaseCounter = 300;
+        mPhaseCounter = 0;
         PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 5, 24.0f);
         mApp->ReanimationGet(mBodyReanimID)->SeekRatio(0.5f);
     }
@@ -2373,10 +2380,10 @@ void Zombie::UpdateZombieGargantuar(std::int64_t ownerNowNs, std::int64_t visual
                 Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
                 if (aPlant)
                 {
-                    if (aPlant->mSeedType == SeedType::SEED_SPIKEROCK)
+                    if (aPlant->mSeedType == SeedType::SEED_SPIKEROCK || aPlant->mSeedType == SeedType::SEED_TALLNUT)
                     {
                         TakeDamage(ownerNowNs, visualNowNs, animationNowNs, 20, 32U);
-                        aPlant->SpikeRockTakeDamage(ownerNowNs, visualNowNs, animationNowNs);
+                        aPlant->TakeHeavyImpactDamage(ownerNowNs, visualNowNs, animationNowNs);
                         if (aPlant->mPlantHealth <= 0)
                         {
                             SquishAllInSquare(ownerNowNs, visualNowNs, animationNowNs, aPlant->mPlantCol, aPlant->mRow, ZombieAttackType::ATTACKTYPE_CHEW);
@@ -2411,10 +2418,10 @@ void Zombie::UpdateZombieGargantuar(std::int64_t ownerNowNs, std::int64_t visual
             Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
             if (aPlant)
             {
-                if (aPlant->mSeedType == SeedType::SEED_SPIKEROCK)
+                if (aPlant->mSeedType == SeedType::SEED_SPIKEROCK || aPlant->mSeedType == SeedType::SEED_TALLNUT)
                 {
                     TakeDamage(ownerNowNs, visualNowNs, animationNowNs, 20, 32U);
-                    aPlant->SpikeRockTakeDamage(ownerNowNs, visualNowNs, animationNowNs);
+                    aPlant->TakeHeavyImpactDamage(ownerNowNs, visualNowNs, animationNowNs);
                     if (aPlant->mPlantHealth <= 0)
                     {
                         SquishAllInSquare(ownerNowNs, visualNowNs, animationNowNs, aPlant->mPlantCol, aPlant->mRow, ZombieAttackType::ATTACKTYPE_CHEW);
@@ -5045,7 +5052,7 @@ void Zombie::UpdateActions(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
     static constexpr auto kGargantuarUpdate = [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie* z) { z->UpdateZombieGargantuar(ownerNowNs, visualNowNs, animationNowNs); };
     static constexpr void (*kZombieTypeActions[])(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie*) = {
 		/*  0 ZOMBIE_NORMAL                    普通僵尸     */ nullptr,
-		/*  1 ZOMBIE_FLAG                      旗帜僵尸     */ nullptr,
+		/*  1 ZOMBIE_FLAG                      旗帜僵尸     */ [](std::int64_t ownerNowNs, std::int64_t , std::int64_t , Zombie* z) { z->UpdateYeti(ownerNowNs); },
 		/*  2 ZOMBIE_TRAFFIC_CONE              路障僵尸     */ nullptr,
 		/*  3 ZOMBIE_POLEVAULTER               撑杆僵尸     */ [](std::int64_t ownerNowNs, std::int64_t , std::int64_t , Zombie* z) { z->UpdateZombiePolevaulter(ownerNowNs); },
 		/*  4 ZOMBIE_PAIL                      铁桶僵尸     */ nullptr,
@@ -5063,7 +5070,7 @@ void Zombie::UpdateActions(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
 		/* 16 ZOMBIE_BALLOON                   气球僵尸     */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie* z) { z->UpdateZombieFlyer(ownerNowNs, visualNowNs, animationNowNs); },
 		/* 17 ZOMBIE_DIGGER                    矿工僵尸     */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie* z) { z->UpdateZombieDigger(ownerNowNs, visualNowNs, animationNowNs); },
 		/* 18 ZOMBIE_POGO                      跳跳僵尸     */ nullptr,
-		/* 19 ZOMBIE_YETI                      雪人僵尸     */ [](std::int64_t ownerNowNs, std::int64_t , std::int64_t , Zombie* z) { z->UpdateYeti(ownerNowNs); },
+		/* 19 ZOMBIE_YETI                      雪人僵尸     */ nullptr,
 		/* 20 ZOMBIE_BUNGEE                    蹦极僵尸     */ nullptr,
 		/* 21 ZOMBIE_LADDER                    梯子僵尸     */ [](std::int64_t ownerNowNs, std::int64_t , std::int64_t , Zombie* z) { z->UpdateLadder(ownerNowNs); },
 		/* 22 ZOMBIE_CATAPULT                  投石车僵尸    */ [](std::int64_t ownerNowNs, std::int64_t , std::int64_t , Zombie* z) { z->UpdateZombieCatapult(ownerNowNs); },
@@ -5121,7 +5128,7 @@ void Zombie::CheckForBoardEdge(std::int64_t ownerNowNs, std::int64_t visualNowNs
 
     if ((mX) <= aEdgeX && mHasHead)
     {
-        if (mApp->IsIZombieLevel())
+        if (mBoard->mPinataMode || mApp->IsIZombieLevel())
         {
             DieNoLoot(ownerNowNs, visualNowNs, animationNowNs);
         }
@@ -6916,7 +6923,13 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
     if (mApp->IsWallnutBowlingLevel() && theAttackType != ZombieAttackType::ATTACKTYPE_VAULT)
         return false;
 
-    if (thePlant->NotOnGround() || thePlant->mSeedType == SeedType::SEED_TANGLEKELP)
+    if (thePlant->mSquished || thePlant->mDead || thePlant->mState == PlantState::STATE_SCAREDYSHROOM_SCARED ||
+        thePlant->mSeedType == SeedType::SEED_TANGLEKELP)
+        return false;
+
+    if (thePlant->mSeedType == SeedType::SEED_SQUASH &&
+        (thePlant->mState == PlantState::STATE_SQUASH_RISING || thePlant->mState == PlantState::STATE_SQUASH_FALLING ||
+         thePlant->mState == PlantState::STATE_SQUASH_DONE_FALLING))
         return false;
 
     if (!mInPool && mBoard->IsPoolSquare(thePlant->mPlantCol, thePlant->mRow))
@@ -7082,7 +7095,7 @@ void Zombie::SquishAllInSquare(std::int64_t ownerNowNs, std::int64_t visualNowNs
         {
             Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Squish 不摘链但防御性前取
             if (!(theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky()) &&
-                aPlant->mSeedType != SeedType::SEED_SPIKEROCK)
+                aPlant->mSeedType != SeedType::SEED_SPIKEROCK && aPlant->mSeedType != SeedType::SEED_TALLNUT)
             {
                 mBoard->mPlantsEaten++;
                 aPlant->Squish(ownerNowNs, visualNowNs, animationNowNs);
@@ -7268,7 +7281,8 @@ void Zombie::ApplyAnimRate(std::int64_t ownerNowNs, float theAnimRate)
     if (aBodyReanim)
     {
 
-        aBodyReanim->ApplyRate(IsMovingAtChilledSpeed(ownerNowNs) ? theAnimRate * 0.5f : theAnimRate);
+        const float phaseScale = mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD ? 2.5f : 1.0f;
+        aBodyReanim->ApplyRate(theAnimRate * phaseScale * (IsMovingAtChilledSpeed(ownerNowNs) ? 0.5f : 1.0f));
     }
 }
 
@@ -7460,8 +7474,32 @@ void Zombie::StopEating(std::int64_t ownerNowNs)
 //0x52F4C0
 void Zombie::CheckIfPreyCaught(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
 {
-    const auto aStatusNowNs = ownerNowNs;
+    int ticks = TICKS_BETWEEN_EATS;
+    if (mZombieType == ZombieType::ZOMBIE_NEWSPAPER)
+        ticks = mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_READING ? 2 : 1;
+    if (mChilledEndTimeNs > ownerNowNs)
+        ticks *= 2;
 
+    const std::int64_t period = ticks * 10'000'000LL;
+    const auto age = ownerNowNs - mBirthTimeNs;
+    if (age == 0)
+    {
+        CheckIfPreyCaughtAt(ownerNowNs, visualNowNs, animationNowNs);
+        return;
+    }
+
+    const auto previous = std::max<std::int64_t>(0, age - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
+    for (auto index = previous / period + 1; index <= age / period; ++index)
+    {
+        const auto lag = age - index * period;
+        CheckIfPreyCaughtAt(ownerNowNs - lag, visualNowNs - lag, animationNowNs - lag);
+    }
+}
+
+void Zombie::CheckIfPreyCaughtAt(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
+{
+    if (IsDeadOrDying() || IsImmobilizied(ownerNowNs))
+        return;
     if (mZombieType == ZombieType::ZOMBIE_BUNGEE ||
         mZombieType == ZombieType::ZOMBIE_GARGANTUAR ||
         mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR ||
@@ -7501,16 +7539,6 @@ void Zombie::CheckIfPreyCaught(std::int64_t ownerNowNs, std::int64_t visualNowNs
         !mHasHead ||
         IsFlying())
         return;
-
-    int aTicksBetweenEats = TICKS_BETWEEN_EATS;
-    if (mChilledEndTimeNs > aStatusNowNs)
-    {
-        aTicksBetweenEats *= 2;
-    }
-    if (!ZombieAgeCrossedPeriod(aStatusNowNs-mBirthTimeNs, Sexy::gUpdateIntervalNs, static_cast<std::int64_t>(aTicksBetweenEats)*10'000'000))
-    {
-        return;
-    }
 
     Zombie* aZombie = FindZombieTarget();
     if (aZombie)
@@ -7641,6 +7669,11 @@ void Zombie::StartMindControlled()
 {
     mApp->PlaySample(SOUND_MINDCONTROLLED);
     mMindControlled = true;
+    mChilledEndTimeNs = 0;
+    mBodyHealth = mZombieType == ZombieType::ZOMBIE_NEWSPAPER ? 920 : mBodyMaxHealth + 200;
+    mHelmHealth = mHelmMaxHealth + 200;
+    mShieldHealth = mShieldMaxHealth + 200;
+    mScaleZombie = 1.25f;
     if (mZombieType == ZombieType::ZOMBIE_ZAMBONI)
         mVelocityX = {};
     mLastPortalX = -1;
@@ -7753,17 +7786,25 @@ void Zombie::EatPlant(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::in
         int aStageAfterChew = (thePlant->mPlantHealth - DAMAGE_PER_EAT) / 40;
         if (aStageAfterChew < aStageBeforeChew || thePlant->mPlantHealth - DAMAGE_PER_EAT <= 0)  // 若本次啃食令植物血量下降了至少 1 个阶段
         {
-            mBoard->AddCoin((thePlant->mX), (thePlant->mY), CoinType::COIN_SUN, CoinMotion::COIN_MOTION_FROM_PLANT);
+            mBoard->AddCoin((thePlant->mX), (thePlant->mY), CoinType::COIN_SMALLSUN, CoinMotion::COIN_MOTION_FROM_PLANT);
         }
     }
 
+    if (thePlant->mSeedType == SeedType::SEED_EXPLODE_O_NUT && thePlant->mPlantHealth < 40)
+    {
+        thePlant->mSeedType = SeedType::SEED_CHERRYBOMB;
+        thePlant->mSpecialEndTimeNs = ReanimClock::Add(ownerNowNs, 10'000'000LL);
+        thePlant->mStateCountdown = 1;
+    }
     thePlant->mPlantHealth -= DAMAGE_PER_EAT;
+    if (thePlant->mSeedType == SeedType::SEED_TALLNUT && thePlant->mPlantHealth < 300)
+        thePlant->mSeedType = SeedType::SEED_SQUASH;
     thePlant->mRecentlyEatenEndTimeNs = ownerNowNs+500'000'000;
     if (mApp->IsIZombieLevel() && aStatusNowNs - mShotFlashEndTimeNs > 5'000'000'000LL)
     {
         if (thePlant->mSeedType == SeedType::SEED_WALLNUT || thePlant->mSeedType == SeedType::SEED_TALLNUT || thePlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
         {
-            thePlant->mPlantHealth -= DAMAGE_PER_EAT;
+            thePlant->mPlantHealth -= 4;
         }
     }
 
@@ -7981,7 +8022,10 @@ bool Zombie::TrySpawnLevelAward()
     if (aCoinType != CoinType::COIN_NONE)
     {
         mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
-        mBoard->AddCoin(aCenterX, aCenterY, aCoinType, aCoinMotion);
+        if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ICE && mBoard->mSunMoney < 27500)
+            mApp->mGameScene = GameScenes::SCENE_ZOMBIES_WON;
+        else
+            mBoard->AddCoin(aCenterX, aCenterY, aCoinType, aCoinMotion);
     }
 
     mDroppedLoot = true;
@@ -8614,7 +8658,7 @@ void Zombie::TakeBodyDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 
     int aBodyHealthOrigin = mBodyHealth;
     int aDamageIndexBeforeDamage = GetBodyDamageIndex();
-    mBodyHealth -= theDamage;
+    mBodyHealth = mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MADDENING ? 720 : mBodyHealth - theDamage;
     int aDamageIndexAfterDamage = GetBodyDamageIndex();
     // C 形态 -> 匿名 lambda 函数指针表 kBodyDamageCases（仿 kIceTrapAdjusts
     // 范式）：行序 = ZombieType 枚举序 0..33；原 4 支异构大体积支整体入槽，
@@ -8821,17 +8865,14 @@ void Zombie::TakeDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::
     {
         aDamageRemaining = TakeFlyingDamage(ownerNowNs, visualNowNs, animationNowNs, aDamageRemaining, theDamageFlags);
     }
-    if (aDamageRemaining > 0 && mShieldType != ShieldType::SHIELDTYPE_NONE && !TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_BYPASSES_SHIELD))
+    if (aDamageRemaining > 0 && mShieldType != ShieldType::SHIELDTYPE_NONE)
     {
-        aDamageRemaining = TakeShieldDamage(ownerNowNs, visualNowNs, animationNowNs, aDamageRemaining, theDamageFlags);
-        if (TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_HITS_SHIELD_AND_BODY))
-        {
-            aDamageRemaining = theDamage;
-        }
+        aDamageRemaining = TakeShieldDamage(ownerNowNs, visualNowNs, animationNowNs, theDamage, theDamageFlags);
     }
     if (aDamageRemaining > 0 && mHelmType != HelmType::HELMTYPE_NONE)
     {
-        aDamageRemaining = TakeHelmDamage(ownerNowNs, aDamageRemaining, theDamageFlags);
+        // The 95 executable passes the original hit to each reached armor layer.
+        aDamageRemaining = TakeHelmDamage(ownerNowNs, theDamage, theDamageFlags);
     }
     if (aDamageRemaining > 0)
     {
@@ -9399,7 +9440,8 @@ void Zombie::ApplyButter(std::int64_t ownerNowNs)
     if (mZombieType == ZombieType::ZOMBIE_ZAMBONI || ((ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0) || IsTangleKelpTarget() || IsBobsledTeamWithSled() || IsFlying())
         return;
 
-    mButteredEndTimeNs = aStatusNowNs + static_cast<std::int64_t>(400) * 10'000'000;
+    mIceTrapEndTimeNs = ReanimClock::Add(aStatusNowNs, 3'000'000'000LL);
+    mChilledEndTimeNs = ReanimClock::Add(aStatusNowNs, 10'000'000'000LL);
     Zombie* aZombie = mBoard->ZombieTryToGet(mRelatedZombieID);
     if (aZombie)
     {
@@ -9588,16 +9630,18 @@ void Zombie::RemoveColdEffects(std::int64_t ownerNowNs)
 }
 
 //0x532B70
-void Zombie::ApplyBurn(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
+void Zombie::ApplyBurn(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, int survivingTargetDamage)
 {
     const auto aStatusNowNs = ownerNowNs;
 
     if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
         return;
 
-    if (mBodyHealth >= 1800 || ((ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0))
+    const auto totalHealth = static_cast<std::int64_t>(mBodyHealth) + mHelmHealth + mShieldHealth;
+    if (totalHealth >= 1800 || mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_READING ||
+        mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MADDENING || (ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0)
     {
-        TakeDamage(ownerNowNs, visualNowNs, animationNowNs, 1800, 18U);
+        TakeDamage(ownerNowNs, visualNowNs, animationNowNs, survivingTargetDamage, 18U);
         return;
     }
 

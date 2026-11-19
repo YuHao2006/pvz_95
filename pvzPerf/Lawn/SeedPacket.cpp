@@ -1046,8 +1046,8 @@ bool SeedBank::ContainsPoint(int theX, int theY)
 //0x489A50
 void SeedBank::AddSeed(SeedType theSeedType, bool thePlaceOnLeft)
 {
-	TOD_ASSERT(mBoard->HasConveyorBeltSeedBank());
-	TOD_ASSERT(theSeedType != SeedType::SEED_NONE);
+	// Level start also initializes the first empty packet in a regular seed bank.
+	TOD_ASSERT(theSeedType == SeedType::SEED_NONE || mBoard->HasConveyorBeltSeedBank());
 
 	int aNumSeeds = GetNumSeedsOnConveyorBelt();
 	if (aNumSeeds == mNumPackets)
