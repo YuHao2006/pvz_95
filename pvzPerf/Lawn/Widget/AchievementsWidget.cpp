@@ -326,32 +326,3 @@ bool ReportAchievement::GiveAchievement(LawnApp* theApp, int theAchievement, boo
 
 	return true;
 }
-
-// GOTY @Patoke: 0x44D5B0
-void ReportAchievement::AchievementInitForPlayer(GameSelector* theSelector) {
-	if (!theSelector->mApp || !theSelector->mApp->mPlayerInfo)
-		return;
-
-	if (theSelector->mApp->HasFinishedAdventure()) {
-		GiveAchievement(theSelector->mApp, AchievementId::HomeSecurity, true);
-	}
-
-	if (theSelector->mApp->EarnedGoldTrophy()) {
-		GiveAchievement(theSelector->mApp, AchievementId::NovelPeasPrize, true);
-	}
-
-	int aTreeSize = theSelector->mApp->mPlayerInfo->mChallengeRecords[(int)GameMode::GAMEMODE_TREE_OF_WISDOM];  // 存档 v13 直下标
-	if (aTreeSize >= 100) {
-		GiveAchievement(theSelector->mApp, AchievementId::ToweringWisdom, true);
-	}
-
-	bool aGiveAchievement = true;
-	for (int aSeedType = SEED_GATLINGPEA; aSeedType <= SEED_IMITATER; aSeedType++) {
-		if (!theSelector->mApp->SeedTypeAvailable(SeedType(aSeedType)))
-			aGiveAchievement = false;
-	}
-
-	if (aGiveAchievement) {
-		GiveAchievement(theSelector->mApp, AchievementId::Morticulturalist, aGiveAchievement);
-	}
-}

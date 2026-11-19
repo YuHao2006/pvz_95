@@ -679,7 +679,6 @@ void GameSelector::SyncProfile(bool theShowLoading)
 	SyncButtons();
 	AlmanacInitForPlayer();
 	Board::sShownMoreSunTutorial = false;
-	ReportAchievement::AchievementInitForPlayer(this); // @Patoke: add call
 }
 
 //0x44A650
