@@ -1693,7 +1693,8 @@ void Challenge::BeghouledFlashAMatch()
 //0x4229F0
 void Challenge::UpdateBeghouled()
 {
-	mBoard->mProgressMeterWidth = TodAnimateCurve(0, BEGHOULED_WINNING_SCORE, mChallengeScore, 0, PROGRESS_METER_COUNTER, Curves::Linear);
+	const float progress = ClampInt(mChallengeScore, 0, BEGHOULED_WINNING_SCORE) / static_cast<float>(BEGHOULED_WINNING_SCORE);
+	mBoard->mProgressMeterWidth = FloatRoundToInt(progress * PROGRESS_METER_COUNTER);
 
 	int aMovingPlant = false;
 	Plant* aPlant = nullptr;
