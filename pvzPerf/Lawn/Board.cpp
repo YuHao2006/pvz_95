@@ -1,4 +1,5 @@
 #include "BattleCardAtlas.h"
+#include <array>
 #include <time.h>
 #include <type_traits>
 #include "ZenGarden.h"
@@ -922,16 +923,21 @@ void Board::PickZombieWaves()
 //0x40A110
 int Board::GetLevelRandSeed()
 {
-	int aRndSeed = mApp->mPlayerInfo->mId + mBoardRandSeed;
+	static constexpr auto sampleModeIds = [] {
+		std::array<unsigned char, NUM_GAME_MODES> ids{};
+		for (unsigned i = 0; i < std::size(kGameModeRemapV1ToV3); ++i)
+			ids[kGameModeRemapV1ToV3[i]] = static_cast<unsigned char>(i);
+		ids[GAMEMODE_CUSTOM_LEVEL] = GAMEMODE_CUSTOM_LEVEL;
+		return ids;
+	}();
+
+	// The x86 seed combines these terms modulo 2^32.
+	std::uint32_t seed = static_cast<std::uint32_t>(mApp->mPlayerInfo->mId) + static_cast<std::uint32_t>(mBoardRandSeed);
 	if (mApp->IsAdventureMode())
-	{
-		aRndSeed += mApp->mPlayerInfo->mFinishedAdventure * 101 + mLevel;
-	}
+		seed += mApp->mPlayerInfo->mFinishedAdventure * 101u + mLevel;
 	else
-	{
-		aRndSeed += mChallenge->mSurvivalStage * 101 + mApp->mGameMode;
-	}
-	return aRndSeed;
+		seed += mChallenge->mSurvivalStage * 101u + sampleModeIds[mApp->mGameMode];
+	return static_cast<int>(seed);
 }
 
 //0x40A160
