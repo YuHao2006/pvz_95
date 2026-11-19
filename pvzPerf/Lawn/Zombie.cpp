@@ -7084,17 +7084,15 @@ Zombie* Zombie::FindZombieTarget()
 //0x52E920
 void Zombie::SquishAllInSquare(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, int theX, int theY, ZombieAttackType theAttackType)
 {
-    // 2026-10-03 格桶链枚举（用户方案）：原全池行格扫 → 该格 4 层链全成员
-    // （含影子株——原池扫本就可见全部成员；已压扁/被拎株的免疫由 Squish()
-    // 头部 NotOnGround 守卫处理，与原调用面逐字一致；玉米炮双格双链命中
-    // 同一株，Squish 幂等由该守卫保证）。O(链) 替 O(高水位)。
+    // 玉米加农炮登记在两列，格内压扁只处理种植列。
     for (int aLayer = 0; aLayer < PLANT_CELL_COUNT; aLayer++)
     {
         Plant* aPlant = mBoard->GetCellPlant(theY, theX, aLayer);
         while (aPlant != nullptr)
         {
             Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Squish 不摘链但防御性前取
-            if (!(theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky()) &&
+            if (aPlant->mPlantCol == theX &&
+                !(theAttackType == ZombieAttackType::ATTACKTYPE_DRIVE_OVER && aPlant->IsSpiky()) &&
                 aPlant->mSeedType != SeedType::SEED_SPIKEROCK && aPlant->mSeedType != SeedType::SEED_TALLNUT)
             {
                 mBoard->mPlantsEaten++;
