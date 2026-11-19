@@ -2004,22 +2004,20 @@ void Plant::UpdateTorchwood()
     Projectile* aProjectile = nullptr;
     while (mBoard->IterateProjectiles(aProjectile))
     {
-        if ((aProjectile->mRow == mRow) &&
-            (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA))
-        {
-            Rect aProjectileRect = aProjectile->GetProjectileRect();
-            if (GetRectOverlap(aAttackRect, aProjectileRect) >= 10)
-            {
-                if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
-                {
-                    aProjectile->ConvertToSnowPea(mPlantCol);
-                }
-                else if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
-                {
-                    aProjectile->ConvertToFireball(mPlantCol);
-                }
-            }
-        }
+        if (aProjectile->mRow != mRow || aProjectile->mHitTorchwoodGridX == mPlantCol)
+            continue;
+
+        const auto type = aProjectile->mProjectileType;
+        if (type != ProjectileType::PROJECTILE_PEA && type != ProjectileType::PROJECTILE_SNOWPEA)
+            continue;
+
+        if (GetRectOverlap(aAttackRect, aProjectile->GetProjectileRect()) < 10)
+            continue;
+
+        if (type == ProjectileType::PROJECTILE_PEA)
+            aProjectile->ConvertToSnowPea(mPlantCol);
+        else
+            aProjectile->ConvertToFireball(mPlantCol);
     }
 }
 
