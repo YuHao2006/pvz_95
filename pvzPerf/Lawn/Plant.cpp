@@ -824,10 +824,10 @@ bool Plant::IsOnHighGround()
 //0x45EC00
 void Plant::TakeHeavyImpactDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
 {
+    SpikeweedAttack(ownerNowNs);
     mPlantHealth -= 1800;
     if (mSeedType == SeedType::SEED_SPIKEROCK)
     {
-        SpikeweedAttack(ownerNowNs);
         Reanimation* body = mApp->ReanimationGet(mBodyReanimID);
         if (mPlantHealth <= 10800)
             body->AssignRenderGroupToTrack(ReanimTrackId::bigspike3, RENDER_GROUP_HIDDEN);
@@ -1637,8 +1637,8 @@ void Plant::PlayBodyReanim(std::int64_t ownerNowNs, ReanimTrackId theTrackId, Re
 
     aBodyReanim->ChangeLoopType(theLoopType);
     aBodyReanim->mLoopCount = 0;
-    // A chewed Tall-nut keeps its original rig after switching to Squash behavior.
-    if (mSeedType == SeedType::SEED_SQUASH && aBodyReanim->mReanimationType == ReanimationType::REANIM_TALLNUT &&
+    // Heavy impacts and the Squash transformation can request tracks absent from the Tall-nut rig.
+    if (aBodyReanim->mReanimationType == ReanimationType::REANIM_TALLNUT &&
         !aBodyReanim->TrackExists(theTrackId))
         aBodyReanim->SetFramesForLayerIndex(0);
     else
@@ -1804,7 +1804,7 @@ void Plant::UpdateTanglekelp(std::int64_t ownerNowNs, std::int64_t visualNowNs, 
 //0x460320
 void Plant::SpikeweedAttack(std::int64_t ownerNowNs)
 {
-    TOD_ASSERT(IsSpiky());
+    TOD_ASSERT(IsSpiky() || mSeedType == SeedType::SEED_TALLNUT);
 
     if (mState != PlantState::STATE_SPIKEWEED_ATTACKING)
     {
