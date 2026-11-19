@@ -1487,7 +1487,7 @@ void GameSelector::ButtonDepress(int theId)
 		    /* [103] GameSelector_Options */
 		    [](GameSelector& g, SelectorModalSession&, bool&) { g.mApp->DoNewOptions(true); },
 		    /* [104] GameSelector_Help */
-		    [](GameSelector& g, SelectorModalSession&, bool&) { g.mApp->KillGameSelector(); g.mApp->ShowAwardScreen(AwardType::AWARD_HELP_ZOMBIENOTE, false); },
+		    [](GameSelector& g, SelectorModalSession&, bool&) { g.mApp->KillGameSelector(); g.mApp->ShowAwardScreen(AwardType::AWARD_HELP_ZOMBIENOTE); },
 		    /* [105] GameSelector_Quit */
 		    [](GameSelector& g, SelectorModalSession&, bool&) { g.mApp->ConfirmQuit(); },
 		    /* [106] GameSelector_ChangeUser */

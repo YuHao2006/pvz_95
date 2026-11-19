@@ -570,7 +570,6 @@ public:
 	/*inline*/ bool					IsLastStandStageWithRepick();
 	void							DoTypingCheck(KeyCode theKey);
 	int								CountZombieByType(ZombieType theZombieType);
-	bool							CheckForPostGameAchievements();
 	static /*inline*/ bool			IsZombieTypeSpawnedOnly(ZombieType theZombieType);
 };
 
