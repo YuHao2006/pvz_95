@@ -410,7 +410,8 @@ void Coin::ScoreCoin()
 
     if (IsSun())
     {
-        int aSunValue = GetSunValue();
+        // Version 95 increases the payout only when the sun reaches the bank.
+        const int aSunValue = mType == CoinType::COIN_SMALLSUN ? 25 : mType == CoinType::COIN_LARGESUN ? 75 : 50;
         mBoard->AddSunMoney(aSunValue);
     }
     else if (IsMoney())
