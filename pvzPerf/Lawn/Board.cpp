@@ -10173,13 +10173,6 @@ void Board::AddSunMoney(int theAmount)
 	// The original applies its signed ceiling after a 32-bit addition.
 	const auto sum = static_cast<std::uint32_t>(mSunMoney) + static_cast<std::uint32_t>(theAmount);
 	mSunMoney = std::min(static_cast<std::int32_t>(sum), 2'000'000'000);
-	if (mSunMoney >= 8000)
-	{
-		if (mApp->mPlayerInfo && !mApp->mPlayerInfo->mEarnedAchievements[SunnyDays])
-		{
-			ReportAchievement::GiveAchievement(mApp, SunnyDays, true);
-		}
-	}
 }
 
 //0x41B980
