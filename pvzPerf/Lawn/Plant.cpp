@@ -2635,36 +2635,20 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
     mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
 
     MagnetItem* aMagnetItem = GetFreeMagnetItem();
-    const auto aTakeTrack = [&](ReanimTrackId track, MagnetItemType type)
-    {
-        // Capture the visible track center before removing equipment or changing
-        // animation. Magnet items draw from their scaled top-left, with the
-        // receiving plant's height applied again by DrawMagnetItems.
-        const float aDrawHeight = PlantDrawHeightOffset(ownerNowNs, mBoard, this, mSeedType, mPlantCol, mRow);
-        theZombie->GetTrackPosition(track, aMagnetItem->mPosX, aMagnetItem->mPosY);
-        const auto sprite = static_cast<size_t>(kMagnetSprites[static_cast<size_t>(type)]);
-        const TextureRegion& rect = MagnetAtlas::Images[sprite];
-        const float scale = MagnetAtlas::Scales[sprite];
-        aMagnetItem->mPosX -= rect.mWidth * scale * 0.5f;
-        aMagnetItem->mPosY -= rect.mHeight * scale * 0.5f + aDrawHeight;
-        aMagnetItem->mItemType = type;
-    };
-    const auto takeCenteredItem = [&](ReanimTrackId track, MagnetItemType type)
+    const auto takeCenteredItem = [&](ReanimTrackId track, MagnetItemType intactType, int damageIndex = 0)
     {
         theZombie->GetTrackPosition(track, aMagnetItem->mPosX, aMagnetItem->mPosY);
-        const auto& sprite = MagnetAtlas::Images[static_cast<size_t>(kMagnetSprites[static_cast<size_t>(type)])];
+        const auto& sprite = MagnetAtlas::Images[static_cast<size_t>(kMagnetSprites[static_cast<size_t>(intactType)])];
         aMagnetItem->mPosX -= sprite.mWidth / 2;
         aMagnetItem->mPosY -= sprite.mHeight / 2;
-        aMagnetItem->mItemType = type;
+        aMagnetItem->mItemType = static_cast<MagnetItemType>(intactType + damageIndex);
     };
     if (theZombie->mHelmType == HelmType::HELMTYPE_PAIL)
     {
         int aDamageIndex = theZombie->GetHelmDamageIndex();
-        aTakeTrack(ReanimTrackId::anim_bucket,
-            (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_PAIL_1 + aDamageIndex));
-
         theZombie->mHelmHealth = 0;
         theZombie->mHelmType = HelmType::HELMTYPE_NONE;
+        takeCenteredItem(ReanimTrackId::anim_bucket, MAGNET_ITEM_PAIL_1, aDamageIndex);
         theZombie->ReanimShowRange(ReanimTrackRanges::anim_bucket, RENDER_GROUP_HIDDEN);
         theZombie->ReanimShowRange(ReanimTrackRanges::anim_hair, RENDER_GROUP_NORMAL);
 
@@ -2674,23 +2658,20 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
     else if (theZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL)
     {
         int aDamageIndex = theZombie->GetHelmDamageIndex();
-        aTakeTrack(ReanimTrackId::zombie_football_helmet,
-            (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_FOOTBALL_HELMET_1 + aDamageIndex));
-
         theZombie->mHelmHealth = 0;
         theZombie->mHelmType = HelmType::HELMTYPE_NONE;
         theZombie->ReanimShowRange(ReanimTrackRanges::zombie_football_helmet, RENDER_GROUP_HIDDEN);
         theZombie->ReanimShowRange(ReanimTrackRanges::anim_hair, RENDER_GROUP_NORMAL);
 
+        aMagnetItem->mPosX = theZombie->mX + 37.0f;
+        aMagnetItem->mPosY = theZombie->mY - 60.0f;
+        aMagnetItem->mItemType = static_cast<MagnetItemType>(MAGNET_ITEM_FOOTBALL_HELMET_1 + aDamageIndex);
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
     }
     else if (theZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR)
     {
         int aDamageIndex = theZombie->GetShieldDamageIndex();
-        aTakeTrack(ReanimTrackId::anim_screendoor,
-            (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_DOOR_1 + aDamageIndex));
-
         theZombie->DetachShield(ownerNowNs);
         theZombie->mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
         if (!theZombie->mIsEating)
@@ -2698,6 +2679,7 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
             TOD_ASSERT(theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL);
             theZombie->StartWalkAnim(ownerNowNs, 0);
         }
+        takeCenteredItem(ReanimTrackId::anim_screendoor, MAGNET_ITEM_DOOR_1, aDamageIndex);
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
     }
