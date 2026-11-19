@@ -10,7 +10,7 @@ namespace Sexy
 	class MusicInterface;
 };
 
-enum MusicTune
+enum MusicTune : int
 {
 	MUSIC_TUNE_NONE = -1,
 	MUSIC_TUNE_DAY_GRASSWALK = 1,				// 白天草地关卡
