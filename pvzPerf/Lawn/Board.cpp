@@ -10190,7 +10190,9 @@ void Board::KeyChar(SexyChar theChar)
 // GOTY @Patoke: 0x41E6E0
 void Board::AddSunMoney(int theAmount)
 {
-	mSunMoney = static_cast<int>(std::min<std::int64_t>(static_cast<std::int64_t>(mSunMoney) + theAmount, 2'000'000'000));
+	// The original applies its signed ceiling after a 32-bit addition.
+	const auto sum = static_cast<std::uint32_t>(mSunMoney) + static_cast<std::uint32_t>(theAmount);
+	mSunMoney = std::min(static_cast<std::int32_t>(sum), 2'000'000'000);
 	if (mSunMoney >= 8000)
 	{
 		if (mApp->mPlayerInfo && !mApp->mPlayerInfo->mEarnedAchievements[SunnyDays])
