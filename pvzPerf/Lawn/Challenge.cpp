@@ -2,6 +2,7 @@
 #include "LawnCommon.h"
 #include "Coin.h"
 #include "Board.h"
+#include "PlantCellIteration.h"
 #include "Plant.h"
 #include "Zombie.h"
 #include "GridItem.h"
@@ -2960,6 +2961,17 @@ void Challenge::InitZombieWaves()
 		aList[ZOMBIE_YETI] = aGameMode != GAMEMODE_MINIGAME_SPEED || boardLowByteSet;
 }
 
+static void ClearPlantsForGrave(Board& board, int col, int row)
+{
+    const auto battleNow = static_cast<std::int64_t>(board.mLevelTimeNs);
+    const auto visualNow = board.mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
+    const auto animationNow = board.AnimationTimeDomain() == ReanimTimeDomain::Battle ? battleNow : visualNow;
+    ForEachLivePlantPlantedAt(board, col, row, [&](Plant& plant)
+    {
+        plant.Die(battleNow, visualNow, animationNow);
+    });
+}
+
 //0x425DA0
 void Challenge::WhackAZombiePlaceGraves(int theGraveCount)
 {
@@ -2990,21 +3002,7 @@ void Challenge::WhackAZombiePlaceGraves(int theGraveCount)
 	{
 		TodWeightedGridArray* aPick = TodPickFromWeightedGridArray(aPicks, aPickCount);
 
-		// 格桶链枚举（2026-10-03 第二批）：原为全池扫 mPlantCol==aPick->mX
-		// && mRow==aPick->mY 同格全层全株 Die（墓碑压植物）——改该格
-		// 4 层链全成员（KillAllPlantsNearDoom 同款；含影子株=原池可见集；
-		// 原不过滤 NotOnGround，链枚举也不过滤；Die 不摘链，防御性前取）。
-		for (int aLayer = 0; aLayer < PLANT_CELL_COUNT; aLayer++)
-		{
-			Plant* aPlant = mBoard->GetCellPlant(aPick->mY, aPick->mX, aLayer);
-			while (aPlant != nullptr)
-			{
-				Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Die 不摘链但防御性前取
-				aPlant->Die(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
-				aPlant = aNext;
-			}
-		}
-
+		ClearPlantsForGrave(*mBoard, aPick->mX, aPick->mY);
 		mBoard->AddAGraveStone(aPick->mX, aPick->mY);
 		aPick->mWeight = 0;
 	}
@@ -3169,20 +3167,7 @@ ZombieSpawningUpdateResult Challenge::UpdateZombieSpawning()
 //0x426620
 void Challenge::GraveDangerSpawnGraveAt(int theGridX, int theGridY)
 {
-	// 格桶链枚举（2026-10-03 第二批）：原为全池扫 mPlantCol==theGridX
-	// && mRow==theGridY 同格全层全株 Die（墓碑让位）——改该格 4 层链
-	// 全成员（KillAllPlantsNearDoom 同款；含影子株=原池可见集；原不过滤
-	// NotOnGround，链枚举也不过滤；Die 不摘链，防御性前取）。
-	for (int aLayer = 0; aLayer < PLANT_CELL_COUNT; aLayer++)
-	{
-		Plant* aPlant = mBoard->GetCellPlant(theGridY, theGridX, aLayer);
-		while (aPlant != nullptr)
-		{
-			Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Die 不摘链但防御性前取
-			aPlant->Die(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
-			aPlant = aNext;
-		}
-	}
+	ClearPlantsForGrave(*mBoard, theGridX, theGridY);
 
 	mBoard->mEnableGraveStones = true;
 	GridItem* aGraveStone = mBoard->AddAGraveStone(theGridX, theGridY);
