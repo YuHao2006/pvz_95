@@ -837,13 +837,14 @@ void Projectile::UpdateNormalMotion()
 		mPosX = std::lerp(startX, endX, t);
 		mPosY = std::lerp(startY, endY, t);
 		mShadowY = std::lerp(startShadowY, endShadowY, t);
-		mX = static_cast<int>(mPosX);
-		mY = static_cast<int>(mPosY + mPosZ);
 		if (mMotionType == ProjectileMotion::MOTION_HOMING)
 			mRow = mBoard->PixelToGridYKeepOnBoard(mPosX, mPosY);
 		CheckForCollision();
 		if (!mDead)
 			CheckForHighGround();
+		// The hit box advances after collision tests at each 10 ms boundary.
+		mX = static_cast<int>(mPosX);
+		mY = static_cast<int>(mPosY + mPosZ);
 	}
 	mPosX = endX;
 	mPosY = endY;
@@ -877,8 +878,11 @@ void Projectile::UpdateMotion()
 	}
 	mShadowY += roofDelta;
 
-	mX = (int)mPosX;
-	mY = (int)(mPosY + mPosZ);
+	if (mProjectileType != PROJECTILE_SPIKE || mMotionType == MOTION_LOBBED)
+	{
+		mX = static_cast<int>(mPosX);
+		mY = static_cast<int>(mPosY + mPosZ);
+	}
 }
 
 //0x46DD30
@@ -1132,10 +1136,17 @@ void Projectile::Draw(Graphics* g)
 		const TextureSource aTexture{gProjectileResources.mTexture, 0};
 		if (FloatApproxEqual(mRotation, 0.0f) && FloatApproxEqual(aScale, 1.0f))
 		{
+			float drawX = static_cast<int>(g->mTransX);
+			float drawY = static_cast<int>(g->mTransY);
+			if (mProjectileType == PROJECTILE_SPIKE)
+			{
+				drawX += static_cast<int>(mPosX) - mX;
+				drawY += static_cast<int>(mPosY + mPosZ) - mY;
+			}
 			SexyTransform2D aTransform;
 			TodScaleRotateTransformMatrix(aTransform,
-				(int)g->mTransX + aSrcRect.mWidth * 0.5f,
-				(int)g->mTransY + aSrcRect.mHeight * 0.5f,
+				drawX + aSrcRect.mWidth * 0.5f,
+				drawY + aSrcRect.mHeight * 0.5f,
 				0.0f, aMirror ? -1.0f : 1.0f, 1.0f);
 			const Color& aColor = g->mColorizeImages ? g->mColor : Color::White;
 			if (!g->mDestImage || !g->mDestImage->IsGpuDrawTarget())
