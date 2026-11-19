@@ -2707,11 +2707,14 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
     }
     else if (theZombie->mZombieType == ZombieType::ZOMBIE_POGO)
     {
-        aTakeTrack(ReanimTrackId::Zombie_pogo_stick,
-            theZombie->mHasArm ? MagnetItemType::MAGNET_ITEM_POGO_1 : MagnetItemType::MAGNET_ITEM_POGO_3);
         theZombie->PogoBreak(ownerNowNs, 16U);
-        aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
-        aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
+        theZombie->GetTrackPosition(ReanimTrackId::Zombie_pogo_stick, aMagnetItem->mPosX, aMagnetItem->mPosY);
+        // Original track offsets (40, 84), less half the 57 x 34 reference image in whole pixels.
+        aMagnetItem->mPosX += 12.0f;
+        aMagnetItem->mPosY += 67.0f;
+        aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 44.0f;
+        aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 10.0f;
+        aMagnetItem->mItemType = theZombie->mHasArm ? MagnetItemType::MAGNET_ITEM_POGO_1 : MagnetItemType::MAGNET_ITEM_POGO_3;
     }
     else if (theZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING)
     {
