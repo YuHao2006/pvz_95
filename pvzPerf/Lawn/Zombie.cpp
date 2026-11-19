@@ -2333,8 +2333,8 @@ void Zombie::UpdateZombieJackInTheBox(std::int64_t ownerNowNs, std::int64_t visu
         {
             mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
 
-            int aPosX = (mX) + mWidth / 2;
-            int aPosY = (mY) + mHeight / 2;
+            const int aPosX = static_cast<int>(mX) + mWidth / 2;
+            const int aPosY = static_cast<int>(mY) + mHeight / 2;
             if (mMindControlled)
             {
                 mBoard->KillAllZombiesInRadius(mRow, aPosX, aPosY, JackInTheBoxZombieRadius, 1, true, 127);
