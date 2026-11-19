@@ -4993,11 +4993,6 @@ void Challenge::IZombieInitLevel()
 
 	if (mApp->mGameMode == GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS)
 	{
-		// ENDLESS 动态关表外特例（随机阵型 + 10 关成就）——体逐句保持原
-		// case（内层阵型 switch 随体保留）。
-		if (mSurvivalStage == 10) // @Patoke: add achievement
-			ReportAchievement::GiveAchievement(mApp, BetterOffDead, true);
-
 		int aFormationHit = RandRangeInt(0, 4);
 
 		int aPuffshroomCount = RandRangeInt(ClampInt(2 + mSurvivalStage / 3, 2, 4), ClampInt(3 + mSurvivalStage / 2, 2, 6));
