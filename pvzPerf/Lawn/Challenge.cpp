@@ -35,7 +35,6 @@
 #include "Sexy.TodLib/TodStringFile.h"
 #include "Sexy.TodLib/generated/EntityStrings.h"
 #include "widget/WidgetManager.h"
-#include "Widget/AchievementsWidget.h"
 #include <stdexcept>
 
 int gZombieWaves[NUM_LEVELS] = {  //0x6A34E8
@@ -5819,9 +5818,6 @@ void Challenge::TreeOfWisdomGrow()
 	{
 		mChallengeState = STATECHALLENGE_NORMAL;
 	}
-
-	if (aTreeSize == 100) // @Patoke: add achievement
-		ReportAchievement::GiveAchievement(mApp, ToweringWisdom, true);
 }
 
 //0x42D360
