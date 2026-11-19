@@ -937,7 +937,7 @@ void Board::PickZombieWaves()
 		// ------------------------------------------------------------------------------------------------
 		while (aZombiePoints > 0 && aZombiePicker.mZombieCount < MAX_ZOMBIES_IN_WAVE)
 		{
-			ZombieType aZombieType = PickZombieType(aZombiePoints, aWave, &aZombiePicker);
+			ZombieType aZombieType = PickZombieType(aWave, aZombiePicker);
 			PutZombieInWave(aZombieType, aWave, &aZombiePicker);
 		}
 	}
@@ -1051,14 +1051,14 @@ constexpr BackgroundType kBackgroundPerMode[GameMode::NUM_GAME_MODES] = {
 	/* [18] GAMEMODE_MINIGAME_WAR_AND_PEAS_2  (v1 32) */ BackgroundType::BACKGROUND_3_POOL,
 	/* [19] GAMEMODE_MINIGAME_WHACK_A_ZOMBIE  (v1 30) */ BackgroundType::BACKGROUND_2_NIGHT,
 	/* [20] GAMEMODE_MINIGAME_ZOMBIQUARIUM  (v1 23) */ BackgroundType::BACKGROUND_ZOMBIQUARIUM,
-	/* [21] GAMEMODE_LIMBO_AIR_RAID  (v1 41) */ BackgroundType::BACKGROUND_4_FOG,
+	/* [21] GAMEMODE_LIMBO_AIR_RAID  (v1 41) */ BackgroundType::BACKGROUND_1_DAY,
 	/* [22] GAMEMODE_LIMBO_ART_CHALLENGE_SUNFLOWER  (v1 40) */ BackgroundType::BACKGROUND_1_DAY,
 	/* [23] GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT  (v1 36) */ BackgroundType::BACKGROUND_1_DAY,
 	/* [24] GAMEMODE_LIMBO_BIG_TIME  (v1 39) */ BackgroundType::BACKGROUND_1_DAY,
 	/* [25] GAMEMODE_LIMBO_BUNGEE_BLITZ  (v1 48) */ BackgroundType::BACKGROUND_5_ROOF,
 	/* [26] GAMEMODE_LIMBO_GRAVE_DANGER  (v1 45) */ BackgroundType::BACKGROUND_2_NIGHT,
 	/* [27] GAMEMODE_LIMBO_HIGH_GRAVITY  (v1 44) */ BackgroundType::BACKGROUND_5_ROOF,
-	/* [28] GAMEMODE_LIMBO_ICE  (v1 42) */ BackgroundType::BACKGROUND_1_DAY,
+	/* [28] GAMEMODE_LIMBO_ICE  (v1 42) */ BackgroundType::BACKGROUND_3_POOL,
 	/* [29] GAMEMODE_LIMBO_RESODDED  (v1 38) */ BackgroundType::BACKGROUND_1_DAY,
 	/* [30] GAMEMODE_LIMBO_SHOVEL  (v1 46) */ BackgroundType::BACKGROUND_1_DAY,
 	/* [31] GAMEMODE_LIMBO_SQUIRREL  (v1 49) */ BackgroundType::BACKGROUND_1_DAY,
@@ -3194,15 +3194,9 @@ Projectile* Board::AddProjectile(int theX, int theY, int theRenderOrder, int the
 //0x40D660
 bool Board::CanZombieSpawnOnLevel(ZombieType theZombieType, int theLevel)
 {
-	const ZombieDefinition& aZombieDef = GetZombieDefinition(theZombieType);
 	if (theZombieType == ZombieType::ZOMBIE_YETI)
 	{
 		return gLawnApp->CanSpawnYetis();
-	}
-
-	if (theLevel < aZombieDef.mStartingLevel || aZombieDef.mPickWeight == 0)
-	{
-		return false;
 	}
 
 	TOD_ASSERT(gZombieAllowedLevels[theZombieType].mZombieType == theZombieType);
@@ -3258,7 +3252,7 @@ ZombieType Board::PickGraveRisingZombieType()
 }
 
 //0x40D8A0
-ZombieType Board::PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePicker* theZombiePicker)
+ZombieType Board::PickZombieType(int theWaveIndex, const ZombiePicker& theZombiePicker)
 {
 	int aPickCount = 0;
 	TodWeightedArray aZombieWeightArray[ZombieType::NUM_ZOMBIE_TYPES];
@@ -3270,29 +3264,13 @@ ZombieType Board::PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePi
 		const ZombieDefinition& aZombieDef = GetZombieDefinition((ZombieType)aZombieType);
 
 		// ================================================================================================
-		// ▲ 将不符合出怪限制或超出剩余点数的僵尸类型排除
+		// ▲ 检查蹦极僵尸的旗帜波限制
 		// ================================================================================================
 		GameMode aGameMode = mApp->mGameMode;
 		// 蹦极僵尸在无尽模式中仅在旗帜波出现
 		if (aZombieType == ZombieType::ZOMBIE_BUNGEE && mApp->IsSurvivalEndless(aGameMode))
 		{
 			if (!IsFlagWave(theWaveIndex))
-			{
-				continue;
-			}
-		}
-		// 僵尸最早出现的波数的限制（出怪限制）
-		else if (aGameMode != GameMode::GAMEMODE_MINIGAME_POGO_PARTY && aGameMode != GameMode::GAMEMODE_MINIGAME_BOBSLED_BONANZA && aGameMode != GameMode::GAMEMODE_LIMBO_AIR_RAID)
-		{
-			int aFirstAllowedWave = aZombieDef.mFirstAllowedWave;
-			// 无尽模式中，僵尸最早可出现的波数逐渐前移
-			if (mApp->IsSurvivalEndless(aGameMode))
-			{
-				int aFlags = GetSurvivalFlagsCompleted();
-				int aAllowedWave = aFirstAllowedWave - TodAnimateCurve(18, 50, aFlags, 0, 15, Curves::Linear);
-				aFirstAllowedWave = std::max(aAllowedWave, 1);
-			}
-			if (theWaveIndex + 1 < aFirstAllowedWave || theZombiePoints < aZombieDef.mZombieValue)
 			{
 				continue;
 			}
@@ -3308,7 +3286,7 @@ ZombieType Board::PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePi
 			// 伽刚特尔和雪橇车僵尸的每波出怪上限
 			if (aZombieType == ZombieType::ZOMBIE_GARGANTUAR || aZombieType == ZombieType::ZOMBIE_ZAMBONI)
 			{
-				if (theZombiePicker->mZombieTypeCount[aZombieType] >= TodAnimateCurve(10, 50, aFlags, 2, 50, Curves::Linear))
+				if (theZombiePicker.mZombieTypeCount[aZombieType] >= TodAnimateCurve(10, 50, aFlags, 2, 50, Curves::Linear))
 				{
 					continue;
 				}
@@ -3318,14 +3296,14 @@ ZombieType Board::PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePi
 			{
 				if (IsFlagWave(theWaveIndex))
 				{
-					if (theZombiePicker->mZombieTypeCount[aZombieType] >= TodAnimateCurve(14, 100, aFlags, 1, 50, Curves::Linear))
+					if (theZombiePicker.mZombieTypeCount[aZombieType] >= TodAnimateCurve(14, 100, aFlags, 1, 50, Curves::Linear))
 					{
 						continue;
 					}
 				}
 				else
 				{
-					if (theZombiePicker->mAllWavesZombieTypeCount[aZombieType] >= TodAnimateCurve(10, 110, aFlags, 1, 50, Curves::Linear))
+					if (theZombiePicker.mAllWavesZombieTypeCount[aZombieType] >= TodAnimateCurve(10, 110, aFlags, 1, 50, Curves::Linear))
 					{
 						continue;
 					}
