@@ -5180,6 +5180,9 @@ void Zombie::UpdatePlaying(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
         mGroanCounter = Rand(1000) + 500;
     }
 
+    // Bite checks may replay several ticks after the status timers have been cleared.
+    const auto expiredChillNs = mChilledEndTimeNs <= ownerNowNs ? mChilledEndTimeNs : 0;
+    const auto immobilizedUntilNs = std::max(mIceTrapEndTimeNs, mButteredEndTimeNs);
     if (mIceTrapEndTimeNs != 0 && aStatusNowNs >= mIceTrapEndTimeNs)
     {
         mIceTrapEndTimeNs = 0;
@@ -5232,7 +5235,7 @@ void Zombie::UpdatePlaying(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
             if (auto* animation = mApp->ReanimationTryToGet(id))
                 animation->PrepareTimeAt(animation->mIsAttachment ? animationNowNs : visualNowNs);
         UpdateZombiePosition(ownerNowNs, visualNowNs, animationNowNs);
-        CheckIfPreyCaught(ownerNowNs, visualNowNs, animationNowNs);
+        CheckIfPreyCaught(ownerNowNs, visualNowNs, animationNowNs, expiredChillNs, immobilizedUntilNs);
         CheckForPool(ownerNowNs, visualNowNs, animationNowNs);
         CheckForHighGround();
         CheckForBoardEdge(ownerNowNs, visualNowNs, animationNowNs);
@@ -7473,7 +7476,7 @@ void Zombie::StopEating(std::int64_t ownerNowNs)
 }
 
 //0x52F4C0
-void Zombie::CheckIfPreyCaught(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
+void Zombie::CheckIfPreyCaught(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, std::int64_t expiredChillNs, std::int64_t immobilizedUntilNs)
 {
     int ticks = TICKS_BETWEEN_EATS;
     if (mZombieType == ZombieType::ZOMBIE_NEWSPAPER)
@@ -7493,7 +7496,10 @@ void Zombie::CheckIfPreyCaught(std::int64_t ownerNowNs, std::int64_t visualNowNs
     for (auto index = previous / period + 1; index <= age / period; ++index)
     {
         const auto lag = age - index * period;
-        CheckIfPreyCaughtAt(ownerNowNs - lag, visualNowNs - lag, animationNowNs - lag);
+        const auto biteTimeNs = ownerNowNs - lag;
+        if (biteTimeNs < immobilizedUntilNs || (biteTimeNs < expiredChillNs && (index % 2) != 0))
+            continue;
+        CheckIfPreyCaughtAt(biteTimeNs, visualNowNs - lag, animationNowNs - lag);
     }
 }
 
