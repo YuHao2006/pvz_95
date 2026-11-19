@@ -5244,17 +5244,13 @@ GridItem* Challenge::IZombieGetBrainTarget(Zombie* theZombie)
 	if (theZombie->mZombieType == ZOMBIE_BUNGEE || theZombie->IsWalkingBackwards())
 		return nullptr;
 
-	Rect aZombieRect = theZombie->GetZombieAttackRect();
-	if (theZombie->mZombiePhase == PHASE_POLEVAULTER_PRE_VAULT)
-	{
-		aZombieRect = Rect(50 + (theZombie->mX), 0, 20, 115);
-	}
+	int attackX = theZombie->mZombiePhase == PHASE_POLEVAULTER_PRE_VAULT
+		? static_cast<int>(theZombie->mX) + 50
+		: theZombie->GetZombieAttackRect().mX;
 	if (theZombie->mZombieType == ZOMBIE_BALLOON)
-	{
-		aZombieRect.mX += 15;
-	}
+		attackX += 15;
 
-	if (aZombieRect.mX > 20)
+	if (attackX > 20)
 		return nullptr;
 
 	GridItem* aBrain = mBoard->GetGridItemAt(GRIDITEM_IZOMBIE_BRAIN, 0, theZombie->mRow);
