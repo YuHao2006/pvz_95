@@ -2684,27 +2684,10 @@ void SexyAppBase::RehupFocus()
 	{					
 		mHasFocus = wantHasFocus;
 
-		if (mHasFocus)
-		{
-			if (mMuteOnLostFocus)
-				Unmute(true);
-	
-			mWidgetManager->GotFocus();
-			GotFocus();
-		}
-		else
-		{
-			if (mMuteOnLostFocus)
-				Mute(true);
-	
-			mWidgetManager->LostFocus();
-			LostFocus();
-
-#ifdef _WIN32
-			ReleaseCapture();
-#endif
-			mWidgetManager->DoMouseUps();
-		}
+		if (mMuteOnLostFocus && mAutoMuteCount > 0)
+			Unmute(true);
+		mWidgetManager->GotFocus();
+		GotFocus();
 	}
 	UpdateCursorClip();
 }

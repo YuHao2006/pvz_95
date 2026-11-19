@@ -423,7 +423,7 @@ async function boot(){
  document.getElementById('memory-info').textContent=models.length>1
   ?'已检测到 Memory64，默认优先 64 位；仍可手动选择 32 位。切换会重新加载，设置和存档共用。'
   :config.simd128&&!simdSupported?'未检测到 SIMD128，使用 32 位 WebGL 2 兼容版本。':!memorySupported?'当前浏览器不支持 Memory64，使用 32 位。':config.memory64?'此包仅包含 Memory64 诊断版本。':'此包仅包含 32 位版本。';
- if(config.version){document.title='pvz_perf · 网页 v'+config.version;document.getElementById('web-version').textContent='网页 v'+config.version}
+ if(config.version){document.title+=' · v'+config.version;document.getElementById('web-version').textContent='网页 v'+config.version}
  const dropdown=document.getElementById('graphics-backend');
  document.getElementById('graphics-field').hidden=false;
  dropdown.replaceChildren(new Option('正在检测图形接口…',''));dropdown.disabled=true;
