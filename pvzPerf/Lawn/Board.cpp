@@ -9240,8 +9240,6 @@ void Board::SetMustacheMode(bool theEnableMustache)
 	mApp->PlayFoley(FoleyType::FOLEY_POLEVAULT);
 	mMustacheMode = theEnableMustache;
 	mApp->mMustacheMode = theEnableMustache;
-	// 1073 SetMustacheMode (0x41D910) grants the immediate in-level popup here.
-	ReportAchievement::GiveAchievement(mApp, MustacheMode, true);
 
 	Zombie* aZombie = nullptr;
 	while (IterateZombies(aZombie))
