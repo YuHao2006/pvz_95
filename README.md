@@ -78,3 +78,5 @@ Android 不需要安装 Android Studio；可使用命令行 SDK、NDK、JDK、CM
 
 This product includes portions of the PopCap Games Framework, (c) 2005-2009 PopCap Games, Inc. All rights reserved.
 框架许可见 [PopCap Framework License](pvzPerf/SexyAppFramework/PopCap%20Framework%20License.txt)。游戏素材、依赖和外部效果保留各自权利与许可；根目录 LICENSE 不代替它们。
+
+95 版项目的原创代码许可见 [LICENSING.md](LICENSING.md)。
