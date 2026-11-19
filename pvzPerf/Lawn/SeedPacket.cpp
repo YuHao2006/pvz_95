@@ -159,7 +159,10 @@ void SeedPacket::Update()
 
 	if (!mActive && mRefreshing)
 	{
-		if (static_cast<std::int64_t>(mBoard->mLevelTimeNs) - mRefreshStartTimeNs > mCooldownDurationNs)
+		// The original counter reactivates the card on the tick after reaching its limit.
+		constexpr std::int64_t tickNs = 10'000'000;
+		const auto elapsedNs = static_cast<std::int64_t>(mBoard->mLevelTimeNs) - mRefreshStartTimeNs;
+		if (elapsedNs >= tickNs && elapsedNs - tickNs >= mCooldownDurationNs)
 		{
 			mRefreshStartTimeNs = mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : 0;
 			mRefreshing = false;
