@@ -610,10 +610,10 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     if (mLaunchPeriodNs > 0)
     {
         if (MakesSun())
-            aInitialLaunchDelay = PlantLaunchClock::Uniform(300 * PlantLaunchClock::Tick,
+            aInitialLaunchDelay = PlantLaunchClock::RollInterval(300 * PlantLaunchClock::Tick,
                 mLaunchPeriodNs / 2, [] { return Sexy::Rand(); });
         else
-            aInitialLaunchDelay = PlantLaunchClock::Uniform(0, mLaunchPeriodNs,
+            aInitialLaunchDelay = PlantLaunchClock::RollInterval(0, mLaunchPeriodNs,
                 [] { return Sexy::Rand(); });
     }
     mNextLaunchTimeNs = PlantLaunchClock::Add(aLaunchStartNs, aInitialLaunchDelay);
@@ -1250,8 +1250,7 @@ void Plant::UpdateShooter(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
         // In particular, Gloom's next volley starts before its 200-tick timer
         // finishes. Gating on that timer silently discards every other volley.
         mNextLaunchTimeNs = PlantLaunchClock::Add(aDue,
-            PlantLaunchClock::Uniform(mLaunchPeriodNs - 14 * PlantLaunchClock::Tick,
-                mLaunchPeriodNs, [] { return Sexy::Rand(); }));
+            mLaunchPeriodNs - Sexy::Rand(15) * PlantLaunchClock::Tick);
 
         // C 形态 -> 匿名 lambda 函数指针表 kShooterFireCases（仿 kSeedTypeUpdates
         // 范式）：行序 = SeedType 枚举序 0..52；无 case 槽 = 原 else 支（正面
@@ -1426,7 +1425,7 @@ void Plant::UpdateProductionPlant(std::int64_t ownerNowNs)
     while (mNextLaunchTimeNs <= aNow && aEvents++ < PlantLaunchClock::MaxEventsPerUpdate)
     {
         mNextLaunchTimeNs = PlantLaunchClock::Add(mNextLaunchTimeNs,
-            PlantLaunchClock::Uniform(mLaunchPeriodNs - 150 * PlantLaunchClock::Tick,
+            PlantLaunchClock::RollInterval(mLaunchPeriodNs - 150 * PlantLaunchClock::Tick,
                 mLaunchPeriodNs, [] { return Sexy::Rand(); }));
         mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
 
