@@ -2385,37 +2385,14 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	DoPlantingEffects(theGridX, theGridY, aPlant);
 	mChallenge->PlantAdded(aPlant);
 
-	int aSunPlantsCount = CountPlantByType(SeedType::SEED_SUNSHROOM) + CountPlantByType(SeedType::SEED_SUNFLOWER);
-	if (aSunPlantsCount > mMaxSunPlants)
+	int aSunPlantsCount = 0;
+	Plant* aLivePlant = nullptr;
+	while (IteratePlants(aLivePlant))
 	{
-		mMaxSunPlants = aSunPlantsCount;  //mMaxSunPlants = max(aSunPlantsCount, mMaxSunPlants);
+		if (aLivePlant->mSeedType == SeedType::SEED_SUNFLOWER || aLivePlant->mSeedType == SeedType::SEED_SUNSHROOM)
+			++aSunPlantsCount;
 	}
-
-	// @Patoke: implemented
-	if (theSeedType == SeedType::SEED_PEASHOOTER ||
-		theSeedType == SeedType::SEED_SNOWPEA ||
-		theSeedType == SeedType::SEED_REPEATER ||
-		theSeedType == SeedType::SEED_THREEPEATER ||
-		theSeedType == SeedType::SEED_SPLITPEA ||
-		theSeedType == SeedType::SEED_GATLINGPEA)
-	{
-		mPeaShooterUsed = true;
-	}
-	if (theSeedType == SeedType::SEED_CABBAGEPULT ||
-		theSeedType == SeedType::SEED_KERNELPULT ||
-		theSeedType == SeedType::SEED_MELONPULT ||
-		theSeedType == SeedType::SEED_WINTERMELON)
-	{
-		mCatapultPlantsUsed = true;
-	}
-
-	bool aIsFungi = Plant::IsFungus(theSeedType);
-	if (!Plant::IsFlying(theSeedType) && !aIsFungi) {
-		mMushroomAndCoffeeBeansOnly = false;
-	}
-	if (aIsFungi) {
-		mMushroomsUsed = true;
-	}
+	mMaxSunPlants = std::max(mMaxSunPlants, aSunPlantsCount);
 
 	return aPlant;
 }
