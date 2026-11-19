@@ -3237,7 +3237,7 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
                 aZombie->TakeDamage(ownerNowNs, visualNowNs, animationNowNs, 1800, 0U);
             }
 
-            if ((!mApp->IsFirstTimeAdventureMode() || mApp->mPlayerInfo->mLevel > 10) && mSeedType == SeedType::SEED_WALLNUT)
+            if ((!mApp->IsFirstTimeAdventureMode() || mBoard->mLevel > 10) && mSeedType == SeedType::SEED_WALLNUT)
             {
                 // Bowling and ZenGarden are mutually exclusive: this original
                 // auxiliary slot counts impacts here, in legacy integer units.
