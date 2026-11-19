@@ -7,16 +7,6 @@ using namespace Sexy;
 class LawnApp;
 class GameButton;
 
-class AchievementScreenItem {
-public:
-	int mId; //+GOTY @Patoke: 0x00
-	int mStartAnimTime; //+GOTY @Patoke: 0x04
-	int mEndAnimTime; //+GOTY @Patoke: 0x08
-	int mDestY; //+GOTY @Patoke: 0x0C
-	int mStartY; //+GOTY @Patoke: 0x10
-	int mY; //+GOTY @Patoke: 0x14
-};
-
 class AwardScreen : public Widget
 {
 private:
@@ -32,16 +22,9 @@ public:
 	LawnApp*							mApp;					//+0x90
 	Sexy::TimeCounter									mFadeInCounter;			//+0x94
 	AwardType							mAwardType;				//+0x98 GOTY @Patoke: 0xB8
-	GameButton*							mContinueButton;		//+GOTY @Patoke: 0xA8
-	bool								mShowStartButtonAfterAchievements;	//+GOTY @Patoke: 0xAC
-	bool								mShowMenuButtonAfterAchievements;	//+GOTY @Patoke: 0xAD
-	Sexy::TimeCounter									mAchievementAnimTime;	//+GOTY @Patoke: 0xBC
-	bool								mShowingAchievements;	//+GOTY @Patoke: 0xD8
-	std::vector<AchievementScreenItem>	mAchievementItems;		//+GOTY @Patoke: 0xC0
 
 public:
-	// @Patoke: added argument
-	AwardScreen(LawnApp* theApp, AwardType theAwardType, bool theShowingAchievements = false);
+	AwardScreen(LawnApp* theApp, AwardType theAwardType);
 	virtual ~AwardScreen();
 
 	/*inline*/ bool		IsPaperNote();
@@ -57,8 +40,5 @@ public:
 	virtual void		MouseDown(int x, int y, int theClickCount);
 	virtual void		MouseUp(int x, int y, int theClickCount);
     const void* TouchHitTest(int x, int y) override;
-	// @Patoke: implement functions
-	void				DrawAchievements(Graphics* g);
-	void				AchievementsContinuePressed();
 };
 

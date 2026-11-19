@@ -750,13 +750,10 @@ def audit_portable_fix_parity(audit: Audit) -> None:
         "95 menu refresh must preserve the player's existing achievement flags",
     )
 
-    continue_pressed = function_body(
-        read("Lawn/Widget/AwardScreen.cpp"),
-        "AwardScreen::AchievementsContinuePressed",
-    )
+    finish = function_body(read("LawnApp.cpp"), "LawnApp::CheckForGameEnd")
     audit.require(
-        "mApp->IsAdventureMode() && level == 1 && mApp->HasFinishedAdventure()" in continue_pressed,
-        "achievement exit can show the adventure credits note from a non-adventure mode",
+        "CheckForPostGameAchievements" not in finish and "AWARD_ACHIEVEMENTONLY" not in finish,
+        "95 level completion must route directly to progression or the level reward",
     )
 
     squash = function_body(read("Lawn/Plant.cpp"), "Plant::UpdateSquash")

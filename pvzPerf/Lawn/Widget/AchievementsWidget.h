@@ -72,9 +72,3 @@ public:
 	virtual void                MouseLeave();
 	virtual void				MouseWheel(int theDelta);
 };
-
-class ReportAchievement {
-public:
-	static bool GiveAchievement(LawnApp* theApp, int theAchievement, bool theForceGive);
-};
-

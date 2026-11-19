@@ -299,30 +299,3 @@ void AchievementsWidget::TouchEnded(const TouchEvent& event) {
 void AchievementsWidget::TouchCanceled(const TouchEvent& event) {
     if(mTouchScroll.pressed && mTouchScroll.touchId==event.id)mTouchScroll.Cancel();
 }
-
-// GOTY @Patoke: 0x459670
-bool ReportAchievement::GiveAchievement(LawnApp* theApp, int theAchievement, bool theForceGive) {
-	if (!theApp || !theApp->mPlayerInfo ||
-		theAchievement < 0 || theAchievement >= MAX_ACHIEVEMENTS)
-		return false;
-
-	if (theApp->mPlayerInfo->mEarnedAchievements[theAchievement])
-		return false;
-
-	theApp->mPlayerInfo->mEarnedAchievements[theAchievement] = true;
-
-	// GOTY 1.2.0.1073 records menu-time reconciliation without trying to
-	// display board advice. Immediate in-level awards also mark the popup as
-	// shown so the award screen does not present the same achievement again.
-	if (!theForceGive || !theApp->mBoard)
-		return true;
-	theApp->mPlayerInfo->mShownAchievements[theAchievement] = true;
-
-	std::string aAchievementName = gAchievementList[theAchievement].name;
-	aAchievementName.append(" Achievement!");
-
-	theApp->mBoard->DisplayAdvice(aAchievementName, MESSAGE_STYLE_ACHIEVEMENT, AdviceType::ADVICE_NONE);
-	theApp->PlaySample(SOUND_ACHIEVEMENT);
-
-	return true;
-}

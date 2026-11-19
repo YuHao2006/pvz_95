@@ -615,12 +615,12 @@ void LawnApp::KillGameSelector()
 
 //0x44FA20
 // GOTY @Patoke: 0x452CB0
-void LawnApp::ShowAwardScreen(AwardType theAwardType, bool theShowAchievements)
+void LawnApp::ShowAwardScreen(AwardType theAwardType)
 {
 	if (mAwardScreen)  // 防御：现有调用点都先 Kill，此处兜底未来重入路径泄漏整棵 Widget 树
 		KillAwardScreen();
 	mGameScene = GameScenes::SCENE_AWARD;
-	mAwardScreen = new AwardScreen(this, theAwardType, theShowAchievements);
+	mAwardScreen = new AwardScreen(this, theAwardType);
 	mAwardScreen->Resize(0, 0, mWidth, mHeight);
 	mWidgetManager->AddWidget(mAwardScreen);
 	mWidgetManager->BringToBack(mAwardScreen);
@@ -1459,7 +1459,7 @@ void LawnApp::HandleCmdLineParam(const std::string& theParamName, const std::str
 }
 
 //0x452310
-// GOTY @Patoke: 0x41E420
+// GOTY: 0x455700
 bool LawnApp::UpdatePlayerProfileForFinishingLevel()
 {
 	bool aUnlockedNewChallenge = false;
@@ -1551,7 +1551,6 @@ void LawnApp::CheckForGameEnd()
 	if (mBoard == nullptr || !mBoard->mLevelComplete)
 		return;
 
-	bool aGotPostGameAchievements = mBoard->CheckForPostGameAchievements();
 	bool aUnlockedNewChallenge = UpdatePlayerProfileForFinishingLevel();
 
 	if (IsAdventureMode())
@@ -1561,28 +1560,22 @@ void LawnApp::CheckForGameEnd()
 
 		if (IsFirstTimeAdventureMode() && aLevel < 50)
 		{
-			ShowAwardScreen(AwardType::AWARD_FORLEVEL, aGotPostGameAchievements);
+			ShowAwardScreen(AwardType::AWARD_FORLEVEL);
 		}
 		else if (aLevel == FINAL_LEVEL)
 		{
 			if (mPlayerInfo->mFinishedAdventure == 1)
 			{
-				ShowAwardScreen(AwardType::AWARD_FORLEVEL, aGotPostGameAchievements);
+				ShowAwardScreen(AwardType::AWARD_FORLEVEL);
 			}
 			else
 			{
-				ShowAwardScreen(AwardType::AWARD_CREDITS_ZOMBIENOTE, aGotPostGameAchievements);
+				ShowAwardScreen(AwardType::AWARD_CREDITS_ZOMBIENOTE);
 			}
 		}
 		else if (aLevel == 9 || aLevel == 19 || aLevel == 29 || aLevel == 39 || aLevel == 49)
 		{
-			ShowAwardScreen(AwardType::AWARD_FORLEVEL, aGotPostGameAchievements);
-		}
-		else if (aGotPostGameAchievements)
-		{
-			// 1073: only achievements granted by this completion, not every
-			// historical unshown flag in the profile.
-			ShowAwardScreen(AwardType::AWARD_ACHIEVEMENTONLY, true);
+			ShowAwardScreen(AwardType::AWARD_FORLEVEL);
 		}
 		else
 		{
@@ -1597,7 +1590,7 @@ void LawnApp::CheckForGameEnd()
 
 			if (aUnlockedNewChallenge && HasFinishedAdventure())
 			{
-				ShowAwardScreen(AwardType::AWARD_FORLEVEL, aGotPostGameAchievements);
+				ShowAwardScreen(AwardType::AWARD_FORLEVEL);
 			}
 			else
 			{
@@ -1617,7 +1610,7 @@ void LawnApp::CheckForGameEnd()
 
 		if (aUnlockedNewChallenge)
 		{
-			ShowAwardScreen(AwardType::AWARD_FORLEVEL, aGotPostGameAchievements);
+			ShowAwardScreen(AwardType::AWARD_FORLEVEL);
 		}
 		else
 		{
@@ -1630,12 +1623,7 @@ void LawnApp::CheckForGameEnd()
 
 		if (aUnlockedNewChallenge && HasFinishedAdventure())
 		{
-			ShowAwardScreen(AwardType::AWARD_FORLEVEL, aGotPostGameAchievements);
-		}
-		else if (aGotPostGameAchievements)
-		{
-			// 1073 00455A95: replayed minigames can still grant a new achievement.
-			ShowAwardScreen(AwardType::AWARD_ACHIEVEMENTONLY, true);
+			ShowAwardScreen(AwardType::AWARD_FORLEVEL);
 		}
 		else
 		{

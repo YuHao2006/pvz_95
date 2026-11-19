@@ -42,7 +42,6 @@
 #include "widget/WidgetManager.h"
 #include "sound/SoundInstance.h"
 
-#include "Widget/AchievementsWidget.h"
 #include <chrono>
 
 // 命名污染审计：BoardIntervalFps 仅本 TU 使用，自 misc/FrameCounterMath.h 下沉（内部链接）。
@@ -11404,92 +11403,4 @@ int Board::NumberZombiesInWave(int theWaveIndex)
 bool Board::IsZombieTypeSpawnedOnly(ZombieType theZombieType)
 {
 	return (theZombieType == ZombieType::ZOMBIE_BACKUP_DANCER || theZombieType == ZombieType::ZOMBIE_BOBSLED || theZombieType == ZombieType::ZOMBIE_IMP);
-}
-
-bool Board::CheckForPostGameAchievements()
-{
-	bool aUnlockedNewChallenge = false;
-
-	// @Patoke: implemented
-	if (!mApp->IsAdventureMode() && !mApp->IsSurvivalMode() && !mApp->IsPuzzleMode())
-	{
-		// 2026-10-08 GameMode v3 改名聚簇：GAMEMODE_MINIGAME_* 区间即槽位
-		//（用户裁决：关卡层面 limbo 同属挑战大类、存档层面不进小游戏成就
-		// 账本——两簇分立、区间即语义）。转换器按 kGameModeRemapV2ToV3 的
-		// 槽序换算旧档 mMiniGamesCompleted。
-		if ((unsigned)(mApp->mGameMode - GameMode::GAMEMODE_MINIGAME_BEGHOULED) <=
-			(unsigned)(GameMode::GAMEMODE_MINIGAME_ZOMBIQUARIUM - GameMode::GAMEMODE_MINIGAME_BEGHOULED))
-		{
-			mApp->mPlayerInfo->mMiniGamesCompleted[
-				(int)mApp->mGameMode - (int)GameMode::GAMEMODE_MINIGAME_BEGHOULED] = true;
-		}
-
-		bool aHasCompletedAllMinigames = true;
-		for (int i = 0; i < 20; i++)
-		{
-			if (!mApp->mPlayerInfo->mMiniGamesCompleted[i])
-			{
-				aHasCompletedAllMinigames = false;
-				break;
-			}
-		}
-
-		if (aHasCompletedAllMinigames)
-		{
-			if (ReportAchievement::GiveAchievement(mApp, BeyondTheGrave, false))
-			{
-				aUnlockedNewChallenge = true;
-			}
-		}
-	}
-
-	if (mApp->IsWhackAZombieLevel() || mApp->IsScaryPotterLevel() || mApp->IsWallnutBowlingLevel())
-	{
-		return aUnlockedNewChallenge;
-	}
-
-	if (!mApp->IsAdventureMode() && !mApp->IsSurvivalMode() && !mApp->IsPuzzleMode())
-	{
-		return aUnlockedNewChallenge;
-	}
-	else if (mApp->IsAdventureMode() && mLevel == FINAL_LEVEL)
-	{
-		if (ReportAchievement::GiveAchievement(mApp, HomeSecurity, false))
-		{
-			aUnlockedNewChallenge = true;
-		}
-	}
-
-	if (StageIsDayWithPool() && !mPeaShooterUsed)
-	{
-		if (ReportAchievement::GiveAchievement(mApp, DontPea, false))
-		{
-			aUnlockedNewChallenge = true;
-		}
-	}
-	if (StageHasRoof() && !HasConveyorBeltSeedBank() && !mCatapultPlantsUsed)
-	{
-		if (ReportAchievement::GiveAchievement(mApp, Grounded, false))
-		{
-			aUnlockedNewChallenge = true;
-		}
-	}
-	if (StageIsNight())
-	{
-		if (!mMushroomsUsed && ReportAchievement::GiveAchievement(mApp, NoFungusAmongUs, false))
-		{
-			aUnlockedNewChallenge = true;
-		}
-	}
-	// 1073 0041E64C..0041E6B0: the opposite branch of the night-map test,
-	// not just BACKGROUND_1_DAY. Pool/roof daytime maps are eligible too.
-	else if (mMushroomAndCoffeeBeansOnly)
-	{
-		if (ReportAchievement::GiveAchievement(mApp, GoodMorning, false))
-		{
-			aUnlockedNewChallenge = true;
-		}
-	}
-
-	return aUnlockedNewChallenge;
 }

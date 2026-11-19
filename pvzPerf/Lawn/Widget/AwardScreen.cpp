@@ -14,7 +14,6 @@
 #include "Sexy.TodLib/TodFoley.h"
 #include "Sexy.TodLib/TodCommon.h"
 #include "Sexy.TodLib/TodStringFile.h"
-#include "AchievementsWidget.h"
 #include "Sexy.TodLib/generated/SceneAtlasData.h"
 #include "graphics/AtlasDraw.h"
 
@@ -54,47 +53,13 @@ void DrawAwardBackground(Graphics* g, Image* theImage, const AwardScreen& theScr
 
 //0x405780
 // GOTY @Patoke: 0x4063E0
-AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType, bool theShowingAchievements)
+AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType)
 {
 	mApp = theApp;
 	mClip = false;
 	mFadeInCounter = 180;
 	mAwardType = theAwardType;
-	mShowingAchievements = false;
-	mShowStartButtonAfterAchievements = false;
-	mShowMenuButtonAfterAchievements = false;
-	mAchievementAnimTime = 0;
 	TodLoadResources(ResourceGroupId::DelayLoad_AwardScreen);
-
-	if (theShowingAchievements) {
-		for (int i = 0; i < MAX_ACHIEVEMENTS; i++) {
-			if (mApp->mPlayerInfo->mEarnedAchievements[i] && !mApp->mPlayerInfo->mShownAchievements[i]) {
-				mApp->mPlayerInfo->mShownAchievements[i] = true;
-
-				AchievementScreenItem aAchievementItem{};
-				aAchievementItem.mId = i;
-				aAchievementItem.mStartAnimTime = 100 * mAchievementItems.size() + 150;
-				aAchievementItem.mEndAnimTime = aAchievementItem.mStartAnimTime + 100;
-				aAchievementItem.mStartY = 750;
-				aAchievementItem.mY = aAchievementItem.mStartY;
-				mAchievementItems.push_back(aAchievementItem);
-			}
-		}
-
-		if (!mAchievementItems.empty()) {
-			mShowingAchievements = true;
-			TodLoadResources(ResourceGroupId::DelayLoad_ChallengeScreen);
-			//int aDestY = 284 - ((76 * mAchievementItems.size()) >> 1);
-			int aDestY = 284 - ((76 * mAchievementItems.size()) / 2);
-
-			for (size_t j = 0; j < mAchievementItems.size(); j++) {
-				mAchievementItems[j].mDestY = aDestY;
-				aDestY += 76;
-			}
-
-			mApp->WriteCurrentUserConfig();
-		}
-	}
 
 	int aLevel = mApp->mPlayerInfo->mLevel;
 	if (mAwardType == AWARD_CREDITS_ZOMBIENOTE)
@@ -146,24 +111,6 @@ AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType, bool theShowin
 	mStartButton->mHeight = 42;
 	mStartButton->mTextOffsetY = -1;
 	mStartButton->mParentWidget = this;
-
-	// @Patoke: implemented
-	mContinueButton = new GameButton(AwardScreen::AwardScreen_Start);
-	mContinueButton->mNormalRegion = CommonUIAtlas::Images[size_t(CommonUIAtlas::Sprite::SEEDCHOOSER_BUTTON)];
-	mContinueButton->mOverImage = nullptr;
-	mContinueButton->mDownImage = nullptr;
-	mContinueButton->mDisabledRegion = CommonUIAtlas::Images[size_t(CommonUIAtlas::Sprite::SEEDCHOOSER_BUTTON_DISABLED)];
-	mContinueButton->SetFont(Sexy::FONT_DWARVENTODCRAFT15);
-	mContinueButton->mColors[ButtonWidget::COLOR_LABEL] = Color(213, 159, 43);
-	mContinueButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = Color(213, 159, 43);
-	mContinueButton->mX = 324;
-	mContinueButton->mY = 515;
-	mContinueButton->mWidth = 156;
-	mContinueButton->mHeight = 42;
-	mContinueButton->mParentWidget = this;
-	mContinueButton->mTextOffsetY = -1;
-	mContinueButton->mBtnNoDraw = true;
-	mContinueButton->mDisabled = true;
 
 	mMenuButton = new GameButton(AwardScreen::AwardScreen_Menu);
 	mMenuButton->mLabel = gStr.AWARD_MAIN_MENU_BUTTON;
@@ -223,7 +170,6 @@ AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType, bool theShowin
 	}
 	else if (aLevel == 1 && mApp->HasFinishedAdventure()) // 1073: only the wrap after the final level.
 	{
-		ReportAchievement::GiveAchievement(mApp, HomeSecurity, false); // @Patoke: add achievement
 		mStartButton->mLabel = gStr.CONTINUE_BUTTON;
 		mMenuButton->mBtnNoDraw = true;
 		mMenuButton->mDisabled = true;
@@ -235,27 +181,10 @@ AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType, bool theShowin
 	else
 		mStartButton->mLabel = gStr.NEXT_LEVEL_BUTTON;
 
-	// @Patoke: implemented
-	// 1073 00407512: the award-screen grant belongs to non-adventure modes.
-	if (!mApp->IsAdventureMode() && mApp->EarnedGoldTrophy()) {
-		ReportAchievement::GiveAchievement(mApp, NovelPeasPrize, false);
-	}
-
 	if (mApp->IsFirstTimeAdventureMode() && aLevel == 25 && mApp->IsTrialStageLocked() && !mApp->mPlayerInfo->mHasSeenUpsell)
 	{
 		mMenuButton->mBtnNoDraw = true;
 		mMenuButton->mDisabled = true;
-	}
-
-	// @Patoke: implemented
-	if (mShowingAchievements) {
-		mShowStartButtonAfterAchievements = !mStartButton->mBtnNoDraw;
-		mShowMenuButtonAfterAchievements = !mMenuButton->mBtnNoDraw;
-		mStartButton->mBtnNoDraw = true;
-		mStartButton->mDisabled = true;
-		mMenuButton->mBtnNoDraw = true;
-		mMenuButton->mDisabled = true;
-		mContinueButton->mLabel = gStr.CONTINUE_BUTTON;
 	}
 
 	if (IsPaperNote())
@@ -272,7 +201,6 @@ AwardScreen::AwardScreen(LawnApp* theApp, AwardType theAwardType, bool theShowin
 AwardScreen::~AwardScreen()
 {
 	if (mStartButton) delete mStartButton;
-	if (mContinueButton) delete mContinueButton; // @Patoke: add new button
 	if (mMenuButton) delete mMenuButton;
 }
 
@@ -324,11 +252,9 @@ void AwardScreen::Draw(Graphics* g)
 	g->mLinearBlend = true;
 
 	int aLevel = mApp->mPlayerInfo->mLevel;
-	if (!mShowingAchievements && !IsPaperNote() && mAwardType != AWARD_ACHIEVEMENTONLY)
+	if (!IsPaperNote())
 		DrawAwardBackground(g, Sexy::IMAGE_AWARDSCREEN_BACK, *this);
-	if (mShowingAchievements) // @Patoke: add call
-		DrawAchievements(g);
-	else if (mAwardType == AWARD_CREDITS_ZOMBIENOTE)
+	if (mAwardType == AWARD_CREDITS_ZOMBIENOTE)
 	{
 		g->mColor = Color(125, 200, 255, 255);
 		g->mColorizeImages = true;
@@ -346,7 +272,7 @@ void AwardScreen::Draw(Graphics* g)
 		g->DrawImage(Sexy::IMAGE_ZOMBIE_NOTE, 80, 80);
 		g->DrawImage(Sexy::IMAGE_ZOMBIE_NOTE_HELP, 131, 132);
 	}
-	else if (mAwardType != AWARD_ACHIEVEMENTONLY) // @Patoke: add check
+	else
 	{
 		if (!mApp->IsAdventureMode())
 		{
@@ -443,7 +369,6 @@ void AwardScreen::Draw(Graphics* g)
 	else
 		mStartButton->DrawAtlas(g, fixedUI, &glow);
 	mMenuButton->DrawAtlas(g, fixedUI);
-	mContinueButton->DrawAtlas(g, fixedUI, &glow);
 
 	int aFadeInAlpha = TodAnimateCurveNs(1'800'000'000, 0, mFadeInCounter.mNanoseconds, 255, 0, Curves::Linear);
 	g->mColor = IsPaperNote() ? Color(0, 0, 0, aFadeInAlpha) : Color(255, 255, 255, aFadeInAlpha);
@@ -458,30 +383,10 @@ void AwardScreen::Update()
 {
 	RefreshAwardLayout(*this);
 	Widget::Update();
-	// @Patoke: implemented
-	if (mShowingAchievements) {
-		mAchievementAnimTime++;
-
-		for (size_t i = 0; i < mAchievementItems.size(); i++) {
-			if (mAchievementAnimTime >= mAchievementItems[i].mStartAnimTime) {
-				mAchievementItems[i].mY = TodAnimateCurveNs(
-					std::int64_t(mAchievementItems[i].mStartAnimTime) * 10'000'000,
-					std::int64_t(mAchievementItems[i].mEndAnimTime) * 10'000'000,
-					mAchievementAnimTime.mNanoseconds, mAchievementItems[i].mStartY, mAchievementItems[i].mDestY, Curves::EaseInOut);
-			}
-
-			if (!mAchievementItems.empty() && mAchievementItems[mAchievementItems.size() - 1].mY == mAchievementItems[mAchievementItems.size() - 1].mDestY) {
-				mContinueButton->mBtnNoDraw = false;
-				mContinueButton->mDisabled = false;
-			}
-		}
-	}
-
 	if (mApp->GetDialogCount() > 0) return;
 	mStartButton->Update();
 	mMenuButton->Update();
-	mContinueButton->Update(); // @Patoke: add call
-	mApp->SetCursor(mStartButton->IsMouseOver() || mMenuButton->IsMouseOver() || mContinueButton->IsMouseOver() ? CURSOR_HAND : CURSOR_POINTER);
+	mApp->SetCursor(mStartButton->IsMouseOver() || mMenuButton->IsMouseOver() ? CURSOR_HAND : CURSOR_POINTER);
 	MarkDirty();
 	if (mFadeInCounter > 0) mFadeInCounter--;
 }
@@ -533,7 +438,7 @@ void AwardScreen::StartButtonPressed()
 			mApp->KillAwardScreen();
 			if (mApp->HasFinishedAdventure())
 			{
-				mApp->ShowAwardScreen(AWARD_CREDITS_ZOMBIENOTE, false);
+				mApp->ShowAwardScreen(AWARD_CREDITS_ZOMBIENOTE);
 			}
 			else
 			{
@@ -599,8 +504,7 @@ void AwardScreen::MouseDown(int x, int y, int theClickCount)
 	if (theClickCount == 1) {
 		mStartButton->Update(); // @Patoke: implemented
 		mMenuButton->Update();
-		mContinueButton->Update();
-		if (mStartButton->HitTest(x, y, this) || mMenuButton->HitTest(x, y, this) || mContinueButton->HitTest(x, y, this))
+		if (mStartButton->HitTest(x, y, this) || mMenuButton->HitTest(x, y, this))
 			mApp->PlaySample(Sexy::SOUND_TAP);
 	}
 }
@@ -616,8 +520,6 @@ void AwardScreen::MouseUp(int x, int y, int theClickCount)
 	{
 		if (mStartButton->HitTest(x, y, this))
 			StartButtonPressed();
-		if (mContinueButton->HitTest(x, y, this)) // @Patoke: add call
-			AchievementsContinuePressed();
 		if (mMenuButton->HitTest(x, y, this))
 		{
 			mApp->KillAwardScreen();
@@ -626,66 +528,9 @@ void AwardScreen::MouseUp(int x, int y, int theClickCount)
 	}
 }
 
-// @Patoke: implement functions
-// GOTY @Patoke: 0x407C20
-void AwardScreen::DrawAchievements(Graphics* g) {
-	const TextureSource aTexture{AchievementsAtlas::Texture, 0};
-	g->mColorizeImages = true;
-	// Rect aTextWrap = Rect(0, 0, 0, 77); // unused
-	g->mColor = Color(255, 255, 255);
-	Rect aScreenRect = mApp->mScreenBounds;
-	aScreenRect.Offset(-mX, -mY);
-	g->FillRect(aScreenRect);
-	g->mColorizeImages = false;
-
-	DrawAwardBackground(g, IMAGE_CHALLENGE_BACKGROUND, *this);
-
-	TodDrawString(g, ("ACHIEVEMENTS"), BOARD_WIDTH / 2, 58, FONT_HOUSEOFTERROR28, Color(220, 220, 220), DS_ALIGN_CENTER);
-
-	for (size_t i = 0; i < mAchievementItems.size(); i++) {
-		std::string aAchievementName = gAchievementList[mAchievementItems[i].mId].name;
-		std::string aAchievementDesc = gAchievementList[mAchievementItems[i].mId].description;
-		aAchievementName.append(" Earned!");
-
-		const TextureRegion& aIcon=AchievementsAtlas::Icons[mAchievementItems[i].mId];
-		const Rect aSrcRect(0,0,aIcon.mWidth,aIcon.mHeight);
-		Rect aDestRect = Rect(220, mAchievementItems[i].mY + 10, 70, 70);
-		Rect aTextRect = Rect(300, mAchievementItems[i].mY + 20, 300, 60);
-
-		DrawAtlasImage(g,aTexture,aIcon,aDestRect,aSrcRect);
-
-		TodDrawString(g, aAchievementName, 450, mAchievementItems[i].mY + 25, FONT_DWARVENTODCRAFT15, Color(224, 187, 98), DS_ALIGN_CENTER);
-		TodDrawStringWrapped(g, aAchievementDesc, aTextRect, FONT_DWARVENTODCRAFT12, Color(255, 255, 255), DS_ALIGN_CENTER_VERTICAL_MIDDLE);
-	}
-}
-
-// GOTY @Patoke: 0x409400
-void AwardScreen::AchievementsContinuePressed() {
-	// @Patoke: implemented
-	if (mAwardType == AWARD_ACHIEVEMENTONLY) {
-		mApp->KillAwardScreen();
-		mApp->PreNewGame(GAMEMODE_ADVENTURE, false);
-	}
-	else {
-		mStartButton->mBtnNoDraw = !mShowStartButtonAfterAchievements;
-		mStartButton->mDisabled = !mShowStartButtonAfterAchievements;
-		mMenuButton->mBtnNoDraw = !mShowMenuButtonAfterAchievements;
-		mMenuButton->mDisabled = !mShowMenuButtonAfterAchievements;
-		mContinueButton->mDisabled = true;
-		mContinueButton->mBtnNoDraw = true;
-		mShowingAchievements = false;
-		int level = mApp->mPlayerInfo->mLevel;
-		if (mApp->IsAdventureMode() && level == 1 && mApp->HasFinishedAdventure()) {
-			mApp->KillAwardScreen();
-			mApp->ShowAwardScreen(AWARD_CREDITS_ZOMBIENOTE, false);
-		}
-	}
-}
-
 const void* AwardScreen::TouchHitTest(int x, int y)
 {
     if (mStartButton->HitTest(x, y, this)) return mStartButton;
     if (mMenuButton->HitTest(x, y, this)) return mMenuButton;
-    if (mContinueButton->HitTest(x, y, this)) return mContinueButton;
     return this;
 }
