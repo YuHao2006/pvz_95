@@ -97,7 +97,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mCobTargetRow = 0;
 	mTargetZombieID = ZombieID::ZOMBIEID_NULL;
 	mOnHighGround = mBoard->mGridSquareType[aGridX][theRow] == GridSquareType::GRIDSQUARE_HIGH_GROUND;
-	// GOTY 1.2.0.1073 only raises the projectile shadow on the left roof slope.
+	// Raise the initial shadow on the left roof slope.
 	if (mBoard->StageHasRoof() && theX < 480)
 	{
 		mShadowY -= 12.0f;
@@ -540,7 +540,7 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 // GOTY @Patoke: 0x471B41
 void Projectile::UpdateLobMotion()
 {
-	if (mProjectileType == ProjectileType::PROJECTILE_COBBIG && mVelZ < 0.0f && mPosZ < -700.0f)
+	if (mProjectileType == ProjectileType::PROJECTILE_COBBIG && mPosZ < -700.0f)
 	{
 		mVelZ = 8.0f;
 		mRow = mCobTargetRow;
@@ -852,8 +852,7 @@ void Projectile::UpdateMotion()
 		UpdateNormalMotion();
 	}
 
-	const float roofDelta = mProjectileType == ProjectileType::PROJECTILE_COBBIG ? 0.0f :
-		mBoard->GetPosYBasedOnRow(mPosX, oldRow) - oldRoofY;
+	const float roofDelta = mBoard->GetPosYBasedOnRow(mPosX, oldRow) - oldRoofY;
 	if (mMotionType == ProjectileMotion::MOTION_FLOAT_OVER)
 		mPosY += roofDelta;
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED)
