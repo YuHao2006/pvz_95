@@ -1902,20 +1902,6 @@ void Board::StartLevel()
 	mApp->mLastLevelStats->mUnusedLawnMowers = 0;
 	mChallenge->StartLevel();
 
-	if (mApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 ||
-		mApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_2 ||
-		mApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3 ||
-		mApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_4 ||
-		mApp->mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_5)
-	{
-		if (GetSurvivalFlagsCompleted() >= 20) {
-			if (mApp->mPlayerInfo && !mApp->mPlayerInfo->mEarnedAchievements[Immortal])
-			{
-				ReportAchievement::GiveAchievement(mApp, Immortal, true);
-			}
-		}
-	}
-
 	if (mApp->IsSurvivalMode() && mChallenge->mSurvivalStage > 0)
 	{
 		mApp->EraseFile(GetSavedGameName(mApp->mGameMode, mApp->mPlayerInfo->mId));
