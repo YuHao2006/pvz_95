@@ -286,10 +286,11 @@ Zombie* Projectile::FindCollisionTarget()
 			Rect aZombieRect = aZombie->GetZombieRect();
 			if (GetRectOverlap(aProjectileRect, aZombieRect) >= 0)
 			{
-				if (aBestZombie == nullptr || (aZombie->mX) < aMinX)
+				const int aZombieX = static_cast<int>(aZombie->mX);
+				if (aBestZombie == nullptr || aZombieX < aMinX)
 				{
 					aBestZombie = aZombie;
-					aMinX = (aZombie->mX);
+					aMinX = aZombieX;
 				}
 			}
 		}
