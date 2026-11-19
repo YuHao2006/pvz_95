@@ -11221,7 +11221,7 @@ void Board::UpdateGridItems()
 			{
 				if (nowNs >= aGridItem->mStateEndTimeNs) aGridItem->GridItemDie();
 			}
-			else if (aGridItem->mStateEndTimeNs != 0)
+			else if (aGridItem->mStateEndTimeNs != 0 && AnimationTimeDomain() == ReanimTimeDomain::Battle)
 				aGridItem->mStateEndTimeNs += static_cast<std::int64_t>(Sexy::gUpdateIntervalNs);
 		}
 		aGridItem->Update();
