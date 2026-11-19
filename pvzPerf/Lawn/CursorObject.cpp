@@ -43,6 +43,11 @@ void CursorObject::CreateHammerAnimation()
     mReanimCursorID = mApp->ReanimationGetID(animation);
 }
 
+bool CursorObject::UsesZombiePlacement() const
+{
+    return mApp->mBoard && mType > SeedType::SEED_LEFTPEATER;
+}
+
 //0x438780
 void CursorObject::Update()
 {
@@ -106,7 +111,7 @@ void CursorObject::Draw(Graphics* g, int x, int y)
     aOffsetY += 30.0f;
     }
     aOffsetY -= 15.0f;
-    if (c.mApp->IsIZombieLevel())
+    if (c.UsesZombiePlacement())
     {
     aOffsetX -= 55.0f;
     aOffsetY -= 70.0f;
@@ -358,7 +363,7 @@ void CursorPreview::Draw(Graphics* g)
     else
     {
         float aOffsetX, aOffsetY;
-        if (mApp->IsIZombieLevel())
+        if (mBoard->mCursorObject->UsesZombiePlacement())
         {
             float aHeight = PlantDrawHeightOffset(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mBoard, nullptr, aSeedType, mGridX, mGridY);
             if (aSeedType == SeedType::SEED_ZOMBIE_GARGANTUAR)

@@ -4681,8 +4681,17 @@ void Challenge::IZombieMouseDownWithZombie(int theX, int theY, int theClickCount
 					ZombieType aZombieType = IZombieSeedTypeToZombieType(aSeedType);
 					IZombiePlaceZombie(aZombieType, aGridX, aGridY);
 
-					TOD_ASSERT(mBoard->mCursorObject->mSeedBankIndex >= 0 && mBoard->mCursorObject->mSeedBankIndex < mBoard->mSeedBank->mNumPackets);
-					mBoard->mSeedBank->mSeedPackets[mBoard->mCursorObject->mSeedBankIndex].WasPlanted();
+					if (mBoard->mCursorObject->mCursorType == CURSOR_TYPE_PLANT_FROM_USABLE_COIN)
+					{
+						if (Coin* card = mBoard->mCoins.DataArrayTryToGet(mBoard->mCursorObject->mCoinID))
+							card->Die();
+					}
+					else
+					{
+						const int index = mBoard->mCursorObject->mSeedBankIndex;
+						TOD_ASSERT(index >= 0 && index < mBoard->mSeedBank->mNumPackets);
+						mBoard->mSeedBank->mSeedPackets[index].WasPlanted();
+					}
 					mApp->PlayFoley(FOLEY_PLANT);
 					mBoard->ClearCursor();
 				}
