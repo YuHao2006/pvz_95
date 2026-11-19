@@ -172,7 +172,7 @@ ChallengeScreen::ChallengeScreen(LawnApp* theApp, ChallengePage thePage)
 			aChallengeButton->Resize(38 + aChlDef.mCol * 155, 93 + aChlDef.mRow * 119, 104, 115);
 		else
 			aChallengeButton->Resize(38 + aChlDef.mCol * 155, 125 + aChlDef.mRow * 145, 104, 115);
-		if (MoreTrophiesNeeded(aChallengeMode))
+		if (aChlDef.mChallengeMode == GAMEMODE_CUSTOM_LEVEL || (!mCheatEnableChallenges && MoreTrophiesNeeded(aChallengeMode)))
 		{
 			aChallengeButton->mDoFinger = false;
 			aChallengeButton->mDisabled = true;
@@ -284,8 +284,6 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
 	ChallengeDefinition& aDef = GetChallengeDefinition(theChallengeIndex);
 	if (aDef.mChallengeMode == GAMEMODE_CUSTOM_LEVEL)
 		return 1;
-	if (mCheatEnableChallenges)
-		return 0;
 	if (false) // GAMEMODE_UPSELL 已删除
 	{
 		return aDef.mChallengeMode == GAMEMODE_MINIGAME_FINAL_BOSS ? 1 : 0;
@@ -402,12 +400,12 @@ void ChallengeScreen::UpdateButtons()
 int ChallengeScreen::AccomplishmentsNeeded(int theChallengeIndex)
 {
 	if (mCheatEnableChallenges)
-		return MoreTrophiesNeeded(theChallengeIndex);
+		return GetChallengeDefinition(theChallengeIndex).mChallengeMode == GAMEMODE_CUSTOM_LEVEL ? 1 : 0;
 	int aTrophiesNeeded = MoreTrophiesNeeded(theChallengeIndex);
 	GameMode aGameMode = GetChallengeDefinition(theChallengeIndex).mChallengeMode;
 	if (mApp->IsSurvivalEndless(aGameMode) && aTrophiesNeeded <= 3 && mApp->GetNumTrophies(CHALLENGE_PAGE_SURVIVAL) < 10 &&
 		mApp->HasFinishedAdventure() && !mApp->IsTrialStageLocked()) aTrophiesNeeded = 1;
-	return mCheatEnableChallenges ? 0 : aTrophiesNeeded;
+	return aTrophiesNeeded;
 }
 
 //0x42E920
