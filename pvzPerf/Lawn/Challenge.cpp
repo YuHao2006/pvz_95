@@ -4523,7 +4523,8 @@ void Challenge::ScaryPotterOpenPot(GridItem* theScaryPot)
 		int aSunCount = theScaryPot->mSunCount;
 		for (int i = 0; i < aSunCount; i++)
 		{
-			mBoard->AddCoin(aXPos + 15 * i, aYPos, COIN_SUN, COIN_MOTION_FROM_PLANT);
+			mBoard->AddCoin(aXPos, aYPos, COIN_SUN, COIN_MOTION_FROM_PLANT);
+			aXPos += 15; // The shatter effect uses the position after the last sun.
 		}
 		break;
 	}
