@@ -2710,7 +2710,7 @@ void SexyAppBase::RehupFocus()
 	{					
 		mHasFocus = wantHasFocus;
 
-		if (mMuteOnLostFocus && mAutoMuteCount > 0)
+		if (mMuteOnLostFocus)
 			Unmute(true);
 		mWidgetManager->GotFocus();
 		GotFocus();
