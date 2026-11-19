@@ -327,12 +327,6 @@ struct MusicPlayLocals
 };
 using MusicPlayCaseFn = void (*)(Music&, MusicPlayLocals&);
 
-// 原 default（无 case 的 0 型与表外哨兵共用）
-void MusicPlayDefault(Music& m, MusicPlayLocals& lc)
-{
-    		TOD_ASSERT(false);
-}
-
 // 匿名 lambda 函数指针表，行序 = MusicTune 枚举值序（1..13）。
 constexpr MusicPlayCaseFn kMusicPlayCases[(int)MusicTune::NUM_MUSIC_TUNES - (int)MusicTune::MUSIC_TUNE_DAY_GRASSWALK] = {
     // 原 case MUSIC_TUNE_DAY_GRASSWALK
@@ -477,20 +471,11 @@ void Music::PlayMusic(MusicTune theMusicTune, int theOffset, int theDrumsOffset)
 	mCurMusicFileHihats = MusicFile::MUSIC_FILE_NONE;
 	bool aRestartingSong = theOffset != -1;
 
-	// C 形态 -> 匿名 lambda 函数指针表：行序 = MusicTune 枚举值序（1..13，
-	// 下标平移）。theOffset/theDrumsOffset 仅被 case 读写，经 MusicPlayLocals
-	// 传递；default（TOD_ASSERT）具名并被越界分支复用（1..13 全覆盖无缺槽）。
+	// The 95 future command can select a silent position outside the song table.
+	if (theMusicTune < MUSIC_TUNE_DAY_GRASSWALK || theMusicTune >= NUM_MUSIC_TUNES)
+		return;
 	MusicPlayLocals aPlayLocals{theOffset, theDrumsOffset};
-	const int aTuneIndex = static_cast<int>(theMusicTune) - (int)MusicTune::MUSIC_TUNE_DAY_GRASSWALK;
-	if (static_cast<unsigned>(aTuneIndex) < static_cast<unsigned>((int)MusicTune::NUM_MUSIC_TUNES - (int)MusicTune::MUSIC_TUNE_DAY_GRASSWALK))
-	{
-		kMusicPlayCases[aTuneIndex](*this, aPlayLocals);
-	}
-	else
-	{
-		MusicPlayDefault(*this, aPlayLocals);
-	}
-
+	kMusicPlayCases[theMusicTune - MUSIC_TUNE_DAY_GRASSWALK](*this, aPlayLocals);
 
 	if (aRestartingSong)
 	{
@@ -574,7 +559,7 @@ void Music::StartBurst()
 
 void Music::FadeOut(int theFadeOutDuration)
 { 
-	if (mCurMusicTune != MusicTune::MUSIC_TUNE_NONE)
+	if (mCurMusicFileMain != MUSIC_FILE_NONE)
 	{
 		mFadeOutDurationNs = static_cast<std::int64_t>(theFadeOutDuration) * 10'000'000;
 		mFadeOutEndTimeNs = mFadeOutDurationNs > 0
@@ -834,7 +819,7 @@ void Music::GameMusicPause(bool thePause)
 {
 	if (thePause)
 	{
-		if (!mPaused && mCurMusicTune != MusicTune::MUSIC_TUNE_NONE)
+		if (!mPaused && mCurMusicFileMain != MUSIC_FILE_NONE)
 		{
 			if (IsMusicDisabled())
 			{

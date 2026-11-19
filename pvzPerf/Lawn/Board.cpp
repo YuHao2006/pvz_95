@@ -9313,8 +9313,8 @@ void Board::SetFutureMode(bool theEnableFuture)
 {
 	mApp->PlaySample(Sexy::SOUND_BOING);
 	const MusicTune currentTune = mApp->mMusic->mCurMusicTune;
-	const MusicTune nextTune = currentTune >= MUSIC_TUNE_DAY_GRASSWALK && currentTune < MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC
-		? static_cast<MusicTune>(currentTune + 1) : MUSIC_TUNE_DAY_GRASSWALK;
+	const MusicTune nextTune = currentTune == MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC
+		? MUSIC_TUNE_DAY_GRASSWALK : static_cast<MusicTune>(static_cast<unsigned>(currentTune) + 1u);
 	mApp->mMusic->MakeSureMusicIsPlaying(nextTune);
 	mFutureMode = theEnableFuture;
 	mApp->mFutureMode = theEnableFuture;
