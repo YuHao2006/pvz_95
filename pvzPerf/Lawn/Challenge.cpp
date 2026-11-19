@@ -2938,6 +2938,21 @@ void Challenge::InitZombieWaves()
 		ApplyZombieMask(aList, kModeZombieMask[aGameMode]);
 	}
 
+	// Two 95 roster branches store the board pointer's low byte as the enable flag.
+	if ((reinterpret_cast<std::uintptr_t>(mBoard) & 0xffu) == 0)
+	{
+		if (aGameMode == GAMEMODE_MINIGAME_LITTLE_TROUBLE)
+		{
+			aList[ZOMBIE_SNORKEL] = false;
+			aList[ZOMBIE_LADDER] = false;
+		}
+		else if (aGameMode == GAMEMODE_MINIGAME_SPEED)
+		{
+			aList[ZOMBIE_JACK_IN_THE_BOX] = false;
+			aList[ZOMBIE_LADDER] = false;
+		}
+	}
+
 	if (mApp->CanSpawnYetis() && !mApp->IsWhackAZombieLevel() && !mApp->IsLittleTroubleLevel())
 		aList[ZOMBIE_YETI] = true;
 }
