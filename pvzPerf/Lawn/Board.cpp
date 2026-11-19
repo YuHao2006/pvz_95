@@ -4016,21 +4016,23 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 	}
 
 	SeedType aCursorSeedType = GetSeedTypeInCursor();
-	// 破罐者关卡中，检测并高亮鼠标悬浮的罐子
-	if (mApp->IsScaryPotterLevel())
+	// 原版模式号 0～60 均可高亮场上的花瓶。
+	if (mGridItems.mSize != 0 && !mApp->IsIZombieLevel() && mApp->mGameMode != GAMEMODE_INTRO)
 	{
+		bool hasPot = false;
 		GridItem* aGridItem = nullptr;
 		while (IterateGridItems(aGridItem))
 		{
 			if (aGridItem->mGridItemType == GridItemType::GRIDITEM_SCARY_POT)
 			{
 				aGridItem->mHighlighted = false;
+				hasPot = true;
 			}
 		}
 
 		HitResult aHitResult;
-		MouseHitTest(aMouseX, aMouseY, &aHitResult);
-		if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_SCARY_POT)
+		if (hasPot && MouseHitTest(aMouseX, aMouseY, &aHitResult) &&
+			aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_SCARY_POT)
 		{
 			GridItem* aScaryPot = (GridItem*)aHitResult.mObject;
 			aScaryPot->mHighlighted = true;
@@ -4533,10 +4535,11 @@ void Board::MouseDownWithPlant(int x, int y, int theClickCount)
 		return;
 	}
 
-	// 我是僵尸模式中，交由 Challenge 处理
-	if (mApp->IsIZombieLevel())
+	// 手持僵尸卡时按卡种部署，普通植物使用种植流程。
+	if (mCursorObject->UsesZombiePlacement())
 	{
-		mChallenge->IZombieMouseDownWithZombie(x, y, theClickCount);
+		if (mCursorObject->mType >= SEED_ZOMBIE_NORMAL && mCursorObject->mType <= SEED_ZOMBIE_IMP)
+			mChallenge->IZombieMouseDownWithZombie(x, y, theClickCount);
 		return;
 	}
 

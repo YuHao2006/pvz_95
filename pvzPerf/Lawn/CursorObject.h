@@ -19,6 +19,7 @@ public:
 public:
 	CursorObject();
     void CreateHammerAnimation();
+    bool UsesZombiePlacement() const;
 
 	void					Update();
     void Update(int x, int y); // Board-local pointer coordinates; also used by touch.
