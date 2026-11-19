@@ -7484,12 +7484,6 @@ void Zombie::CheckIfPreyCaught(std::int64_t ownerNowNs, std::int64_t visualNowNs
 
     const std::int64_t period = ticks * 10'000'000LL;
     const auto age = ownerNowNs - mBirthTimeNs;
-    if (age == 0)
-    {
-        CheckIfPreyCaughtAt(ownerNowNs, visualNowNs, animationNowNs);
-        return;
-    }
-
     const auto previous = std::max<std::int64_t>(0, age - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
     for (auto index = previous / period + 1; index <= age / period; ++index)
     {
