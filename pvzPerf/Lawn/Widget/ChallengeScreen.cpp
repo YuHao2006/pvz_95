@@ -291,21 +291,13 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
 		return aDef.mChallengeMode == GAMEMODE_MINIGAME_FINAL_BOSS ? 1 : 0;
 	}
 	
-	if (mApp->IsTrialStageLocked())
-	{
-		if (mPageIndex == CHALLENGE_PAGE_PUZZLE && aDef.mChallengeMode >= GAMEMODE_SCARY_POTTER_4)
-		{
-			return aDef.mChallengeMode == GAMEMODE_SCARY_POTTER_4 ? 1 : 2;
-		}
-		else if (mPageIndex == CHALLENGE_PAGE_CHALLENGE && aDef.mChallengeMode >= GAMEMODE_MINIGAME_RAINING_SEEDS)
-		{
-			return aDef.mChallengeMode == GAMEMODE_MINIGAME_RAINING_SEEDS ? 1 : 2;
-		}
-		else if (mPageIndex == CHALLENGE_PAGE_SURVIVAL && aDef.mChallengeMode >= GAMEMODE_SURVIVAL_NORMAL_STAGE_4)
-		{
-			return aDef.mChallengeMode == GAMEMODE_SURVIVAL_NORMAL_STAGE_4 ? 1 : 2;
-		}
-	}
+	if (aDef.mPage == CHALLENGE_PAGE_LIMBO)
+		return 0;
+
+	const int aIdxInPage = aDef.mRow * 5 + aDef.mCol;
+	// The trial reserves the fourth and later tiles on each regular page.
+	if (mApp->IsTrialStageLocked() && aIdxInPage >= 3)
+		return aIdxInPage == 3 ? 1 : 2;
 
 	if (aDef.mPage == CHALLENGE_PAGE_PUZZLE)
 	{
@@ -354,7 +346,6 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
 	}
 	else
 	{
-		int aIdxInPage = aDef.mRow * 5 + aDef.mCol;
 		if ((aDef.mPage == CHALLENGE_PAGE_CHALLENGE || aDef.mPage == CHALLENGE_PAGE_SURVIVAL) && !mApp->HasFinishedAdventure())
 		{
 			return aIdxInPage < 3 ? 0 : aIdxInPage == 3 ? 1 : 2;
@@ -362,10 +353,6 @@ int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex)
 		else
 		{
 			int aNumTrophies = mApp->GetNumTrophies(aDef.mPage);
-			if (aDef.mPage == CHALLENGE_PAGE_LIMBO)
-			{
-				return 0;
-			}
 			if (mApp->IsSurvivalEndless(aDef.mChallengeMode))
 			{
 				return 10 - aNumTrophies;
