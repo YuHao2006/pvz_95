@@ -348,11 +348,14 @@ bool StoreScreen::IsItemSoldOut(StoreItem theStoreItem)
         return false;
     else if (theStoreItem == STORE_ITEM_PACKET_UPGRADE)
         return aPlayer->mPurchases[STORE_ITEM_PACKET_UPGRADE] >= 4;
-    else if (theStoreItem == STORE_ITEM_FERTILIZER || theStoreItem == STORE_ITEM_BUG_SPRAY)
-        return aPlayer->mPurchases[theStoreItem] - PURCHASE_COUNT_OFFSET > 15;
-    else if (theStoreItem == STORE_ITEM_TREE_FOOD)
-        // GOTY 1073 (004955C0): ten portions is already sold out.
-        return aPlayer->mPurchases[STORE_ITEM_TREE_FOOD] - PURCHASE_COUNT_OFFSET >= 10;
+    else if (theStoreItem == STORE_ITEM_FERTILIZER || theStoreItem == STORE_ITEM_BUG_SPRAY ||
+             theStoreItem == STORE_ITEM_TREE_FOOD)
+    {
+        // The original decodes the saved count with a wrapping 32-bit subtraction.
+        const auto encoded = static_cast<std::uint32_t>(aPlayer->mPurchases[theStoreItem]);
+        const auto remaining = static_cast<std::int32_t>(encoded - PURCHASE_COUNT_OFFSET);
+        return remaining >= (theStoreItem == STORE_ITEM_TREE_FOOD ? 10 : 16);
+    }
     else if (theStoreItem == STORE_ITEM_BONUS_LAWN_MOWER)
         return aPlayer->mPurchases[STORE_ITEM_BONUS_LAWN_MOWER] >= 2;
     else if (IsPottedPlant(theStoreItem))
