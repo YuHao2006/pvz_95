@@ -6,7 +6,6 @@
 #include "widget/InertialScroll.h"
 
 class LawnApp;
-class GameSelector;
 
 using namespace Sexy;
 
@@ -77,6 +76,5 @@ public:
 class ReportAchievement {
 public:
 	static bool GiveAchievement(LawnApp* theApp, int theAchievement, bool theForceGive);
-	static void AchievementInitForPlayer(GameSelector* theSelector);
 };
 

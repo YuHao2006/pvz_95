@@ -52,9 +52,6 @@ public:
     bool                        mGoToTreeNow;                   //+0x22D
     bool                        mPurchasedFullVersion;          //+0x22E
     bool                        mTrialLockedWhenStoreOpened;    //+0x22F
-    // 1073 StoreScreen+0x248: delayed entry into the all-plants dialogue.
-    // Runtime UI state only; not a PlayerInfo/dat64 field.
-    bool                        mPurchaseDialoguePending = false;
     // Borrowed only while a purchase dialog's WaitForResult is on the stack.
     Dialog*                     mPurchaseDialog = nullptr;
 

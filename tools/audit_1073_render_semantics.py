@@ -738,32 +738,16 @@ def audit_portable_fix_parity(audit: Audit) -> None:
         "Let's Rock hover label color no longer matches GOTY 1073 white",
     )
 
-    achievements = function_body(
-        read("Lawn/Widget/AchievementsWidget.cpp"),
-        "ReportAchievement::AchievementInitForPlayer",
-    )
-    audit.require(
-        "aSeedType = SEED_GATLINGPEA" in achievements
-        and "aSeedType <= SEED_IMITATER" in achievements
-        and "!theSelector->mApp->SeedTypeAvailable(SeedType(aSeedType))" in achievements,
-        "Morticulturalist initialization no longer checks the nine GOTY shop plants",
-    )
-    audit.require(
-        "STORE_ITEM_PLANT_GATLINGPEA; i <= STORE_ITEM_PLANT_IMITATER" not in achievements,
-        "Morticulturalist regressed to casting StoreItem indices 0..8 to SeedType",
-    )
-
     purchase = function_body(read("Lawn/Widget/StoreScreen.cpp"), "StoreScreen::PurchaseItem")
     audit.require(
-        "theStoreItem >= STORE_ITEM_PLANT_GATLINGPEA" in purchase
-        and "theStoreItem <= STORE_ITEM_PLANT_IMITATER" in purchase,
-        "store Morticulturalist check is no longer restricted to a shop-plant purchase",
+        "ReportAchievement::GiveAchievement" not in purchase
+        and "SetBubbleText(4000" not in purchase
+        and "mApp->WriteCurrentUserConfig();" in purchase,
+        "95 shop purchases must save without the GOTY collection dialogue or award",
     )
     audit.require(
-        "aSeedType = SEED_GATLINGPEA" in purchase
-        and "aSeedType <= SEED_IMITATER" in purchase
-        and "!mApp->SeedTypeAvailable(SeedType(aSeedType))" in purchase,
-        "store Morticulturalist check no longer verifies ownership of all nine shop plants",
+        "ReportAchievement::AchievementInitForPlayer" not in read("Lawn/Widget/GameSelector.cpp"),
+        "95 menu refresh must preserve the player's existing achievement flags",
     )
 
     continue_pressed = function_body(

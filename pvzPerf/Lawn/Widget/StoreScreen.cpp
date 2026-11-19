@@ -23,7 +23,6 @@
 #include "Sexy.TodLib/TodStringFile.h"
 #include "graphics/ImageFont.h"
 #include "widget/WidgetManager.h"
-#include "AchievementsWidget.h"
 #include "widget/WidgetLifetimeHold.h"
 #include <algorithm>
 #include <limits>
@@ -811,7 +810,7 @@ void StoreScreen::StorePreload()
 
 bool StoreScreen::CanInteractWithButtons()
 {
-    return mStoreTime >= 120 && !mBubbleClickToContinue && !mPurchaseDialoguePending &&
+    return mStoreTime >= 120 && !mBubbleClickToContinue &&
         mHatchTimer <= 0 && !mWaitForDialog;
 }
 
@@ -919,10 +918,7 @@ void StoreScreen::Update()
                     }
                     else
                     {
-                        if (mPurchaseDialoguePending)
-                            AdvanceCrazyDaveDialog();
-                        else
-                            mApp->CrazyDaveStopTalking();
+                        mApp->CrazyDaveStopTalking();
                     }
                 }
             }
@@ -1285,21 +1281,6 @@ void StoreScreen::PurchaseItem(StoreItem theStoreItem)
                 mApp->mSeedChooserScreen->UpdateAfterPurchase();
             }
 
-            bool aGiveAchievement = theStoreItem >= STORE_ITEM_PLANT_GATLINGPEA &&
-                                    theStoreItem <= STORE_ITEM_PLANT_IMITATER;
-            for (int aSeedType = SEED_GATLINGPEA; aGiveAchievement && aSeedType <= SEED_IMITATER; aSeedType++) {
-                if (!mApp->SeedTypeAvailable(SeedType(aSeedType)))
-                    aGiveAchievement = false;
-            }
-
-            if (aGiveAchievement) {
-                ReportAchievement::GiveAchievement(mApp, Morticulturalist, aGiveAchievement); // @Patoke: add achievement
-                // 1073 PurchaseItem (00497340): first line is timed, then the
-                // normal click-through continuation takes over.
-                SetBubbleText(4000, 150, false);
-                mPurchaseDialoguePending = true;
-            }
-
             mApp->WriteCurrentUserConfig();
         }
     }
@@ -1308,7 +1289,7 @@ void StoreScreen::PurchaseItem(StoreItem theStoreItem)
 //0x48CF50
 void StoreScreen::AdvanceCrazyDaveDialog()
 {
-    if (!mBubbleClickToContinue && !mPurchaseDialoguePending)
+    if (!mBubbleClickToContinue)
         return;
 
     // “嘿，我的邻居！我有一些新东西出售啦！”
@@ -1322,7 +1303,6 @@ void StoreScreen::AdvanceCrazyDaveDialog()
     {
         mApp->CrazyDaveStopTalking();
         mBubbleClickToContinue = false;
-        mPurchaseDialoguePending = false;
         mAmbientSpeechCountDown = 500;
         if (mHatchTimer == 0)
         {
