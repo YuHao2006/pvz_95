@@ -1568,7 +1568,7 @@ void Plant::UpdateSunShroom(std::int64_t ownerNowNs)
             PlayBodyReanim(ownerNowNs, ReanimTrackId::anim_grow, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 12.0f);
             mState = PlantState::STATE_SUNSHROOM_GROWING;
             mApp->PlayFoley(FoleyType::FOLEY_PLANTGROW);
-            // At the exact growth instant 1073 already selects the large sun.
+            // A production deadline at growth start yields regular sun (50 in the 95 version).
             // Production is paused for the remainder of the growing interval.
             UpdateProductionPlant(aGrowNs);
             if (mLaunchClockActive)
