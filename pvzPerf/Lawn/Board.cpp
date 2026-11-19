@@ -10980,7 +10980,7 @@ unsigned int Board::SeedNotRecommendedForLevel(SeedType theSeedType)
 	{
 		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_AT_NIGHT, true);
 	}
-	if (theSeedType == SeedType::SEED_GRAVEBUSTER && !StageHasGraveStones())
+	if (theSeedType == SeedType::SEED_GRAVEBUSTER && StageHasGraveStones())
 	{
 		SetBit(aNotRec, NotRecommend::NOT_RECOMMENDED_NEEDS_GRAVES, true);
 	}
@@ -11319,7 +11319,7 @@ int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius,
 				}
 				else
 				{
-					aZombie->TakeDamage(static_cast<std::int64_t>(mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), 1800, 18U);
+					aZombie->TakeDamage(static_cast<std::int64_t>(mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), 2400, 18U);
 				}
 
 				aKilledZombies++;

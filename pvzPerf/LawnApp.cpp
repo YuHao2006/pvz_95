@@ -167,7 +167,7 @@ LawnApp::LawnApp()
 	mFullCompanyName = "PopCap Games";
 	mProdName = "PopCap\\PlantsVsZombies";
     mProductVersion = "4.1.3";
-	std::string aTitleName = "pvz_perf HD";
+	std::string aTitleName = "PlantsVsZombies Plus Version 95 HD";
 #ifdef _DEBUG
 	aTitleName += " BETA ";
 	aTitleName += mProductVersion;

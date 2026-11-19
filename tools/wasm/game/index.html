@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="./launcher.css"><title>pvz_perf · 网页</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./launcher.css"><title>植物大战僵尸 95 版 · 高清</title>
 <body>
-<header><div><strong>pvz_perf</strong><span class="tag" id="web-version">网页</span></div><div class="toolbar"><span id="viewport-info"></span></div></header>
+<header><div><strong>植物大战僵尸 95 版 · 高清</strong><span class="tag" id="web-version">网页</span></div><div class="toolbar"><span id="viewport-info"></span></div></header>
 <main><div class="stage" id="stage">
 <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="植物大战僵尸游戏画面" oncontextmenu="event.preventDefault()"></canvas>
 <output id="game-fps" hidden title="游戏绘制计数；实际呈现还受屏幕和浏览器限制">FPS —</output>
@@ -35,7 +35,7 @@
 <dialog id="diagnostics-dialog" aria-label="诊断记录"><h2>诊断记录</h2><p>闪退前的记录在 previous 中。没有正常退出标记也可能是关闭标签页，不能单独认定为崩溃。页面无法读取 iOS 系统崩溃日志。</p><textarea id="diagnostics-text" readonly aria-label="诊断 JSON"></textarea><div><button id="diagnostics-copy" type="button">复制</button><button id="diagnostics-download" type="button">保存／分享文件</button><button id="diagnostics-close" type="button" class="secondary">关闭</button></div></dialog>
 <dialog id="save-maintenance-dialog" aria-labelledby="maintenance-title"><h2 id="maintenance-title"></h2><p id="maintenance-description"></p><label class="field" id="maintenance-file-field"><span>浏览器内的存档</span><select id="maintenance-save"></select></label><textarea id="maintenance-text" readonly aria-label="完整存档文本" spellcheck="false"></textarea><p id="maintenance-status" role="status"></p><div id="maintenance-export-actions"><button id="maintenance-download-binary" type="button">保存／分享原始存档</button><button id="maintenance-copy" type="button">复制全文</button><button id="maintenance-download" type="button">保存／分享 TXT</button></div><div id="maintenance-restore-actions" hidden><label class="field"><span>选择 DAT64／用户资料／TXT 文件</span><input id="maintenance-import-file" type="file" accept=".dat64,.dat,.txt,.json,application/octet-stream,text/plain,application/json"></label><label class="field"><span>目标存档文件名（导入原始文件时使用）</span><input id="maintenance-target-name" spellcheck="false" disabled></label><label class="check"><input id="maintenance-overwrite" type="checkbox"><span>确认覆盖同名存档，原档会备份</span></label><button id="maintenance-restore" type="button" disabled>校验并恢复存档</button></div><div><button id="maintenance-repair" type="button">检查并修复</button><button id="maintenance-close" type="button" class="secondary">关闭</button></div></dialog>
 <form id="web-text-input" hidden><label for="web-text-value">游戏文本输入（ASCII）</label><input id="web-text-value" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="submit">完成</button></form>
-<footer><span>点击／拖动 · 空格暂停 · Esc 菜单</span><span>基于 <a href="https://github.com/wszqkzqk/PvZ-Portable" target="_blank" rel="noopener">PvZ-Portable</a> 修改 · <a href="https://github.com/YuHao2006/pvz_perf" target="_blank" rel="noopener">源码与原生版</a></span></footer>
+<footer><span>点击／拖动 · 空格暂停 · Esc 菜单</span><span>基于 <a href="https://github.com/wszqkzqk/PvZ-Portable" target="_blank" rel="noopener">PvZ-Portable</a> 修改 · <a href="https://github.com/YuHao2006/pvz_95" target="_blank" rel="noopener">95 版源码</a></span></footer>
 <dialog id="migration-notice" aria-labelledby="migration-title"><h2 id="migration-title">先同步普通版进度</h2><p>请用同一个 B 站账号打开普通版，开始一局游戏，再从菜单选择 Quit 正常退出。等红色上传提示消失后，重新打开高清版，即可读取共享存档里的用户进度和阵型库。</p><p>尚未打完的关卡只保存在本机，可在普通版的高级选项中导出。</p><a class="secondary" id="standard-toy" href="https://www.bilibili.com/toy/pvz_perf/index.html" target="_blank" rel="noopener noreferrer">打开普通版</a><small id="standard-toy-status" role="status"></small><form method="dialog"><button autofocus>知道了</button></form></dialog>
 <script src="./web-config.js"></script><script src="./graphics-config.js"></script><script defer src="./launcher.js"></script>
 

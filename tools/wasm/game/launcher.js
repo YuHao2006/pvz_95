@@ -469,7 +469,7 @@ async function boot(){
  Module.pvzSimdSupported=simdSupported;
  const memoryModel=selectMemoryModel(models,null);
  Module.pvzMemoryModel=memoryModel;
- if(config.version){document.title='pvz_perf · 高清网页 v'+config.version;document.getElementById('web-version').textContent='高清网页 v'+config.version}
+ if(config.version){document.title+=' · v'+config.version;document.getElementById('web-version').textContent='高清网页 v'+config.version}
  const {detectGraphics,capabilityText,prepareWebGLContext}=await import('./graphics.js');
  const capabilities=await detectGraphics(navigator.gpu,{webgpu:config.webgpu&&(!config.simd128||simdSupported),webgl:!config.webgpu||config.fallback,gameCanvas:canvas});
  // Reuse the normal WebGPU probe. A WebGL-only distribution may probe HD
