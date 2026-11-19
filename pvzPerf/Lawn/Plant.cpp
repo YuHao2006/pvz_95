@@ -258,16 +258,17 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 
     if (p.IsInPlay())
     {
-    { p.mX += (Sexy::Rand(10) - 5); p.mRootBindingGeneration = 0; }
-    p.mY += (Sexy::Rand(10) - 5);
+        p.mX += Sexy::Rand(10) - 5;
+        p.mRootBindingGeneration = 0;
+        p.mY += Sexy::Rand(10) - 5;
+        p.mStateCountdown = 9000;
     }
-    else if (p.mIsAsleep)
-    lc.mBodyReanim->SetFramesForLayer(ReanimTrackId::anim_bigsleep);
     else
-    lc.mBodyReanim->SetFramesForLayer(ReanimTrackId::anim_bigidle);
-
+    {
+        lc.mBodyReanim->SetFramesForLayer(p.mIsAsleep ? ReanimTrackId::anim_bigsleep : ReanimTrackId::anim_bigidle);
+        p.mStateCountdown = 12000;
+    }
     p.mState = PlantState::STATE_SUNSHROOM_SMALL;
-    p.mStateCountdown = 9000;
     },  // 9 SEED_SUNSHROOM
     PlantInitDefault,  // 10 SEED_FUMESHROOM（原 default）
     // 原 case SEED_GRAVEBUSTER
