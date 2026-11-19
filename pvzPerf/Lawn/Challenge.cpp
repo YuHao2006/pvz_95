@@ -2939,7 +2939,8 @@ void Challenge::InitZombieWaves()
 	}
 
 	// Two 95 roster branches store the board pointer's low byte as the enable flag.
-	if ((reinterpret_cast<std::uintptr_t>(mBoard) & 0xffu) == 0)
+	const bool boardLowByteSet = (reinterpret_cast<std::uintptr_t>(mBoard) & 0xffu) != 0;
+	if (!boardLowByteSet)
 	{
 		if (aGameMode == GAMEMODE_MINIGAME_LITTLE_TROUBLE)
 		{
@@ -2954,7 +2955,7 @@ void Challenge::InitZombieWaves()
 	}
 
 	if (mApp->CanSpawnYetis() && !mApp->IsWhackAZombieLevel() && !mApp->IsLittleTroubleLevel())
-		aList[ZOMBIE_YETI] = true;
+		aList[ZOMBIE_YETI] = aGameMode != GAMEMODE_MINIGAME_SPEED || boardLowByteSet;
 }
 
 //0x425DA0
