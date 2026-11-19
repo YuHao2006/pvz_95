@@ -5332,8 +5332,7 @@ void PlantSpecialCherryBomb(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     p.mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
     p.mApp->PlayFoley(FoleyType::FOLEY_JUICY);
 
-    if (p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 115, 1, true, lc.mDamageRangeFlags) >= 10)
-        ReportAchievement::GiveAchievement(p.mApp, Explodonator, true); // @Patoke: add achievement
+    p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 115, 1, true, lc.mDamageRangeFlags);
 
     p.mApp->AddTodParticle(lc.mPosX, lc.mPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE, ownerNowNs);
     p.mBoard->mShakeCounter = 12;
@@ -5356,8 +5355,7 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
             lc.mPosY = (p.mY) + p.mHeight / 2;
 
             p.mApp->PlaySample(SOUND_POTATO_MINE);
-            if (p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 115, 1, true, lc.mDamageRangeFlags) >= 1)
-                ReportAchievement::GiveAchievement(p.mApp, Spudow, true); // @Patoke: add achievement
+            p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 115, 1, true, lc.mDamageRangeFlags);
 
             int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, p.mRow, 0);
             p.mApp->AddTodParticle(lc.mPosX + 20.0f, lc.mPosY, aRenderPosition, ParticleEffect::PARTICLE_POTATO_MINE, ownerNowNs);
