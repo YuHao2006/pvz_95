@@ -8,6 +8,7 @@
 #include "MagnetMotion.h"
 #include "PlantFlags.h"
 #include "Board.h"
+#include "PlantCellIteration.h"
 #include "Zombie.h"
 #include "ZombieFlags.h"
 #include "Cutscene.h"
@@ -5275,23 +5276,10 @@ void Plant::BlowAwayFliers(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
 //0x466650
 void Plant::KillAllPlantsNearDoom(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
 {
-    // 格桶链枚举（2026-10-03 第二批）：原为全池扫 mRow==mRow &&
-    // mPlantCol==mPlantCol 同格全层全株 Die——改该格 4 层链全成员
-    // （SquishAllInSquare 同款；含影子株=原池可见集，毁灭菇自身在链
-    // =原池扫同帧已入池同样自灭）。原不过滤 NotOnGround，链枚举也不过
-    // 滤（Die 无腾空守卫，垂死未 free 株原池扫本就可见，再 Die 幂等）。
-    // 玉米炮锚列-1 右列链成员按桶语义命中（铁律3 已验证）。Die 不摘链
-    // （ProcessDeleteQueue 摘），防御性前取。
-    for (int aLayer = 0; aLayer < PLANT_CELL_COUNT; aLayer++)
+    ForEachLivePlantPlantedAt(*mBoard, mPlantCol, mRow, [&](Plant& plant)
     {
-        Plant* aPlant = mBoard->GetCellPlant(mRow, mPlantCol, aLayer);
-        while (aPlant != nullptr)
-        {
-            Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Die 不摘链但防御性前取
-            aPlant->Die(ownerNowNs, visualNowNs, animationNowNs);
-            aPlant = aNext;
-        }
-    }
+        plant.Die(ownerNowNs, visualNowNs, animationNowNs);
+    });
 }
 
 namespace
