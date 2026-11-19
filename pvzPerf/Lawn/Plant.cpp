@@ -1432,7 +1432,7 @@ void Plant::UpdateProductionPlant(std::int64_t ownerNowNs)
         // B 形态 -> 常量表 kProductionCoins（原 4 支链合并）：行序 = SeedType
         // 枚举序 0..52；mPick=NONE = 无 case 槽（不产币）。币种二选一的两支
         // 编码为行内选择位：SUNSHROOM 按 STATE_SUNSHROOM_SMALL 体型分支
-        //（SMALLSUN/SUN），MARIGOLD 按 Sexy::Rand(100)<10 分支（GOLD/SILVER，
+        //（SMALLSUN/SUN），MARIGOLD 按 Sexy::Rand(103)<50 分支（大阳光/普通阳光，
         // 仅此槽消耗一次 RNG，与原链抽签次序一致）；TWINSUNFLOWER 同值双槽
         // 产两枚。GAMEMODE_LIMBO_BIG_TIME 加成链判别式混排（mGameMode
         // 前置），表外保留。
