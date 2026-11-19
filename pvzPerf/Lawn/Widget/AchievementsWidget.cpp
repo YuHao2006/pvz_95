@@ -340,10 +340,6 @@ void ReportAchievement::AchievementInitForPlayer(GameSelector* theSelector) {
 		GiveAchievement(theSelector->mApp, AchievementId::NovelPeasPrize, true);
 	}
 
-	if (theSelector->mApp->CanSpawnYetis()) {
-		GiveAchievement(theSelector->mApp, AchievementId::Zombologist, true);
-	}
-
 	int aTreeSize = theSelector->mApp->mPlayerInfo->mChallengeRecords[(int)GameMode::GAMEMODE_TREE_OF_WISDOM];  // 存档 v13 直下标
 	if (aTreeSize >= 100) {
 		GiveAchievement(theSelector->mApp, AchievementId::ToweringWisdom, true);
