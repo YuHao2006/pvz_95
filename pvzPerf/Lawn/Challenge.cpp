@@ -4331,8 +4331,6 @@ void Challenge::ScaryPotterPopulate()
 	}
 	else if (mApp->mGameMode == GAMEMODE_SCARY_POTTER_ENDLESS)
 	{
-		// ENDLESS 动态关表外特例（Gargantuar 数随 mSurvivalStage 增长 +
-		// 15 关成就）——体逐句保持原 case。
 		int aNumExtraGargantuars = ClampInt(mSurvivalStage / 10, 0, 8);
 		ScaryPotterDontPlaceInCol(0, aGridArray, aGridArrayCount);
 		ScaryPotterDontPlaceInCol(1, aGridArray, aGridArrayCount);
@@ -4350,10 +4348,6 @@ void Challenge::ScaryPotterPopulate()
 		ScaryPotterPlacePot(SCARYPOT_ZOMBIE, ZOMBIE_JACK_IN_THE_BOX, SEED_NONE, 1, aGridArray, aGridArrayCount);
 		ScaryPotterPlacePot(SCARYPOT_ZOMBIE, ZOMBIE_GARGANTUAR, SEED_NONE, 1 + aNumExtraGargantuars, aGridArray, aGridArrayCount);
 		ScaryPotterChangePotType(GRIDITEM_STATE_SCARY_POT_LEAF, 2);
-
-		if (mSurvivalStage == 15) // @Patoke: add achievement
-			ReportAchievement::GiveAchievement(mApp, ChinaShop, true);
-
 	}
 	else
 	{
