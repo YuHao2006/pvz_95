@@ -5884,22 +5884,7 @@ void Board::SpawnZombiesFromPool()
 	if (mIceTrapCounter > 0)
 		return;
 
-	int aCount, aZombiePoints;
-	if (mLevel == 21 || mLevel == 22 || mLevel == 31 || mLevel == 32)
-	{
-		aCount = 2;
-		aZombiePoints = 3;
-	}
-	else if (mLevel == 23 || mLevel == 24 || mLevel == 25 || mLevel == 33 || mLevel == 34 || mLevel == 35)
-	{
-		aCount = 3;
-		aZombiePoints = 5;
-	}
-	else
-	{
-		aCount = 3;
-		aZombiePoints = 7;
-	}
+	const int aCount = (mLevel == 21 || mLevel == 22 || mLevel == 31 || mLevel == 32) ? 2 : 3;
 
 	int aGridArrayCount = 0;
 	TodWeightedGridArray aGridArray[MAX_POOL_GRID_SIZE];
@@ -5915,10 +5900,6 @@ void Board::SpawnZombiesFromPool()
 		}
 	}
 
-	if (aGridArrayCount < 0)
-	{
-		aGridArrayCount = 0;
-	}
 	for (int i = 0; i < aCount; i++)
 	{
 		TodWeightedGridArray* aGrid = TodPickFromWeightedGridArray(aGridArray, aGridArrayCount);
@@ -5932,11 +5913,6 @@ void Board::SpawnZombiesFromPool()
 		}
 
 		aZombie->RiseFromGrave(static_cast<std::int64_t>(mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), aGrid->mX, aGrid->mY);
-		aZombiePoints -= GetZombieDefinition(aZombieType).mZombieValue;
-		if (aZombiePoints < 1)
-		{
-			aZombiePoints = 1;
-		}
 	}
 }
 
@@ -5977,22 +5953,7 @@ void Board::SpawnZombiesFromSky()
 	if (mIceTrapCounter > 0)
 		return;
 
-	int aCount, aZombiePoints;
-	if (mLevel == 41 || mLevel == 42)
-	{
-		aCount = 2;
-		aZombiePoints = 3;
-	}
-	else if (mLevel == 43 || mLevel == 44 || mLevel == 45)
-	{
-		aCount = 3;
-		aZombiePoints = 5;
-	}
-	else
-	{
-		aCount = 3;
-		aZombiePoints = 7;
-	}
+	int aCount = (mLevel == 41 || mLevel == 42) ? 2 : 3;
 
 	BungeeDropGrid aBungeeDropGrid;
 	SetupBungeeDrop(&aBungeeDropGrid);
@@ -6008,11 +5969,6 @@ void Board::SpawnZombiesFromSky()
 	{
 		ZombieType aZombieType = PickGraveRisingZombieType();
 		BungeeDropZombie(&aBungeeDropGrid, aZombieType);
-		aZombiePoints -= GetZombieDefinition(aZombieType).mZombieValue;
-		if (aZombiePoints < 1)
-		{
-			aZombiePoints = 1;
-		}
 	}
 }
 
