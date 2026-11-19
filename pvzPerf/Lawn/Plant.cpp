@@ -2649,6 +2649,14 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
         aMagnetItem->mPosY -= rect.mHeight * scale * 0.5f + aDrawHeight;
         aMagnetItem->mItemType = type;
     };
+    const auto takeCenteredItem = [&](ReanimTrackId track, MagnetItemType type)
+    {
+        theZombie->GetTrackPosition(track, aMagnetItem->mPosX, aMagnetItem->mPosY);
+        const auto& sprite = MagnetAtlas::Images[static_cast<size_t>(kMagnetSprites[static_cast<size_t>(type)])];
+        aMagnetItem->mPosX -= sprite.mWidth / 2;
+        aMagnetItem->mPosY -= sprite.mHeight / 2;
+        aMagnetItem->mItemType = type;
+    };
     if (theZombie->mHelmType == HelmType::HELMTYPE_PAIL)
     {
         int aDamageIndex = theZombie->GetHelmDamageIndex();
@@ -2723,18 +2731,14 @@ void Plant::MagnetShroomAttactItem(std::int64_t ownerNowNs, Zombie* theZombie)
         theZombie->mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
         theZombie->ReanimShowRange(ReanimTrackRanges::Zombie_jackbox_box, RENDER_GROUP_HIDDEN);
         theZombie->ReanimShowRange(ReanimTrackRanges::Zombie_jackbox_handle, RENDER_GROUP_HIDDEN);
-        theZombie->GetTrackPosition(ReanimTrackId::Zombie_jackbox_box, aMagnetItem->mPosX, aMagnetItem->mPosY);
-        const auto& box = MagnetAtlas::Images[static_cast<size_t>(MagnetAtlas::Sprite::REANIM_ZOMBIE_JACKBOX_BOX)];
-        aMagnetItem->mPosX -= box.mWidth / 2;
-        aMagnetItem->mPosY -= box.mHeight / 2;
-        aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_JACK_IN_THE_BOX;
+        takeCenteredItem(ReanimTrackId::Zombie_jackbox_box, MagnetItemType::MAGNET_ITEM_JACK_IN_THE_BOX);
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 15.0f;
     }
     else if (theZombie->mZombieType == ZombieType::ZOMBIE_DIGGER)
     {
-        aTakeTrack(ReanimTrackId::Zombie_digger_pickaxe, MagnetItemType::MAGNET_ITEM_PICK_AXE);
         theZombie->DiggerLoseAxe(ownerNowNs);
+        takeCenteredItem(ReanimTrackId::Zombie_digger_pickaxe, MagnetItemType::MAGNET_ITEM_PICK_AXE);
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 45.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 15.0f;
     }
