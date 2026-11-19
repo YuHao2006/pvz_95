@@ -20,7 +20,6 @@
 #include "Sexy.TodLib/Reanimator.h"
 #include "Sexy.TodLib/Attachment.h"
 #include "Sexy.TodLib/EffectSystem.h"
-#include "Widget/AchievementsWidget.h"
 #include <array>
 #include <algorithm>
 #include <cmath>
@@ -419,16 +418,7 @@ void Coin::ScoreCoin()
         int aCoinValue = Coin::GetCoinValue(mType);
         mApp->mPlayerInfo->AddCoins(aCoinValue);
         if (mBoard)
-        {
             mBoard->mCoinsCollected += aCoinValue;
-
-            // @Patoke: implemented
-            if (mType == CoinType::COIN_SILVER || mType == CoinType::COIN_GOLD) {
-                mBoard->mLevelCoinsCollected++;
-                if (mBoard->mLevelCoinsCollected == 30 && mApp->mPlayerInfo->mCoins != 0)
-                    ReportAchievement::GiveAchievement(mApp, PennyPincher, true);
-            }
-        }
     }
 
     if (mType == CoinType::COIN_DIAMOND && mBoard)
