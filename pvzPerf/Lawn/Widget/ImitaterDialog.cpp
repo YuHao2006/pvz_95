@@ -72,7 +72,8 @@ void ImitaterDialog::UpdateCursor()
 {
     if(mLandscapePicker&&!mApp->mWidgetManager->mMouseHoverEnabled)return;
 	SeedType aSeedType = SeedHitTest(mApp->mWidgetManager->mLastMouseX - mX, mApp->mWidgetManager->mLastMouseY - mY);
-	if (aSeedType != SeedType::SEED_NONE && !mApp->mSeedChooserScreen->SeedNotAllowedToPick(aSeedType))
+	if (aSeedType != SeedType::SEED_NONE && (mApp->mGameMode != GAMEMODE_MINIGAME_LAST_STAND ||
+		aSeedType == SEED_MARIGOLD || !mApp->mSeedChooserScreen->SeedNotAllowedToPick(aSeedType)))
 	{
 		mApp->SetCursor(CURSOR_HAND);
 	}
