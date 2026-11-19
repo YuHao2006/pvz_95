@@ -11220,10 +11220,9 @@ void Board::UpdateGridItems()
 
 //0x41D8A0
 // GOTY @Patoke: 0x420670
-int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags)
+void Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius, int theRowRange, bool theBurn, int theDamageRangeFlags)
 {
 	Zombie* aZombie = nullptr;
-	int aKilledZombies = 0; // @Patoke: implemented this
 	while (IterateZombies(aZombie))
 	{
 		if (aZombie->EffectedByDamage(theDamageRangeFlags))
@@ -11245,8 +11244,6 @@ int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius,
 				{
 					aZombie->TakeDamage(static_cast<std::int64_t>(mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), 2400, 18U);
 				}
-
-				aKilledZombies++;
 			}
 		}
 	}
@@ -11264,8 +11261,6 @@ int Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius,
 			}
 		}
 	}
-
-	return aKilledZombies;
 }
 
 //0x41DA10
