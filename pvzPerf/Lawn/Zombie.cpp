@@ -4013,20 +4013,9 @@ void Zombie::DropHead(std::int64_t ownerNowNs, unsigned int theDamageFlags)
     TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, aRenderOrder, aEffect, ownerNowNs, aVariant);
     OverrideParticleColor(ownerNowNs, aParticle);
     OverrideParticleScale(aParticle);
-    if (aParticle)
+    if (aParticle && mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
     {
-        if (mZombieType == ZombieType::ZOMBIE_DANCER)
-        {
-            // @Patoke: added new assets
-            ReanimShowRange(ReanimTrackRanges::Zombie_disco_chops, RENDER_GROUP_HIDDEN);
-            ReanimShowRange(ReanimTrackRanges::Zombie_disco_glasses, RENDER_GROUP_HIDDEN);
-        }
-        else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
-        {
-            // @Patoke: added new assets
-            ReanimShowRange(ReanimTrackRanges::Zombie_disco_chops, RENDER_GROUP_HIDDEN);
-            ReanimShowRange(ReanimTrackRanges::Zombie_backup_stash, RENDER_GROUP_HIDDEN);
-        }
+        ReanimShowTrack(ReanimTrackId::anim_earing, RENDER_GROUP_HIDDEN);
     }
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
@@ -4102,8 +4091,8 @@ constexpr LostArmOverride kLostArmOverrides[ZombieType::NUM_ZOMBIE_TYPES] = {
     /* [5]  ZOMBIE_NEWSPAPER       */ { ReanimTrackId::Zombie_paper_leftarm_lower, ReanimTrackId::Zombie_paper_leftarm_upper, 1 },
     /* [6]  ZOMBIE_DOOR            */ { ReanimTrackId::Zombie_outerarm_lower, ReanimTrackId::Zombie_outerarm_upper, 1 },
     /* [7]  ZOMBIE_FOOTBALL        */ { ReanimTrackId::zombie_football_leftarm_hand, ReanimTrackId::zombie_football_leftarm_upper, 1 },
-    /* [8]  ZOMBIE_DANCER          */ { ReanimTrackId::Zombie_disco_outerarm_lower, ReanimTrackId::Zombie_disco_outerarm_upper, 1 },
-    /* [9]  ZOMBIE_BACKUP_DANCER   */ { ReanimTrackId::Zombie_disco_outerarm_lower, ReanimTrackId::Zombie_disco_outerarm_upper, 1 },
+    /* [8]  ZOMBIE_DANCER          */ { ReanimTrackId::Zombie_outerarm_lower, ReanimTrackId::Zombie_Jackson_outerarm_upper, 1 },
+    /* [9]  ZOMBIE_BACKUP_DANCER   */ { ReanimTrackId::Zombie_outerarm_lower, ReanimTrackId::Zombie_Jackson_outerarm_upper, 0 },
     /* [10] ZOMBIE_DUCKY_TUBE      */ { ReanimTrackId::Zombie_outerarm_lower, ReanimTrackId::Zombie_outerarm_upper, 1 },
     /* [11] ZOMBIE_SNORKEL         */ { ReanimTrackId::Zombie_outerarm_lower, ReanimTrackId::Zombie_snorkle_outerarm_upper, 1 },
     /* [12] ZOMBIE_ZAMBONI         */ { ReanimTrackId::Zombie_outerarm_lower, ReanimTrackId::Zombie_outerarm_upper, 1 },
@@ -4174,18 +4163,8 @@ constexpr LostArmHideCaseFn kLostArmHideCases[(int)ZombieType::NUM_ZOMBIE_TYPES]
             z.ReanimShowRange(ReanimTrackRanges::Zombie_football_leftarm_lower, RENDER_GROUP_HIDDEN);
             z.ReanimShowRange(ReanimTrackRanges::Zombie_football_leftarm_hand, RENDER_GROUP_HIDDEN);
     },  // 7 ZOMBIE_FOOTBALL
-    // 原 case ZOMBIE_DANCER
-    [](Zombie& z)
-    {
-            z.ReanimShowTrack(ReanimTrackId::Zombie_disco_outerarm_lower, RENDER_GROUP_HIDDEN);
-            z.ReanimShowTrack(ReanimTrackId::Zombie_disco_outerhand_point, RENDER_GROUP_HIDDEN);
-    },  // 8 ZOMBIE_DANCER
-    // 原 case ZOMBIE_BACKUP_DANCER
-    [](Zombie& z)
-    {
-            z.ReanimShowTrack(ReanimTrackId::Zombie_disco_outerarm_lower, RENDER_GROUP_HIDDEN);
-            z.ReanimShowTrack(ReanimTrackId::Zombie_disco_outerhand, RENDER_GROUP_HIDDEN);
-    },  // 9 ZOMBIE_BACKUP_DANCER
+    &LostArmHideDefault,  // 8 ZOMBIE_DANCER
+    &LostArmHideDefault,  // 9 ZOMBIE_BACKUP_DANCER
     &LostArmHideDefault,  // 10 ZOMBIE_DUCKY_TUBE（原 default）
     &LostArmHideDefault,  // 11 ZOMBIE_SNORKEL（原 default）
     &LostArmHideDefault,  // 12 ZOMBIE_ZAMBONI（原 default）
@@ -4296,7 +4275,8 @@ void Zombie::SetupReanimForLostArm(std::int64_t ownerNowNs, unsigned int theDama
         {
             const LostArmOverride& aOverride = kLostArmOverrides[aType];
             GetTrackPosition(aOverride.mPositionTrack, aPosX, aPosY);
-            aBodyReanim->SetVariantOption(aOverride.mOverrideTrack, aOverride.mArmOption);
+            if (aOverride.mArmOption != 0)
+                aBodyReanim->SetVariantOption(aOverride.mOverrideTrack, aOverride.mArmOption);
             if (mZombieType == ZombieType::ZOMBIE_POGO)
             {
                 aBodyReanim->SetVariantOption(ReanimTrackId::Zombie_pogo_stickhands, ReanimOptions::Zombie_pogo::Zombie_pogo_stickhands::ZOMBIE_POGO_STICKHANDS2);
@@ -4899,7 +4879,7 @@ void Zombie::Update(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int6
         }
         else if (mZombiePhase == ZombiePhase::PHASE_ZOMBIE_DYING)
         {
-            UpdateDeath(ownerNowNs, visualNowNs, animationNowNs);
+            UpdateDeath(ownerNowNs, visualNowNs, animationNowNs, ownerDeltaNs);
             UpdateZombieWalking(ownerNowNs);
         }
         else
@@ -10114,7 +10094,7 @@ constexpr float kZombieFallTime[(int)ZombieType::NUM_ZOMBIE_TYPES] = {
 }  // namespace
 
 //0x5336B0
-void Zombie::UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
+void Zombie::UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, std::uint64_t ownerDeltaNs)
 {
     const auto aStatusNowNs = ownerNowNs;
 
@@ -10263,7 +10243,9 @@ void Zombie::UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
     }
     else if (mFadeEndTimeNs == -1 && aBodyReanim->mLoopCount > 0 && mZombieType != ZombieType::ZOMBIE_BOSS)
     {
-        mFadeEndTimeNs = aStatusNowNs + static_cast<std::int64_t>(mInPool ? 10 : 100) * 10'000'000;
+        // The update that starts the fade also consumes its first step.
+        const auto stepStartNs = ReanimClock::Subtract(aStatusNowNs, static_cast<std::int64_t>(ownerDeltaNs));
+        mFadeEndTimeNs = ReanimClock::Add(stepStartNs, mInPool ? 100'000'000LL : 1'000'000'000LL);
     }
 }
 

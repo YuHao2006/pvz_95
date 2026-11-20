@@ -5443,16 +5443,14 @@ void LoadReanimationImages(int type) {
         DefinitionBindAtlasPath(Reanimations[140].mTextures[1], 156, 142, "compiled/atlases/appearance_flag.atlas.png");
         break;
     case 141:
-        DefinitionBindAtlasPath(Reanimations[141].mTextures[0], 347, 164, "compiled/atlases/appearance_disco.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[141].mTextures[1], 347, 164, "compiled/atlases/appearance_disco.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[141].mTextures[2], 347, 164, "compiled/atlases/appearance_disco.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[141].mTextures[3], 347, 164, "compiled/atlases/appearance_disco.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[141].mTextures[0], 210, 163, "compiled/atlases/appearance_disco.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[141].mTextures[1], 210, 163, "compiled/atlases/appearance_disco.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[141].mTextures[2], 210, 163, "compiled/atlases/appearance_disco.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[141].mTextures[3], 210, 163, "compiled/atlases/appearance_disco.atlas.png");
         break;
     case 142:
-        DefinitionBindAtlasPath(Reanimations[142].mTextures[0], 269, 166, "compiled/atlases/appearance_backup.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[142].mTextures[1], 269, 166, "compiled/atlases/appearance_backup.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[142].mTextures[2], 269, 166, "compiled/atlases/appearance_backup.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[142].mTextures[3], 269, 166, "compiled/atlases/appearance_backup.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[142].mTextures[0], 125, 267, "compiled/atlases/appearance_backup.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[142].mTextures[1], 125, 267, "compiled/atlases/appearance_backup.atlas.png");
         break;
     case 143:
         DefinitionBindAtlasPath(Reanimations[143].mTextures[0], 280, 832, "compiled/reanim/zombatar_zombie_head.atlas.png");

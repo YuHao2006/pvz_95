@@ -145,8 +145,8 @@ constinit ReanimatorDefinition Reanimations[ReanimationCount] = {
     {{Reanim138Tracks, 21}, 10.5f, 0u, Reanim138Textures, 1u, 5u, 0u, 0u, Reanim138Rects, nullptr, Reanim138ActionStarts, Reanim138ActionCounts, Reanim138Options},
     {{Reanim139Tracks, 3}, 7.0f, 0u, Reanim139Textures, 1u, 4u, 0u, 0u, Reanim139Rects, nullptr, Reanim139ActionStarts, Reanim139ActionCounts, Reanim139Options},
     {{Reanim140Tracks, 2}, 12.0f, 0u, Reanim140Textures, 2u, 3u, 2u, 0u, Reanim140Rects, Reanim140Transitions, Reanim140ActionStarts, Reanim140ActionCounts, Reanim140Options},
-    {{Reanim141Tracks, 35}, 24.0f, 0u, Reanim141Textures, 4u, 30u, 4u, 0u, Reanim141Rects, Reanim141Transitions, Reanim141ActionStarts, Reanim141ActionCounts, Reanim141Options},
-    {{Reanim142Tracks, 29}, 24.0f, 0u, Reanim142Textures, 4u, 24u, 4u, 0u, Reanim142Rects, Reanim142Transitions, Reanim142ActionStarts, Reanim142ActionCounts, Reanim142Options},
+    {{Reanim141Tracks, 27}, 12.0f, 0u, Reanim141Textures, 4u, 22u, 4u, 0u, Reanim141Rects, Reanim141Transitions, Reanim141ActionStarts, Reanim141ActionCounts, Reanim141Options},
+    {{Reanim142Tracks, 26}, 12.0f, 0u, Reanim142Textures, 2u, 22u, 2u, 0u, Reanim142Rects, Reanim142Transitions, Reanim142ActionStarts, Reanim142ActionCounts, Reanim142Options},
     {{Reanim143Tracks, 171}, 12.0f, 0u, Reanim143Textures, 1u, 172u, 0u, 0u, Reanim143Rects, nullptr, Reanim143ActionStarts, Reanim143ActionCounts, Reanim143Options},
 };
 TodParticleDefinition Particles[ParticleCount]{};

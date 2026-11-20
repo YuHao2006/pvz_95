@@ -65,9 +65,7 @@ def check_checkout(root, mod, goty):
             raise ValueError(f"checkout: {kind} (slot {index}) differs in type or spawn parameters")
         resource = "reanim\\" + resources[anim] + ".reanim"
         if resource.casefold() != path.casefold():
-            if resource.casefold() != retail_path.casefold():
-                raise ValueError(f"checkout: {kind} uses unexpected resource {resource}")
-            print(f"checkout: {kind} still uses the 1073 resource {resource}")
+            raise ValueError(f"checkout: {kind} uses {resource}, expected {path}")
 
 
 def main():

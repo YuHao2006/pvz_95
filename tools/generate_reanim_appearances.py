@@ -47,7 +47,7 @@ def specs() -> None:
     add("SelectorScreen", "woodsign2", *image_names("SELECTORSCREEN_WOODSIGN2_PRESS"))
     add("SelectorScreen", "woodsign3", *image_names("SELECTORSCREEN_WOODSIGN3_PRESS"))
     # Gross-out faces share option 1 across every eligible zombie family.
-    for root in ("Zombie", "Zombie_polevaulter", "Zombie_paper", "Zombie_disco", "Zombie_backup"):
+    for root in ("Zombie", "Zombie_polevaulter", "Zombie_paper", "Zombie_Jackson", "Zombie_dancer"):
         add(root, "anim_head1", *image_names("ZOMBIE_HEAD_GROSSOUT"))
     add("Zombie", "anim_head1", "IMAGE_BLANK", *image_names(
         *(f"ZOMBIE_HEAD_SUNGLASSES{i}" for i in range(1, 5))))
@@ -68,8 +68,7 @@ def specs() -> None:
         ("Zombie_polevaulter", "Zombie_polevaulter_outerarm_upper", "ZOMBIE_POLEVAULTER_OUTERARM_UPPER2"),
         ("Zombie_paper", "Zombie_paper_leftarm_upper", "ZOMBIE_PAPER_LEFTARM_UPPER2"),
         ("Zombie_football", "zombie_football_leftarm_upper", "ZOMBIE_FOOTBALL_LEFTARM_UPPER2"),
-        ("Zombie_disco", "Zombie_disco_outerarm_upper", "ZOMBIE_DISCO_OUTERARM_UPPER2"),
-        ("Zombie_backup", "Zombie_disco_outerarm_upper", "ZOMBIE_BACKUP_OUTERARM_UPPER2"),
+        ("Zombie_Jackson", "Zombie_Jackson_outerarm_upper", "ZOMBIE_JACKSON_OUTERARM_UPPER2"),
         ("Zombie_snorkle", "Zombie_snorkle_outerarm_upper", "ZOMBIE_SNORKLE_OUTERARM_UPPER2"),
         ("Zombie_bobsled", "Zombie_dolphinrider_outerarm_upper", "ZOMBIE_BOBSLED_OUTERARM_UPPER2"),
         ("Zombie_dolphinrider", "Zombie_dolphinrider_outerarm_upper", "ZOMBIE_DOLPHINRIDER_OUTERARM_UPPER2"),
@@ -164,6 +163,8 @@ def main():
             type_map[parts[0]] = int(parts[-1])
     resource_ids = {name: int(index) for name, index in re.findall(
         r"\b(IMAGE_\w+)_ID\s*=\s*(\d+)", (DEVTOOLS_ROOT / "saveConverter/src/FrozenResourceIds.h").read_text())}
+    # The converter stores the damaged dancer arm under its GOTY resource ID.
+    resource_ids["IMAGE_REANIM_ZOMBIE_JACKSON_OUTERARM_UPPER2"] = resource_ids["IMAGE_REANIM_ZOMBIE_DISCO_OUTERARM_UPPER2"]
     catalog, definitions, axes, choices = {}, [], [], []
     header = ["// Generated authoring choice constants; no Image* or SymbolId.", "#pragma once",
               "#include <cstdint>", "namespace ReanimOptions {"]

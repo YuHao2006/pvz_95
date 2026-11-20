@@ -309,14 +309,6 @@ namespace anim_bucket { enum : std::uint32_t {
 }; }
 }
 namespace Zombie_backup {
-namespace anim_head1 { enum : std::uint32_t {
-    Default = 0,
-    ZOMBIE_HEAD_GROSSOUT = 1,
-}; }
-namespace Zombie_disco_outerarm_upper { enum : std::uint32_t {
-    Default = 0,
-    ZOMBIE_BACKUP_OUTERARM_UPPER2 = 1,
-}; }
 }
 namespace Zombie_balloon {
 namespace Zombie_outerarm_upper { enum : std::uint32_t {
@@ -416,6 +408,10 @@ namespace Zombie_credits_dance {
 namespace Zombie_credits_screendoor {
 }
 namespace Zombie_dancer {
+namespace anim_head1 { enum : std::uint32_t {
+    Default = 0,
+    ZOMBIE_HEAD_GROSSOUT = 1,
+}; }
 }
 namespace Zombie_digger {
 namespace Zombie_digger_outerarm_upper { enum : std::uint32_t {
@@ -429,14 +425,6 @@ namespace Zombie_digger_hardhat { enum : std::uint32_t {
 }; }
 }
 namespace Zombie_disco {
-namespace anim_head1 { enum : std::uint32_t {
-    Default = 0,
-    ZOMBIE_HEAD_GROSSOUT = 1,
-}; }
-namespace Zombie_disco_outerarm_upper { enum : std::uint32_t {
-    Default = 0,
-    ZOMBIE_DISCO_OUTERARM_UPPER2 = 1,
-}; }
 }
 namespace Zombie_dolphinrider {
 namespace Zombie_dolphinrider_outerarm_upper { enum : std::uint32_t {
@@ -502,6 +490,14 @@ namespace Zombie_jackbox_outerarm_lower { enum : std::uint32_t {
 }; }
 }
 namespace Zombie_Jackson {
+namespace anim_head1 { enum : std::uint32_t {
+    Default = 0,
+    ZOMBIE_HEAD_GROSSOUT = 1,
+}; }
+namespace Zombie_Jackson_outerarm_upper { enum : std::uint32_t {
+    Default = 0,
+    ZOMBIE_JACKSON_OUTERARM_UPPER2 = 1,
+}; }
 }
 namespace Zombie_ladder {
 namespace Zombie_ladder_1 { enum : std::uint32_t {

@@ -108,7 +108,7 @@ zengarden_sprout 104
 zengarden_wateringcan 105
 zombatar_zombie_head 143
 zombie 21
-zombie_backup 142
+zombie_dancer 142
 zombie_balloon 54
 zombie_bobsled 61
 zombie_boss 72
@@ -127,7 +127,7 @@ zombie_credits_conehead 132
 zombie_credits_dance 123
 zombie_credits_screendoor 131
 zombie_digger 57
-zombie_disco 141
+zombie_jackson 141
 zombie_dolphinrider 59
 zombie_flagpole 140
 zombie_football 29

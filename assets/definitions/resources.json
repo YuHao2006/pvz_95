@@ -2234,7 +2234,7 @@
             "tag": "Image",
             "attrs": {
               "id": "ZOMBIEDANCERHEAD",
-              "path": "ZombieDancerHead_disco",
+              "path": "ZombieDancerHead",
               "noalpha": "true"
             },
             "children": []
@@ -2298,7 +2298,7 @@
             "tag": "Image",
             "attrs": {
               "id": "ZOMBIEBACKUPDANCERHEAD",
-              "path": "ZombieBackupDancerHead_disco",
+              "path": "ZombieBackupDancerHead",
               "noalpha": "true"
             },
             "children": []
@@ -2878,7 +2878,7 @@
             "tag": "Image",
             "attrs": {
               "id": "ZOMBIE_DISCO_OUTERARM_HAND",
-              "path": "Zombie_disco_outerhand",
+              "path": "Zombie_Jackson_outerarm_hand",
               "noalpha": "true"
             },
             "children": []
@@ -2887,7 +2887,7 @@
             "tag": "Image",
             "attrs": {
               "id": "ZOMBIE_DISCO_OUTERARM_UPPER2",
-              "path": "Zombie_disco_outerarm_upper_bone",
+              "path": "Zombie_Jackson_outerarm_upper2",
               "noalpha": "true"
             },
             "children": []
@@ -2896,7 +2896,7 @@
             "tag": "Image",
             "attrs": {
               "id": "ZOMBIE_BACKUP_INNERARM_HAND",
-              "path": "Zombie_backup_innerhand",
+              "path": "Zombie_dancer_innerarm_hand",
               "noalpha": "true"
             },
             "children": []
