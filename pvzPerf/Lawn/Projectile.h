@@ -32,6 +32,7 @@ public:
     float                   mAccZ;                  //+0x48
     float                   mShadowY;               //+0x4C
     bool                    mDead;                  //+0x50
+    bool                    mPendingGatlingLaunch = false; // Consumed in the same board update as firing.
     ProjectileMotion        mMotionType;            //+0x58
     ProjectileType          mProjectileType;        //+0x5C
     std::int64_t            mCreationTimeNs;

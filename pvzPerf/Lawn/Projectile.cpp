@@ -1092,11 +1092,12 @@ void Projectile::Update()
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
 			advance(1.0f, static_cast<double>(tick));
 	}
-	else if (mProjectileType == ProjectileType::PROJECTILE_PEA && mMotionType == ProjectileMotion::MOTION_STRAIGHT &&
-		Sexy::gUpdateIntervalNs > tickNs)
+	else if (mMotionType == ProjectileMotion::MOTION_STRAIGHT &&
+		(mPendingGatlingLaunch || (mProjectileType == ProjectileType::PROJECTILE_PEA && Sexy::gUpdateIntervalNs > tickNs)))
 	{
-		// A burst can create multiple peas inside this interval. Start each at its own age.
-		auto cursor = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
+		// The firing tick advances a new pea once, even if the host split that tick.
+		auto cursor = mPendingGatlingLaunch ? 0 : std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
+		mPendingGatlingLaunch = false;
 		while (cursor < ageNs && !mDead)
 		{
 			const auto step = std::min(tickNs, ageNs - cursor);

@@ -5799,8 +5799,8 @@ void Plant::Fire(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t
     if (mSeedType == SeedType::SEED_GATLINGPEA)
     {
         // Board updates projectiles after plants, including on the shot's own tick.
-        const auto firstStep = std::min<std::int64_t>(PlantLaunchClock::Tick, Sexy::gUpdateIntervalNs);
-        aProjectile->mCreationTimeNs = ReanimClock::Subtract(ownerNowNs, firstStep);
+        aProjectile->mCreationTimeNs = ReanimClock::Subtract(ownerNowNs, PlantLaunchClock::Tick);
+        aProjectile->mPendingGatlingLaunch = true;
     }
     aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 
