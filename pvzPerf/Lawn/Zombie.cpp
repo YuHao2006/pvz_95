@@ -8113,16 +8113,17 @@ void Zombie::BungeeDropPlant(std::int64_t ownerNowNs, std::int64_t visualNowNs, 
 //0x530480
 void Zombie::BungeeDie(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
 {
-    BungeeDropPlant(ownerNowNs, visualNowNs, animationNowNs);
+    if (!mBoard)
+        return;
 
-    if (mBoard)  // 原版没有这个判断，因为 mBoard 为空时 DataArrayTryToGet() 不会实际用到 mBoard，此处为了确保安全就加上了这个判断
+    if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_GRABBING)
     {
-        Plant* aPlant = mBoard->mPlants.DataArrayTryToGet((unsigned int)mTargetPlantID);
-        if (aPlant)
-        {
-            mBoard->mPlantsEaten++;
-            aPlant->Die(ownerNowNs, visualNowNs, animationNowNs);
-        }
+        BungeeDropPlant(ownerNowNs, visualNowNs, animationNowNs);
+    }
+    else if (Plant* aPlant = mBoard->mPlants.DataArrayTryToGet(mTargetPlantID))
+    {
+        mBoard->mPlantsEaten++;
+        aPlant->Die(ownerNowNs, visualNowNs, animationNowNs);
     }
 
     Zombie* aZombie = mBoard->ZombieTryToGet(mRelatedZombieID);
