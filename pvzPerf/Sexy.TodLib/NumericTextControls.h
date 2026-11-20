@@ -87,14 +87,14 @@ inline bool TryReadUiTextControl(std::string_view theText, std::size_t theOffset
     return false;
 }
 
-inline std::size_t UiTextVisibleLength(std::string_view theText)
+inline std::size_t UiTextVisibleLength(std::string_view theText, std::size_t theSuffixLength = 0, bool theHasUiControls = true)
 {
     std::size_t aLength = 0;
     bool aControlWord = false;
     for (std::size_t i = 0; i < theText.size();)
     {
         StringFormatId aFormat;
-        if (TryReadUiTextControl(theText, i, aFormat))
+        if (theHasUiControls && TryReadUiTextControl(theText, i, aFormat))
         {
             i += kUiTextControlSize;
             continue;
@@ -110,5 +110,5 @@ inline std::size_t UiTextVisibleLength(std::string_view theText)
         else if (!aControlWord)
             ++aLength;
     }
-    return aLength;
+    return aLength + (aControlWord ? 0 : theSuffixLength);
 }
