@@ -6048,11 +6048,10 @@ int Plant::DistanceToClosestZombie()
     int aClosestDistance = 1000;
 
     Zombie* aZombie = nullptr;
-    // 行段纯行路径（2026-10-04 用户裁决：主动偏离 1073，删 Boss 检测——
-    // 土豆雷灯光检测僵王意义不明；纯行段迭代不吐 Boss）
-    while (mBoard->IterateZombiesInRowOnly(mRow, aZombie))
+    // The warning light counts the boss only in its actual row.
+    while (mBoard->IterateZombiesInRow(mRow, aZombie))
     {
-        if (aZombie->EffectedByDamage(aDamageRangeFlags))
+        if (aZombie->mRow == mRow && aZombie->EffectedByDamage(aDamageRangeFlags))
         {
             Rect aZombieRect = aZombie->GetZombieRect();
             int aDistance = -GetRectOverlap(aAttackRect, aZombieRect);

@@ -2835,8 +2835,8 @@ bool Board::IterateZombiesInRow(int theRow, Zombie*& theZombie)
 
 
 // 纯行段迭代（不含侧 Boss；Boss 不在行段内，天然不吐）：供"主动排除
-// Boss"的裸 row== 查询（2026-10-04 用户裁决：割草机/钉耙/土豆灯删 Boss
-// 检测——割草机与钉耙不能击杀/伤害僵王、土豆灯检测僵王意义不明；主动
+// Boss"的裸 row== 查询（2026-10-04 用户裁决：割草机/钉耙删 Boss
+// 检测——割草机与钉耙不能击杀/伤害僵王；主动
 // 偏离 1073。魅惑近战 FindZombieTarget 保留 Boss@真实行=原版行为）。
 // 段槽位升序=池扫过滤后的序。
 bool Board::IterateZombiesInRowOnly(int theRow, Zombie*& theZombie)
