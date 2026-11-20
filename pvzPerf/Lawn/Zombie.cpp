@@ -9174,7 +9174,8 @@ Rect Zombie::GetZombieRect()
 
     ZombieDrawPosition aDrawPos;
     GetDrawPos(aDrawPos);
-    aZombieRect.Offset((mX), (mY) + aDrawPos.mBodyY);
+    const double aBodyY = static_cast<int>(mY) + static_cast<double>(aDrawPos.mBodyY);
+    aZombieRect.Offset(static_cast<int>(mX), static_cast<int>(aBodyY));
     if (aDrawPos.mClipHeight > CLIP_HEIGHT_LIMIT)
     {
         aZombieRect.mHeight -= aDrawPos.mClipHeight;
@@ -9202,7 +9203,8 @@ Rect Zombie::GetZombieAttackRect()
 
     ZombieDrawPosition aDrawPos;
     GetDrawPos(aDrawPos);
-    aAttackRect.Offset((mX), (mY) + aDrawPos.mBodyY);
+    const double aBodyY = static_cast<int>(mY) + static_cast<double>(aDrawPos.mBodyY);
+    aAttackRect.Offset(static_cast<int>(mX), static_cast<int>(aBodyY));
     if (aDrawPos.mClipHeight > CLIP_HEIGHT_LIMIT)
     {
         aAttackRect.mHeight -= aDrawPos.mClipHeight;
