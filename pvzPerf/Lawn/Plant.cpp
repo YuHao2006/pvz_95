@@ -2954,18 +2954,8 @@ Coin* Plant::FindGoldMagnetTarget(std::int64_t visualNowNs)
 //0x4624B0
 void Plant::GoldMagnetFindTargets(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
 {
-    if (GetFreeMagnetItem() == nullptr)
+    while (MagnetItem* aMagnetItem = GetFreeMagnetItem())
     {
-        TOD_ASSERT(false);
-        return;
-    }
-
-    for (;;)
-    {
-        MagnetItem* aMagnetItem = GetFreeMagnetItem();
-        if (aMagnetItem == nullptr)
-            break;
-
         Coin* aCoin = FindGoldMagnetTarget(visualNowNs);
         if (aCoin == nullptr)
             break;
