@@ -2618,14 +2618,29 @@ bool LawnApp::AdvanceCrazyDaveText()
 }
 
 //0x453DC0
-SexyString LawnApp::GetCrazyDaveText(int theMessageIndex)
+SexyString LawnApp::GetCrazyDaveText(int theMessageIndex, DaveDialogueMetadata& theMetadata)
 {
-	SexyString aMessage = EntityCrazyDaveText(theMessageIndex);
-	aMessage = TodReplaceString(aMessage, UiTextPlaceholder::PlayerName, mPlayerInfo->mName);
-	aMessage = TodReplaceString(aMessage, UiTextPlaceholder::Money, GetMoneyString(mPlayerInfo->mCoins));
-	int aCost = StoreScreen::GetItemCost(StoreItem::STORE_ITEM_PACKET_UPGRADE);
-	aMessage = TodReplaceString(aMessage, UiTextPlaceholder::UpgradeCost, GetMoneyString(aCost));
-	return aMessage;
+	const SexyString& aMessage = EntityCrazyDaveText(theMessageIndex);
+	// Non-price GBK bytes in each original shop line, after stripping its placeholder.
+	int aBaseLength;
+	switch (theMessageIndex)
+	{
+	case 201:
+	case 3200:
+		return TodReplaceString(aMessage, UiTextPlaceholder::PlayerName, mPlayerInfo->mName);
+	case 1401: aBaseLength = 31; break;
+	case 1402: aBaseLength = 45; break;
+	case 1502: aBaseLength = 44; break;
+	case 1510: aBaseLength = 48; break;
+	case 1552: aBaseLength = 45; break;
+	default: return aMessage;
+	}
+
+	const bool isBalance = theMessageIndex == 1401;
+	const int aValue = isBalance ? mPlayerInfo->mCoins : StoreScreen::GetItemCost(StoreItem::STORE_ITEM_PACKET_UPGRADE);
+	const SexyString aPrice = GetMoneyString(aValue);
+	theMetadata.fixedTalkLength = static_cast<std::uint8_t>(aBaseLength + aPrice.size());
+	return TodReplaceString(aMessage, isBalance ? UiTextPlaceholder::Money : UiTextPlaceholder::UpgradeCost, aPrice);
 }
 
 //0x454070
@@ -2774,8 +2789,9 @@ void LawnApp::CrazyDaveLeave()
 void LawnApp::CrazyDaveTalkIndex(int theMessageIndex)
 {
 	mCrazyDaveMessageIndex = theMessageIndex;
-	SexyString aMessageText = GetCrazyDaveText(theMessageIndex);
-	CrazyDaveTalkMessage(aMessageText, GetDaveDialogueMetadata(theMessageIndex));
+	DaveDialogueMetadata aMetadata = GetDaveDialogueMetadata(theMessageIndex);
+	const SexyString aMessageText = GetCrazyDaveText(theMessageIndex, aMetadata);
+	CrazyDaveTalkMessage(aMessageText, aMetadata);
 }
 
 //0x4544A0

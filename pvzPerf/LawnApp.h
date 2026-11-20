@@ -247,7 +247,7 @@ public:
 	/*inline*/ bool					IsFinalBossLevel();
 	/*inline*/ bool					IsBungeeBlitzLevel();
 	static /*inline*/ SeedType		GetAwardSeedForLevel(int theLevel);
-	SexyString						GetCrazyDaveText(int theMessageIndex);
+	SexyString						GetCrazyDaveText(int theMessageIndex, DaveDialogueMetadata& theMetadata);
 	/*inline*/ bool					CanShowAlmanac();
 	/*inline*/ bool					IsNight();
 	/*inline*/ bool					CanShowStore();

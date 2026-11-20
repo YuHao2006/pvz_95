@@ -499,8 +499,7 @@ void ZenGarden::MouseDownWithMoneySign(Plant* thePlant)
     }
 
     PottedPlant* aPottedPlant = PottedPlantFromIndex(thePlant->mPottedPlantIndex);
-    SexyString aMessageText = mApp->GetCrazyDaveText(1700);
-    aMessageText = TodReplaceNumberString(aMessageText, UiTextPlaceholder::SellPrice, aPrice);
+    SexyString aMessageText = TodReplaceNumberString(EntityCrazyDaveText(1700), UiTextPlaceholder::SellPrice, aPrice);
 
     SexyString aPlantName;
     if (thePlant->mSeedType == SeedType::SEED_SPROUT && aPottedPlant->mSeedType == SeedType::SEED_MARIGOLD)
@@ -513,7 +512,11 @@ void ZenGarden::MouseDownWithMoneySign(Plant* thePlant)
     }
     aMessageText = TodReplaceString(aMessageText, UiTextPlaceholder::PlantType, aPlantName);
 
-    mApp->CrazyDaveTalkMessage(aMessageText, GetDaveDialogueMetadata(1700));
+    DaveDialogueMetadata aMetadata = GetDaveDialogueMetadata(1700);
+    // The 95 sale line has 17 fixed bytes, 3-4 price digits and 4-10 plant-name bytes.
+    // All valid sales use the medium voice before the garden selects its own animation.
+    aMetadata.fixedTalkLength = 24;
+    mApp->CrazyDaveTalkMessage(aMessageText, aMetadata);
     Reanimation* aCrazyDaveReanim = mApp->ReanimationGet(mApp->mCrazyDaveReanimID);
     aCrazyDaveReanim->PlayReanim(ReanimTrackId::anim_blahblah, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
 
