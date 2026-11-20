@@ -5769,8 +5769,8 @@ void Plant::Fire(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t
     }
     else
     {
-        aOriginX = (mX) + aFireRow.mDx;
-        aOriginY = (mY) + aFireRow.mDy;
+        aOriginX = static_cast<int>(mX) + aFireRow.mDx;
+        aOriginY = static_cast<int>(mY) + aFireRow.mDy;
     }
     if (mBoard->GetFlowerPotAt(mPlantCol, mRow))
     {
