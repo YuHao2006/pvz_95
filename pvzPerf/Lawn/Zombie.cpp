@@ -4447,7 +4447,9 @@ bool Zombie::ZombieNotWalking(std::int64_t ownerNowNs)
         ((ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0) ||
         mZombiePhase == ZombiePhase::PHASE_DANCER_RAISE_LEFT_1 ||
         mZombiePhase == ZombiePhase::PHASE_DANCER_WALK_TO_RAISE ||
-        mZombiePhase == ZombiePhase::PHASE_DANCER_RAISE_LEFT_2) // RAISE_RIGHT_1/2 已删（不可达：GetDancerPhase 仅返回 LEFT 系列）
+        mZombiePhase == ZombiePhase::PHASE_DANCER_RAISE_RIGHT_1 ||
+        mZombiePhase == ZombiePhase::PHASE_DANCER_RAISE_LEFT_2 ||
+        mZombiePhase == ZombiePhase::PHASE_DANCER_RAISE_RIGHT_2)
     {
         return true;
     }
@@ -6572,6 +6574,7 @@ void Zombie::GetDrawPos(ZombieDrawPosition& theDrawPos)
 }
 
 //0x52DF90
+// GOTY @Patoke: 0x53E900
 int Zombie::GetDancerFrame(std::int64_t ownerNowNs)
 {
     if (mFromWave == Zombie::ZOMBIE_WAVE_UI || IsImmobilizied(ownerNowNs))
@@ -6591,17 +6594,13 @@ int Zombie::GetDancerFrame(std::int64_t ownerNowNs)
         return static_cast<int>((ownerNowNs /
             (std::uint64_t(aFrameLength) * 10'000'000)) % aFramesCount);  // 修复“女仆秘籍”
     }
-    else
-    {
-        return (mApp->mAppCounter % (aFrameLength * aFramesCount)) / aFrameLength;
-    }
-#else
-    return (mApp->mAppCounter % (aFrameLength * aFramesCount)) / aFrameLength;
 #endif
+    const auto appTicks = static_cast<std::int32_t>(mApp->mAppCounter.mNanoseconds / 10'000'000ULL);
+    return (appTicks % (aFrameLength * aFramesCount)) / aFrameLength;
 }
 
 //0x52DFE0
-// GOTY @Patoke: 0x53E900
+// GOTY: 0x53E950
 ZombiePhase Zombie::GetDancerPhase(std::int64_t ownerNowNs)
 {
     int aFrame = GetDancerFrame(ownerNowNs);
@@ -6609,7 +6608,9 @@ ZombiePhase Zombie::GetDancerPhase(std::int64_t ownerNowNs)
     return
         aFrame <= 11 ? ZombiePhase::PHASE_DANCER_DANCING_LEFT :
         aFrame <= 12 ? ZombiePhase::PHASE_DANCER_WALK_TO_RAISE :
+        aFrame <= 15 ? ZombiePhase::PHASE_DANCER_RAISE_RIGHT_1 :
         aFrame <= 18 ? ZombiePhase::PHASE_DANCER_RAISE_LEFT_1 :
+        aFrame <= 21 ? ZombiePhase::PHASE_DANCER_RAISE_RIGHT_2 :
                        ZombiePhase::PHASE_DANCER_RAISE_LEFT_2;
 }
 
