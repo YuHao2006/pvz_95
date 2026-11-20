@@ -1086,10 +1086,12 @@ void Projectile::Update()
 
 	mRotation += Sexy::UpdateDelta(mRotationSpeed);
 
-	if (mProjectileType == ProjectileType::PROJECTILE_COBBIG && mMotionType == ProjectileMotion::MOTION_LOBBED)
+	if (mMotionType == ProjectileMotion::MOTION_LOBBED &&
+		(mProjectileType == ProjectileType::PROJECTILE_COBBIG ||
+		 mProjectileType == ProjectileType::PROJECTILE_KERNEL ||
+		 mProjectileType == ProjectileType::PROJECTILE_BUTTER))
 	{
-		// The apex changes position before the same tick applies the roof slope.
-		// Resolve each complete tick in order, including the first update at launch.
+		// Advance gravity, position, roof adjustment and collision in native 10 ms order.
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 		const auto firstTick = ageNs == 0 ? 0 : previousAgeNs / tickNs + 1;
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
