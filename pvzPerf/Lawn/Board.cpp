@@ -5077,22 +5077,18 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 	{
 		Coin* aCoin = nullptr;
 		Coin* aTopCoin = nullptr;
+		HitResult aCoinHit;
 		while (IterateCoins(aCoin))
 		{
-			HitResult aHitResultCoin;
-			if (aCoin->MouseHitTest(x, y, &aHitResultCoin))
-			{
-				aCoin = (Coin*)aHitResultCoin.mObject;
-				if (aTopCoin == nullptr || aCoin->mRenderOrder >= aTopCoin->mRenderOrder)
-				{
-					theHitResult->mObjectType = aHitResultCoin.mObjectType;
-					theHitResult->mObject = aCoin;
-					aTopCoin = aCoin;
-				}
-			}
+			if (aTopCoin && aCoin->mRenderOrder < aTopCoin->mRenderOrder)
+				continue;
+			if (aCoin->MouseHitTest(x, y, &aCoinHit))
+				aTopCoin = aCoin;
 		}
 		if (aTopCoin)
 		{
+			theHitResult->mObject = aTopCoin;
+			theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_COIN;
 			return true;
 		}
 	}
