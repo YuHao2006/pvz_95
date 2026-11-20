@@ -113,8 +113,8 @@ TouchCollection CollectAlongTouch(Board& board, int fromX, int fromY, int toX, i
 
 bool FieldCardContains(const Coin& coin, int x, int y)
 {
-    return x >= coin.mPosX && x < coin.mPosX + coin.mWidth &&
-        y >= coin.mPosY && y < coin.mPosY + coin.mHeight;
+    return x >= coin.mPosX && x < static_cast<double>(coin.mPosX) + coin.mWidth &&
+        y >= coin.mPosY && y < static_cast<double>(coin.mPosY) + coin.mHeight;
 }
 
 Coin* FieldCardAt(Board& board, int x, int y)
