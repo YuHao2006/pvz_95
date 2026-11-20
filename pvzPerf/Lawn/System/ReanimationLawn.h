@@ -2,6 +2,7 @@
 #include "ConstEnums.h"
 #include "Sexy.TodLib/ReanimTrackId.h"
 #include <array>
+#include <memory>
 namespace Sexy
 {
     class Graphics;
@@ -32,7 +33,7 @@ public:
     LawnApp*                mApp = nullptr;
 
 public:
-    ReanimatorCache() = default;
+    ReanimatorCache();
     ~ReanimatorCache();
     ReanimatorCache(const ReanimatorCache&) = delete;
     ReanimatorCache& operator=(const ReanimatorCache&) = delete;
@@ -40,6 +41,7 @@ public:
     void                    ReanimatorCacheInitialize();
     void                    ReanimatorCacheDispose();
     void                    DrawCachedPlant(Graphics* g, float thePosX, float thePosY, SeedType theSeedType, DrawVariation theDrawVariation);
+    void                    DrawScaryPotSun(Graphics* g, float x, float y);
     void                    DrawCachedMower(Graphics* g, float thePosX, float thePosY, LawnMowerType theMowerType);
     void                    DrawCachedZombie(Graphics* g, float thePosX, float thePosY, ZombieType theZombieType);
     Image*                MakeBlankRenderImage(int theWidth, int theHeight);
@@ -52,5 +54,8 @@ public:
     /*inline*/ void         GetPlantImageSize(SeedType theSeedType, int& theOffsetX, int& theOffsetY, int& theWidth, int& theHeight);
     void                    DrawReanimatorFrame(Graphics* g, float thePosX, float thePosY, ReanimationType theReanimationType, ReanimTrackId theTrackId, DrawVariation theDrawVariation);
     void                    UpdateReanimationForVariation(Reanimation* theReanim, DrawVariation theDrawVariation);
+
+private:
+    std::unique_ptr<Reanimation> mScaryPotSun;
 };
 

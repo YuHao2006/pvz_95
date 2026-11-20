@@ -476,6 +476,8 @@ Image* ReanimatorCache::MakeCachedZombieFrame(ZombieType theZombieType)
 	}
 }
 
+ReanimatorCache::ReanimatorCache() = default;
+
 ReanimatorCache::~ReanimatorCache()
 {
 	ReanimatorCacheDispose();
@@ -490,6 +492,7 @@ void ReanimatorCache::ReanimatorCacheInitialize()
 //0x46FED0
 void ReanimatorCache::ReanimatorCacheDispose()
 {
+	mScaryPotSun.reset();
 	for (int i = 0; i < SeedType::NUM_SEED_TYPES; i++)
 	{
 		delete mPlantImages[i];
@@ -516,6 +519,22 @@ void ReanimatorCache::ReanimatorCacheDispose()
 	}
 }
 
+
+void ReanimatorCache::DrawScaryPotSun(Graphics* g, float x, float y)
+{
+	// Vase contents always use the first frame, independent of the battle clock.
+	if (!mScaryPotSun)
+	{
+		auto sun = std::make_unique<Reanimation>();
+		sun->ReanimationInitializeType(0.0f, 0.0f, ReanimationType::REANIM_SUN, 0);
+		sun->mOverlayMatrix.m00 = 0.5f;
+		sun->mOverlayMatrix.m11 = 0.5f;
+		mScaryPotSun = std::move(sun);
+	}
+	mScaryPotSun->mOverlayMatrix.m02 = x;
+	mScaryPotSun->mOverlayMatrix.m12 = y;
+	mScaryPotSun->DrawRenderGroup(g, 0);
+}
 
 //0x46FFB0
 void ReanimatorCache::DrawCachedPlant(Graphics* g, float thePosX, float thePosY, SeedType theSeedType, DrawVariation theDrawVariation)

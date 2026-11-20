@@ -380,14 +380,7 @@ void GridItem::DrawScaryPot(Graphics* g)
         }
         else if (mScaryPotType == ScaryPotType::SCARYPOT_SUN)
         {
-            int aSuns = mSunCount;
-
-            Reanimation aReanim;
-            aReanim.ReanimationInitializeType(0.0f, 0.0f, ReanimationType::REANIM_SUN, 0);
-            aReanim.mOverlayMatrix.m00 = 0.5f;
-            aReanim.mOverlayMatrix.m11 = 0.5f;
-
-            for (int i = 0; i < aSuns; i++)
+            for (int i = 0; i < mSunCount; i++)
             {
                 float aOffsetX = 42.0f;
                 float aOffsetY = 62.0f;
@@ -399,9 +392,7 @@ void GridItem::DrawScaryPot(Graphics* g)
                 case 4:     aOffsetX += 5.0f;       aOffsetY -= 15.0f;          break;
                 }
 
-                aReanim.mOverlayMatrix.m02 = aXPos + aOffsetX;
-                aReanim.mOverlayMatrix.m12 = aYPos + aOffsetY;
-                aReanim.Draw(g);
+                mApp->mReanimatorCache->DrawScaryPotSun(g, aXPos + aOffsetX, aYPos + aOffsetY);
             }
         }
 
