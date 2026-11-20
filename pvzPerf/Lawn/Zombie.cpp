@@ -9567,8 +9567,9 @@ void Zombie::ApplyBurn(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::i
     if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_BURNED)
         return;
 
-    const auto totalHealth = static_cast<std::int64_t>(mBodyHealth) + mHelmHealth + mShieldHealth;
-    if (totalHealth >= 1800 || mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_READING ||
+    // The 95 burn check compares the signed result of two 32-bit additions.
+    const auto totalHealth = static_cast<std::uint32_t>(mBodyHealth) + mHelmHealth + mShieldHealth;
+    if (static_cast<std::int32_t>(totalHealth) >= 1800 || mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_READING ||
         mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MADDENING || (ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0)
     {
         TakeDamage(ownerNowNs, visualNowNs, animationNowNs, survivingTargetDamage, 18U);
