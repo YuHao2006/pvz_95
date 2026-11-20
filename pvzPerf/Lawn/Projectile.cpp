@@ -359,7 +359,7 @@ void Projectile::CheckForCollision(std::int64_t ageNs)
 		return;
 	}
 
-	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && mShadowY - mPosY > 90.0f)
+	if ((mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_STAR) && static_cast<double>(mShadowY) - mPosY > 90.0)
 	{
 		return;
 	}
