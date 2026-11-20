@@ -1473,22 +1473,29 @@ void Reanimation::SetFramesForLayer(ReanimTrackId theTrackId)
 // index 直达版：时间复位逻辑自 SetFramesForLayer 原样抽出，id 版内部共用。
 void Reanimation::SetFramesForLayerIndex(int theTrackIndex)
 {
-	const auto nowNs = mStartTimeNs + mFrameAgeNs;
-	++mPlaybackGeneration;
-	mHasLastFrame = false;
-	mCycleCrossings = 0;
+    int start = 0, count = 0;
+    if (mDefinition->mTracks.count != 0)
+        GetFramesForTrackIndex(theTrackIndex, start, count);
+    SetFrameRange(start, count);
+}
+
+void Reanimation::SetFrameRange(int start, int count)
+{
+    const auto nowNs = mStartTimeNs + mFrameAgeNs;
+    ++mPlaybackGeneration;
+    mHasLastFrame = false;
+    mCycleCrossings = 0;
     mRootDisplacement = 0;
-	mPendingTiming &= 2;
-	if (mDefinition->mTracks.count == 0)  // 如果动画没有轨道
-	{
-		mFrameStart = 0;
-		mFrameCount = 0;
-		mStartTimeNs = nowNs;
-		mFrameAgeNs = 0;
-		return;
-	}
-	GetFramesForTrackIndex(theTrackIndex, mFrameStart, mFrameCount);
-	if (mAnimRate != 0)
+    mPendingTiming &= 2;
+    mFrameStart = start;
+    mFrameCount = count;
+    if (!count)
+    {
+        mStartTimeNs = nowNs;
+        mFrameAgeNs = 0;
+        return;
+    }
+    if (mAnimRate != 0)
 		ConfigureFramePeriod(*this, ReanimClock::PeriodFromRate(mFrameCount, mAnimRate));
 	ConfigureFramePeriod(*this, mPeriodNs);
     // Capture the sampled timestamp before changing either part of the cache.

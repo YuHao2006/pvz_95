@@ -25,6 +25,8 @@
 #include "Dat64TimeSchema.h"
 #include <span>
 
+#include <algorithm>
+#include <array>
 #include <climits>
 #include <cstddef>
 #include <cstdint>
@@ -617,6 +619,95 @@ void SyncParticleSystem(Board* theBoard, TodParticleSystem* theParticleSystem, S
 	}
 }
 
+namespace
+{
+// Source track for each 1051 layer, in drawing order. Unmatched new layers use
+// the normal track defaults. Only used when loading the older GOTY body layout.
+constexpr int kDiscoTracks[] = {
+    0,1,2,3,4,5,6,9,10,8,12,11,-1,13,19,14,15,18,20,21,24,25,26,32,29,31,27
+};
+constexpr int kBackupTracks[] = {
+    0,1,2,3,4,5,6,7,9,8,10,11,12,14,13,15,-1,16,18,19,21,20,27,23,25,26
+};
+
+int LegacyDanceTrackCount(SaveGameContext& context, ReanimationType type)
+{
+    if (!context.mReading || context.ByteLeftToRead() < 4 ||
+        (type != REANIM_DANCER && type != REANIM_BACKUP_DANCER))
+        return 0;
+    const int position = context.mBuffer.mReadBitPos;
+    const auto bytes = context.mBuffer.ReadLong();
+    context.mBuffer.mReadBitPos = position;
+    const int count = type == REANIM_DANCER ? 35 : 29;
+    return bytes == count * int(Dat64Layout<ReanimatorTrackInstance>::Size()) ? count : 0;
+}
+
+struct DancerClip { int oldStart, oldCount, start, count; };
+// Includes both retail and the intermediate nine/ten-frame point and
+// twenty-two/eleven-frame raise actions shipped before the full body switch.
+constexpr DancerClip kDiscoClips[] = {
+    {0,27,0,27}, {27,9,27,10}, {27,10,27,10}, {46,21,46,21},
+    {67,22,67,11}, {67,11,67,11}, {89,31,78,34}, {120,44,112,35}, {0,164,0,147}
+};
+constexpr DancerClip kBackupClips[] = {
+    {0,21,0,21}, {21,22,21,11}, {21,11,21,11}, {43,31,32,33},
+    {74,44,65,35}, {0,118,0,100}
+};
+
+bool RestoreLegacyDance(SaveGameContext& context, Reanimation& animation,
+    ReanimatorTrackInstance* tracks, int oldCount, int count)
+{
+    const bool leader = animation.mReanimationType == REANIM_DANCER;
+    const auto sources = leader ? std::span<const int>(kDiscoTracks) : std::span<const int>(kBackupTracks);
+    const auto clips = leader ? std::span<const DancerClip>(kDiscoClips) : std::span<const DancerClip>(kBackupClips);
+    const auto clip = std::find_if(clips.begin(), clips.end(), [&](const DancerClip& c) {
+        return c.oldStart == animation.mFrameStart && c.oldCount == animation.mFrameCount;
+    });
+    if (count != static_cast<int>(sources.size()) || clip == clips.end())
+        return false;
+
+    std::array<ReanimatorTrackInstance, 35> saved{};
+    SyncDat64TrackInstances(context, saved.data(), oldCount);
+    if (context.mFailed) return false;
+    for (int i = 0; i < count; ++i)
+    {
+        const int source = sources[i];
+        tracks[i] = source < 0 ? ReanimatorTrackInstance{} : saved[source];
+        tracks[i].mBlendEndTimeNs = 0; // The previous pose belongs to the old skeleton.
+        if (source >= 0) saved[source].mAttachmentID = AttachmentID::ATTACHMENTID_NULL;
+    }
+    // A removed cosmetic layer may still own a live effect in the attachment pool.
+    for (const auto& old : saved)
+    {
+        if (old.mAttachmentID == AttachmentID::ATTACHMENTID_NULL) continue;
+        auto* target = std::find_if(tracks, tracks + count, [](const auto& track) {
+            return track.mAttachmentID == AttachmentID::ATTACHMENTID_NULL;
+        });
+        if (target == tracks + count) return false;
+        target->mAttachmentID = old.mAttachmentID;
+    }
+    if (!leader)
+    {
+        animation.mVariant &= 1u; // Keep the face. This skeleton has no alternate upper arm.
+        tracks[20].mRenderGroup = tracks[18].mRenderGroup; // Earring follows the head.
+    }
+    if (animation.mFrameBasePose >= 0)
+    {
+        const auto base = std::find_if(clips.begin(), clips.end(), [&](const DancerClip& c) {
+            return animation.mFrameBasePose >= c.oldStart && animation.mFrameBasePose < c.oldStart + c.oldCount;
+        });
+        if (base == clips.end()) return false;
+        animation.mFrameBasePose = base->start +
+            (animation.mFrameBasePose - base->oldStart) * (base->count - 1) / (base->oldCount - 1);
+    }
+    const auto period = animation.mPeriodNs;
+    const auto phase = animation.SamplePlayback().phaseNs;
+    animation.SetFrameRange(clip->start, clip->count);
+    animation.Seek(phase, period);
+    return true;
+}
+}
+
 //0x4818F0
 void SyncReanimation(Board* theBoard, Reanimation* theReanimation, SaveGameContext& theContext)
 {
@@ -634,10 +725,11 @@ void SyncReanimation(Board* theBoard, Reanimation* theReanimation, SaveGameConte
 		theContext.mFailed = true;
 		return;
 	}
+	const int oldTracks = LegacyDanceTrackCount(theContext, theReanimation->mReanimationType);
 	if (theReanimation->mReanimationType < 0 ||
 		theReanimation->mReanimationType >= ReanimationType::NUM_REANIMS ||
 		aDefinition != &gReanimatorDefArray[theReanimation->mReanimationType] ||
-		theReanimation->mVariant >= aDefinition->mVariantCount)
+		theReanimation->mVariant >= (oldTracks ? 4u : aDefinition->mVariantCount))
 	{
 		theContext.mFailed = true;
 		return;
@@ -672,7 +764,10 @@ void SyncReanimation(Board* theBoard, Reanimation* theReanimation, SaveGameConte
 				anAllocator->Calloc(aNativeSize)));
 			aTracks = aPendingTracks.get();
 		}
-		SyncDat64TrackInstances(theContext, aTracks, aTrackCount);
+		if (oldTracks)
+			theContext.mFailed = !RestoreLegacyDance(theContext, *theReanimation, aTracks, oldTracks, aTrackCount);
+		else
+			SyncDat64TrackInstances(theContext, aTracks, aTrackCount);
 		if (theContext.mFailed)
 			return;
 
