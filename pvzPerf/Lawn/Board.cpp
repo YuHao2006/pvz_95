@@ -6625,6 +6625,12 @@ void Board::UpdateZombieWaveScheduler(bool theHugeWaveReady)
 	}
 }
 
+static int IceTrailAlpha(int ticksRemaining)
+{
+	const auto scaled = static_cast<std::uint32_t>(ticksRemaining) * 255u;
+	return ClampInt(static_cast<std::int32_t>(scaled) / 10, 0, 255);
+}
+
 //0x414100
 void Board::UpdateIce()
 {
@@ -6660,7 +6666,7 @@ void Board::UpdateIce()
 				}
 			}
 
-			int anAlpha = ClampInt(mIceTimer[aRow] / 10, 0, 255);
+			int anAlpha = IceTrailAlpha(mIceTimer[aRow]);
 			aParticleIce->OverrideColor(ParticleEmitterRanges::All, Color(255, 255, 255, anAlpha));
 		}
 	}
@@ -7232,7 +7238,7 @@ void Board::DrawIce(Graphics* g, int theGridY)
 	int aPosY = GridToPixelY(8, theGridY) + 20;
 	int aHeight = Sexy::IMAGE_ICE->mHeight;
 	int aWidth = Sexy::IMAGE_ICE->mWidth;
-	int anAlpha = ClampInt(255 * mIceTimer[theGridY] / 10, 0, 255);
+	int anAlpha = IceTrailAlpha(mIceTimer[theGridY]);
 	if (anAlpha < 255)
 	{
 		g->mColorizeImages = true;
