@@ -698,21 +698,13 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 	}
 	DrawAtlasImage(g,aTexture,AlmanacAtlas::Images[static_cast<unsigned>(AlmanacSprite::ALMANAC_ZOMBIECARD)],455,78);
 
-	SexyString aName = ZombieHasSilhouette(mSelectedZombie) ? ("???") : EntityZombieName(mSelectedZombie);
+	static const SexyString aSilhouetteName = "???";
+	const SexyString& aName = ZombieHasSilhouette(mSelectedZombie) ? aSilhouetteName : EntityZombieName(mSelectedZombie);
 	TodDrawString(g, aName, 613, 362, Sexy::FONT_DWARVENTODCRAFT18GREENINSET, Color(190, 255, 235, 255), DS_ALIGN_CENTER);
 
-	SexyString aDescription;
-	DrawStringJustification aAlign;
-	if (ZombieHasDescription(mSelectedZombie))
-	{
-		aDescription = EntityZombieDescription(mSelectedZombie);
-		aAlign = DS_ALIGN_LEFT;
-	}
-	else
-	{
-		aDescription = gStr.NOT_ENCOUNTERED_YET;
-		aAlign = DS_ALIGN_CENTER_VERTICAL_MIDDLE;
-	}
+	const bool hasDescription = ZombieHasDescription(mSelectedZombie);
+	const SexyString& aDescription = hasDescription ? EntityZombieDescription(mSelectedZombie) : gStr.NOT_ENCOUNTERED_YET;
+	const auto aAlign = hasDescription ? DS_ALIGN_LEFT : DS_ALIGN_CENTER_VERTICAL_MIDDLE;
 	for (TodStringListFormat& aFormat : gLawnStringFormats)
 	{
 		if (TestBit(aFormat.mFormatFlags, TodStringFormatFlag::TOD_FORMAT_HIDE_UNTIL_MAGNETSHROOM))
