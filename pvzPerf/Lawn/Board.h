@@ -358,7 +358,7 @@ public:
 	Plant*							GetCellPlant(int theRow, int theCol, int theLayer);
 	Plant*							PlantAtSlot(unsigned int theSlot);
 	unsigned int					PlantSlotOf(const Plant* thePlant);
-	Plant*							NextCellPlant(const Plant* thePlant);
+	Plant*							NextCellPlant(const Plant* thePlant, int theCol);
 	void							InsertCellChain(int theRow, int theCol, int theLayer, unsigned int theSlot);
 	void							RemoveCellChain(int theRow, int theCol, int theLayer, unsigned int theSlot);
 	void							RegisterPlantCellBucket(Plant* thePlant);

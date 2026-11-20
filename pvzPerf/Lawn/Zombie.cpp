@@ -1751,7 +1751,7 @@ Plant* Zombie::FindCatapultTarget()
                         aTarget = mBoard->GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_CATAPULT_ORDER);
                     }
                 }
-                aPlant = mBoard->NextCellPlant(aPlant);
+                aPlant = mBoard->NextCellPlant(aPlant, aCol);
             }
         }
     }
@@ -2736,7 +2736,7 @@ void Zombie::UpdateZombieJalapenoHead(std::int64_t ownerNowNs, std::int64_t visu
                     Plant* aPlant = mBoard->GetCellPlant(mRow, aCol, aLayer);
                     while (aPlant != nullptr)
                     {
-                        Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Die 不摘链但防御性前取
+                        Plant* aNext = mBoard->NextCellPlant(aPlant, aCol);  // 先取：Die 不摘链但防御性前取
                         //Rect aPlantRect = aPlant->GetPlantRect();
                         if (!aPlant->NotOnGround())
                         {
@@ -2762,7 +2762,7 @@ void Zombie::UpdateZombieJalapenoHead(std::int64_t ownerNowNs, std::int64_t visu
                 Plant* aPlant = mBoard->GetCellPlant(mRow, aCol, aLayer);
                 while (aPlant != nullptr)
                 {
-                    Plant* aNext = mBoard->NextCellPlant(aPlant);  // 先取：Die 不摘链但防御性前取
+                    Plant* aNext = mBoard->NextCellPlant(aPlant, aCol);  // 先取：Die 不摘链但防御性前取
                     //Rect aPlantRect = aPlant->GetPlantRect();
                     if (!aPlant->NotOnGround())
                     {
@@ -4762,7 +4762,7 @@ Plant* Zombie::IsStandingOnSpikeweed()
                         }
                     }
                 }
-                aPlant = mBoard->NextCellPlant(aPlant);
+                aPlant = mBoard->NextCellPlant(aPlant, aCol);
             }
         }
     }
@@ -6992,7 +6992,7 @@ Plant* Zombie::FindPlantTarget(ZombieAttackType theAttackType)
                         aBest = aPlant;
                     }
                 }
-                aPlant = mBoard->NextCellPlant(aPlant);
+                aPlant = mBoard->NextCellPlant(aPlant, aCol);
             }
         }
     }
@@ -7142,7 +7142,7 @@ void Zombie::CheckSquish(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
                         aBest = aPlant;
                     }
                 }
-                aPlant = mBoard->NextCellPlant(aPlant);
+                aPlant = mBoard->NextCellPlant(aPlant, aCol);
             }
         }
     }
@@ -10894,7 +10894,7 @@ bool Zombie::BossCanStompRow(int theRow)
                     {
                         return true;
                     }
-                    aPlant = mBoard->NextCellPlant(aPlant);
+                    aPlant = mBoard->NextCellPlant(aPlant, aCol);
                 }
             }
         }

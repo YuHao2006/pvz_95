@@ -284,7 +284,7 @@ bool Projectile::PeaAboutToHitTorchwood()
                         return true;
                     }
                 }
-                aPlant = mBoard->NextCellPlant(aPlant);
+                aPlant = mBoard->NextCellPlant(aPlant, aCol);
             }
 		}
 	}
