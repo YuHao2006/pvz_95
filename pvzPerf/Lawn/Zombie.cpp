@@ -3264,7 +3264,7 @@ void Zombie::SummonBackupDancers(std::int64_t ownerNowNs)
         if (mBoard->ZombieTryToGet(mFollowerZombieID[i]) == nullptr)
         {
             const int aRow = mRow + kBackupDancerOffset[i][0];
-            const int aPosX = (mX) + kBackupDancerOffset[i][1];
+            const int aPosX = static_cast<int>(static_cast<double>(mX) + kBackupDancerOffset[i][1]);
             mFollowerZombieID[i] = SummonBackupDancer(ownerNowNs, aRow, aPosX);
         }
     }
