@@ -1120,12 +1120,13 @@ void Projectile::Update()
 	};
 
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED ||
+		mMotionType == ProjectileMotion::MOTION_THREEPEATER ||
 		(mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA && mMotionType == ProjectileMotion::MOTION_BACKWARDS) ||
 		(mProjectileType == ProjectileType::PROJECTILE_STAR &&
 		 (mMotionType == ProjectileMotion::MOTION_STAR || mMotionType == ProjectileMotion::MOTION_STRAIGHT)) ||
 		(mMotionType == ProjectileMotion::MOTION_HOMING && mProjectileType == ProjectileType::PROJECTILE_SPIKE))
 	{
-		// Gravity, star turns and homing steering feed the next native step.
+		// Gravity, vertical damping and steering feed the next native step.
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 		const auto firstTick = previousAgeNs / tickNs + 1;
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
