@@ -5903,6 +5903,9 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
     const bool aGloomScan = mSeedType == SeedType::SEED_GLOOMSHROOM;
     const bool aRowSegmentScan = mSeedType != SeedType::SEED_CATTAIL && !aGloomScan && !needPortalCheck;
 
+    const bool needsFreeTarget = mSeedType == SeedType::SEED_POTATOMINE ||
+        mSeedType == SeedType::SEED_CHOMPER || mSeedType == SeedType::SEED_TANGLEKELP;
+
     Zombie* aZombie = nullptr;
     while (aRowSegmentScan ? mBoard->IterateZombiesInRow(theRow, aZombie)
         : aGloomScan ? mBoard->IterateZombiesInRowRange(theRow - 1, theRow + 1, aZombie)
@@ -5912,14 +5915,6 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
         if (((ZombieFlagsOf(aZombie->mZombieType) & ZombieFlags::Boss) != 0))
         {
             aRowDeviation = 0;
-        }
-
-        if (!aZombie->mHasHead || aZombie->IsTangleKelpTarget())
-        {
-            if (mSeedType == SeedType::SEED_POTATOMINE || mSeedType == SeedType::SEED_CHOMPER || mSeedType == SeedType::SEED_TANGLEKELP)
-            {
-                continue;
-            }
         }
 
         if (mSeedType != SeedType::SEED_CATTAIL)
@@ -5943,6 +5938,9 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
                 continue;
             }
         }
+
+        if (needsFreeTarget && (!aZombie->mHasHead || aZombie->IsTangleKelpTarget()))
+            continue;
 
         if (aZombie->EffectedByDamage(aDamageRangeFlags))
         {
