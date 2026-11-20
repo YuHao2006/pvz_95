@@ -3311,14 +3311,14 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType)
 		return false;  // 高地不会刷出不能走上高地的僵尸
 	}
 
-	int aCurrentWave = mCurrentWave;
-	if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_LAST_STAND)
-	{
-		aCurrentWave += mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage();
-	}
 	// 非水路不能刷出水路僵尸；前 5 小波，水面仅刷出潜水僵尸或海豚骑士僵尸
 	if (mPlantRow[theRow] == PlantRowType::PLANTROW_POOL)
 	{
+		int aCurrentWave = mCurrentWave;
+		if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_LAST_STAND)
+		{
+			aCurrentWave += mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage();
+		}
 		if (aCurrentWave < 5 && !IsZombieTypePoolOnly(theZombieType))
 		{
 			return false;
@@ -3334,12 +3334,10 @@ bool Board::RowCanHaveZombieType(int theRow, ZombieType theZombieType)
 		return false;
 	}
 	// 95 版仅在无尽生存中允许巨人从第一路入场。
-	if (theRow == 0 && !mApp->IsSurvivalEndless(mApp->mGameMode))
+	if (theRow == 0 && (theZombieType == ZombieType::ZOMBIE_GARGANTUAR || theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR) &&
+		!mApp->IsSurvivalEndless(mApp->mGameMode))
 	{
-		if (theZombieType == ZombieType::ZOMBIE_GARGANTUAR || theZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)
-		{
-			return false;
-		}
+		return false;
 	}
 	// 非舞王僵尸或当前为泳池关卡，则可以刷出该僵尸
 	if (theZombieType != ZombieType::ZOMBIE_DANCER || StageHasPool())
