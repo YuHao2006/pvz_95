@@ -9405,16 +9405,11 @@ void Zombie::RemoveButter(std::int64_t ownerNowNs)
 //0x5326D0
 void Zombie::ApplyButter(std::int64_t ownerNowNs)
 {
-    const auto aStatusNowNs = ownerNowNs;
-
-    if (!mHasHead || !CanBeFrozen())
+    if (!mHasHead || !CanBeFrozen() || (ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0 || IsTangleKelpTarget())
         return;
 
-    if (mZombieType == ZombieType::ZOMBIE_ZAMBONI || ((ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0) || IsTangleKelpTarget() || IsBobsledTeamWithSled() || IsFlying())
-        return;
-
-    mIceTrapEndTimeNs = ReanimClock::Add(aStatusNowNs, 3'000'000'000LL);
-    mChilledEndTimeNs = ReanimClock::Add(aStatusNowNs, 10'000'000'000LL);
+    mIceTrapEndTimeNs = ReanimClock::Add(ownerNowNs, 3'000'000'000LL);
+    mChilledEndTimeNs = ReanimClock::Add(ownerNowNs, 10'000'000'000LL);
     Zombie* aZombie = mBoard->ZombieTryToGet(mRelatedZombieID);
     if (aZombie)
     {
