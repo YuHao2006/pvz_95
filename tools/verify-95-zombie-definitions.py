@@ -64,9 +64,11 @@ def read_sample(path, spec):
 
     damage = []
     for index in range(14):
-        kind, _, value = struct.unpack_from("<3I", data, projectile_table + index * 12)
+        kind, image_row, value = struct.unpack_from("<3I", data, projectile_table + index * 12)
         if kind != index:
             raise ValueError(f"{label}: invalid projectile definition {index}")
+        if image_row != 0:
+            raise ValueError(f"{label}: projectile {index} uses unexpected image row {image_row}")
         damage.append(value)
     allowed_table = 0x320D98 if label == "1073" else 0x2A35B0
     allowed_levels = []
@@ -162,7 +164,7 @@ def check_plants_and_projectiles(root, samples):
             raise ValueError(f"{name}: checkout {kind} damage {damage}, expected {want}")
         if want != baseline:
             print(f"{name} damage: {baseline} -> {want}")
-    print("Checkout: 53 plant definitions and 14 projectile damage values match 95.")
+    print("Checkout: 53 plant definitions and 14 projectile damage values match 95. All native projectile image rows are zero.")
 
 
 def check_adventure_levels(root, samples):

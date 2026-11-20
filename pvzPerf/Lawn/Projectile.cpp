@@ -374,12 +374,13 @@ void Projectile::CheckForCollision(std::int64_t ageNs)
 		Plant* aPlant = FindCollisionTargetPlant();
 		if (aPlant)
 		{
+			const auto impactTimeNs = ReanimClock::Add(mCreationTimeNs, ageNs);
 			const ProjectileDefinition& aProjectileDef = GetProjectileDef();
 			aPlant->mPlantHealth -= aProjectileDef.mDamage;
-			aPlant->mEatenFlashEndTimeNs = std::max(aPlant->mEatenFlashEndTimeNs, static_cast<std::int64_t>(aPlant->mBoard->mLevelTimeNs) + 250'000'000);
+			aPlant->mEatenFlashEndTimeNs = std::max(aPlant->mEatenFlashEndTimeNs, ReanimClock::Add(impactTimeNs, 250'000'000));
 
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
-			mApp->AddTodParticle(mPosX - 3.0f, mPosY + 17.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PEA_SPLAT, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+			mApp->AddTodParticle(mPosX - 3.0f, mPosY + 17.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PEA_SPLAT, impactTimeNs);
 			Die();
 		}
 		return;
@@ -1119,6 +1120,7 @@ void Projectile::Update()
 	};
 
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED ||
+		(mProjectileType == ProjectileType::PROJECTILE_ZOMBIE_PEA && mMotionType == ProjectileMotion::MOTION_BACKWARDS) ||
 		(mProjectileType == ProjectileType::PROJECTILE_STAR &&
 		 (mMotionType == ProjectileMotion::MOTION_STAR || mMotionType == ProjectileMotion::MOTION_STRAIGHT)) ||
 		(mMotionType == ProjectileMotion::MOTION_HOMING && mProjectileType == ProjectileType::PROJECTILE_SPIKE))
