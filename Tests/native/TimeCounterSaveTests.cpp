@@ -502,16 +502,20 @@ void CheckEpochClockProjection()
     Require(plantRestored.mDisappearEndTimeNs == 0 && WriteSaveRecord(plantRestored) == plantWire,
         "Plant binding failed to recover the inactive disappearance state");
 
-    plant.mSquished = true;
-    for (const auto remaining : {10'000'000LL, 0LL, -5'000'000LL})
+    for (const bool squished : {false, true})
     {
-        plant.mDisappearEndTimeNs = remaining;
-        const auto wire = WriteSaveRecord(plant);
-        ReadSaveRecord(plantRestored, wire.data());
-        SaveClockProjection::Bind(plantRestored);
-        Require(plantRestored.mSquished && plantRestored.mDisappearEndTimeNs == remaining &&
-            WriteSaveRecord(plantRestored) == wire,
-            "Squished plant lost its final tick across a save round trip");
+        plant.mSquished = squished;
+        plant.mState = squished ? PlantState::STATE_READY : PlantState::STATE_DOINGSPECIAL;
+        for (const auto remaining : {10'000'000LL, 0LL, -5'000'000LL})
+        {
+            plant.mDisappearEndTimeNs = remaining;
+            const auto wire = WriteSaveRecord(plant);
+            ReadSaveRecord(plantRestored, wire.data());
+            SaveClockProjection::Bind(plantRestored);
+            Require(plantRestored.mSquished == squished && plantRestored.mState == plant.mState && plantRestored.mDisappearEndTimeNs == remaining &&
+                WriteSaveRecord(plantRestored) == wire,
+                "Plant lost its final tick across a save round trip");
+        }
     }
 }
 

@@ -2206,13 +2206,22 @@ void Plant::UpdateSquash(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
     }
 }
 
+static void BeginPlantSpecial(Plant& plant, std::int64_t ownerNowNs)
+{
+    if (plant.mState != PlantState::STATE_DOINGSPECIAL)
+    {
+        plant.mState = PlantState::STATE_DOINGSPECIAL;
+        plant.mDisappearEndTimeNs = ReanimClock::Add(ownerNowNs, 2'000'000'000LL);
+    }
+}
+
 //0x460DD0
 void Plant::UpdateDoomShroom(std::int64_t ownerNowNs)
 {
     if (mIsAsleep || mState == PlantState::STATE_DOINGSPECIAL)
         return;
 
-    mState = PlantState::STATE_DOINGSPECIAL;
+    BeginPlantSpecial(*this, ownerNowNs);
     mSpecialEndTimeNs = ReanimClock::Add(ownerNowNs - static_cast<long long>(Sexy::gUpdateIntervalNs), 1'000'000'000LL);
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
@@ -2232,7 +2241,7 @@ void Plant::UpdateIceShroom(std::int64_t ownerNowNs)
 {
     if (!mIsAsleep && mState != PlantState::STATE_DOINGSPECIAL)
     {
-        mState = PlantState::STATE_DOINGSPECIAL;
+        BeginPlantSpecial(*this, ownerNowNs);
         mSpecialEndTimeNs = ReanimClock::Add(ownerNowNs - static_cast<long long>(Sexy::gUpdateIntervalNs), 1'000'000'000LL);
     }
 }
@@ -3335,19 +3344,14 @@ void Plant::UpdateAbilities(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 
     if (mState == PlantState::STATE_DOINGSPECIAL || mSquished)
     {
-        const auto nowNs = ownerNowNs;
-        if (!mSquished && mDisappearEndTimeNs == 0)
-            mDisappearEndTimeNs = nowNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs) + 2'000'000'000;
-        // A flattened plant dies when its 500-tick counter reaches -1.
-        if (mSquished ? ReanimClock::Subtract(nowNs, mDisappearEndTimeNs) >= 10'000'000 : nowNs > mDisappearEndTimeNs)
+        // The native countdown retires the plant at -1, one tick after zero.
+        const auto removalTimeNs = ReanimClock::Add(mDisappearEndTimeNs, 10'000'000LL);
+        if (ownerNowNs >= removalTimeNs)
         {
-            // Do not retire a special before consuming its earlier event in
-            // the same interval. A squished/asleep/carried plant still cannot
-            // execute an attack. Removal is strictly after its deadline, so a
-            // special at that exact deadline retains its original priority.
+            // On the removal tick the native update returns before the special.
             if (mState == PlantState::STATE_DOINGSPECIAL && !mSquished && !mIsAsleep &&
                 mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE &&
-                mSpecialEndTimeNs != 0 && mSpecialEndTimeNs <= mDisappearEndTimeNs)
+                mSpecialEndTimeNs != 0 && mSpecialEndTimeNs < removalTimeNs)
             {
                 mSpecialEndTimeNs = 0;
                 DoSpecial(ownerNowNs, visualNowNs, animationNowNs);
@@ -3783,7 +3787,7 @@ void Plant::Update(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64
         {
             animation->PrepareTimeAt(animationNowNs);
         }
-    if (mSquished && (!doUpdate || !IsInPlay()))
+    if ((mSquished || mState == PlantState::STATE_DOINGSPECIAL) && (!doUpdate || !IsInPlay()))
         mDisappearEndTimeNs = ReanimClock::Add(mDisappearEndTimeNs, static_cast<std::int64_t>(theLevelDeltaNs));
     if (mShootingEndTimeNs != 0 && (!doUpdate || mIsAsleep || mSquished ||
         mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE || NotOnGround()))
@@ -5398,7 +5402,7 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
     {
             if (p.mState != PlantState::STATE_DOINGSPECIAL)
             {
-                p.mState = PlantState::STATE_DOINGSPECIAL;
+                BeginPlantSpecial(p, ownerNowNs);
                 p.BlowAwayFliers(ownerNowNs, visualNowNs, animationNowNs);
             }
     },  // 27 SEED_BLOVER
@@ -5418,7 +5422,7 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
                 aPlant->mWakeUpEndTimeNs = ownerNowNs + 1'000'000'000;
             }
 
-            p.mState = PlantState::STATE_DOINGSPECIAL;
+            BeginPlantSpecial(p, ownerNowNs);
             p.PlayBodyReanim(ownerNowNs, ReanimTrackId::anim_crumble, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
             p.mApp->PlayFoley(FoleyType::FOLEY_COFFEE);
     },  // 35 SEED_INSTANT_COFFEE

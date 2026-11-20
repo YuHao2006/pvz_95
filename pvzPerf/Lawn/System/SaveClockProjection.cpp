@@ -74,7 +74,7 @@ template<class T> std::int64_t EncodeAt(const T& v,std::size_t p,std::int64_t ra
     if(k==Kind::None||k==Kind::Raw)return raw;
     if constexpr(std::is_same_v<T,GridItem>) if(k==Kind::Health)return static_cast<std::int64_t>(v.mBrainHealth)*10'000'000;
     if constexpr(std::is_same_v<T,Plant>) {
-        if(k==Kind::Disappear && v.mSquished)return ReanimClock::Subtract(raw,now);
+        if(k==Kind::Disappear && (v.mSquished || v.mState==PlantState::STATE_DOINGSPECIAL))return ReanimClock::Subtract(raw,now);
         if(k==Kind::Disappear && raw==0)return 2'000'000'000;
     }
     if constexpr(std::is_same_v<T,Zombie>) {
@@ -119,8 +119,8 @@ template<class T> void BindAt(T& v) {
     Fields(v,[&](std::size_t p,Kind k){
         if(k==Kind::None||k==Kind::Raw||k==Kind::Health)return;
         std::int64_t raw;std::memcpy(&raw,reinterpret_cast<unsigned char*>(&v)+p,8);
-        // A squished plant with zero remaining is alive for its final tick.
-        if constexpr(std::is_same_v<T,Plant>) if(k==Kind::Disappear && v.mSquished)k=Kind::SignedEnd;
+        // A plant with an active disappearance counter at zero is alive for its final tick.
+        if constexpr(std::is_same_v<T,Plant>) if(k==Kind::Disappear && (v.mSquished || v.mState==PlantState::STATE_DOINGSPECIAL))k=Kind::SignedEnd;
         if((k==Kind::End||k==Kind::ShootingEnd||k==Kind::SlotEnd||k==Kind::Disappear||k==Kind::Transparency)&&raw==0)return;
         if(k==Kind::Fade&&raw==-1)return;
         if(k==Kind::SlotEnd&&raw==INT64_MIN)
