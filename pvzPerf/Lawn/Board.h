@@ -375,7 +375,7 @@ public:
 	unsigned int					ZombieSlotOf(const Zombie* theZombie);
 	bool							IterateZombiesInRow(int theRow, Zombie*& theZombie);
 	// 纯行段（不含侧 Boss；供主动排除 Boss 的裸 row== 查询——用户裁决
-	// 割草机/钉耙/土豆灯偏离 1073，见 Board.cpp 注）
+	// 割草机/钉耙偏离 1073，见 Board.cpp 注）
 	bool							IterateZombiesInRowOnly(int theRow, Zombie*& theZombie);
 	// 多行区间（行主序 rLo..rHi 各行段 + 尾吐全部侧 Boss；行过滤交循环体
 	// 原样保留的检查——统一候选超集纪律，见 Board.cpp 注）
