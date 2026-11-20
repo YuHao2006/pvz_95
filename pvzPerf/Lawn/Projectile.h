@@ -111,7 +111,7 @@ public:
         const int aHeight = aRow.mH > 0 ? aRow.mH : mHeight - aRow.mH;
         return Rect(mX + aRow.mDX, mY + aRow.mDY, aWidth, aHeight);
     }
-    void                    UpdateNormalMotion();
+    void                    UpdateNormalMotion(float motionTicks, double ageTicks);
     [[nodiscard]] Plant*                  FindCollisionTargetPlant();
     void                    ConvertToFireball(int theGridX);
     void                    ConvertToSnowPea(int theGridX);
