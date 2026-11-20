@@ -5722,47 +5722,34 @@ void Plant::Fire(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t
         ? kFireOrigin[(int)mSeedType][(int)thePlantWeapon]
         : kFireOriginDefault;
 
-    int aOriginX, aOriginY;
-    if (mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_REPEATER)
+    int aOriginX = static_cast<int>(mX);
+    int aOriginY = static_cast<int>(mY);
+    switch (mSeedType)
+    {
+    case SeedType::SEED_PEASHOOTER:
+    case SeedType::SEED_SNOWPEA:
+    case SeedType::SEED_REPEATER:
+    case SeedType::SEED_LEFTPEATER:
+    case SeedType::SEED_GATLINGPEA:
+    case SeedType::SEED_SPLITPEA:
     {
         int aOffsetX, aOffsetY;
         GetPeaHeadOffset(ownerNowNs, aOffsetX, aOffsetY);
-        aOriginX = (mX) + aOffsetX + 24;
-        aOriginY = (mY) + aOffsetY - 33;
-    }
-    else if (mSeedType == SeedType::SEED_LEFTPEATER)
-    {
-        int aOffsetX, aOffsetY;
-        GetPeaHeadOffset(ownerNowNs, aOffsetX, aOffsetY);
-        aOriginX = (mX) - aOffsetX + 27;
-        aOriginY = (mY) + aOffsetY - 33;
-    }
-    else if (mSeedType == SeedType::SEED_GATLINGPEA)
-    {
-        int aOffsetX, aOffsetY;
-        GetPeaHeadOffset(ownerNowNs, aOffsetX, aOffsetY);
-        aOriginX = (mX) + aOffsetX + 34;
-        aOriginY = (mY) + aOffsetY - 33;
-    }
-    else if (mSeedType == SeedType::SEED_SPLITPEA)
-    {
-        int aOffsetX, aOffsetY;
-        GetPeaHeadOffset(ownerNowNs, aOffsetX, aOffsetY);
-        aOriginY = (mY) + aOffsetY - 33;
-
-        if (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY)
-        {
-            aOriginX = (mX) + aOffsetX - 64;
-        }
+        aOriginY += aOffsetY - 33;
+        if (mSeedType == SeedType::SEED_LEFTPEATER)
+            aOriginX += 27 - aOffsetX;
+        else if (mSeedType == SeedType::SEED_GATLINGPEA)
+            aOriginX += aOffsetX + 34;
+        else if (mSeedType == SeedType::SEED_SPLITPEA && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY)
+            aOriginX += aOffsetX - 64;
         else
-        {
-            aOriginX = (mX) + aOffsetX + 24;
-        }
+            aOriginX += aOffsetX + 24;
+        break;
     }
-    else
-    {
-        aOriginX = static_cast<int>(mX) + aFireRow.mDx;
-        aOriginY = static_cast<int>(mY) + aFireRow.mDy;
+    default:
+        aOriginX += aFireRow.mDx;
+        aOriginY += aFireRow.mDy;
+        break;
     }
     if (mBoard->GetFlowerPotAt(mPlantCol, mRow))
     {
