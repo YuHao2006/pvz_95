@@ -2060,7 +2060,7 @@ Zombie* Plant::FindSquashTarget()
             Rect aZombieRect = aZombie->GetZombieRect();
 
             if ((
-                    aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT && aZombieRect.mX < (mX) + 20
+                    aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT && aZombieRect.mX < static_cast<int>(mX) + 20
                 ) || (
                     aZombie->mZombiePhase != ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT &&
                     aZombie->mZombiePhase != ZombiePhase::PHASE_POLEVAULTER_IN_VAULT &&
