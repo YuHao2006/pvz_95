@@ -932,8 +932,9 @@ void Projectile::DoImpact(Zombie* theZombie)
 		theZombie->TakeDamage(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), GetProjectileDef().mDamage, aDamageFlags);
 	}
 
-	float aLastPosX = mPosX - Sexy::UpdateDelta(mVelX);
-	float aLastPosY = mPosY + mPosZ - Sexy::UpdateDelta(mVelY + mVelZ);
+	const float motionTicks = mMotionType == ProjectileMotion::MOTION_LOBBED ? 1.0f : static_cast<float>(Sexy::gUpdateTicks);
+	const float aLastPosX = mPosX - mVelX * motionTicks;
+	const float aLastPosY = mPosY + mPosZ - (mVelY + mVelZ) * motionTicks;
 	ParticleEffect aEffect = ParticleEffect::PARTICLE_NONE;
 
 	float aSplatPosX = mPosX + 12.0f;
@@ -1086,10 +1087,7 @@ void Projectile::Update()
 
 	mRotation += Sexy::UpdateDelta(mRotationSpeed);
 
-	if (mMotionType == ProjectileMotion::MOTION_LOBBED &&
-		(mProjectileType == ProjectileType::PROJECTILE_COBBIG ||
-		 mProjectileType == ProjectileType::PROJECTILE_KERNEL ||
-		 mProjectileType == ProjectileType::PROJECTILE_BUTTER))
+	if (mMotionType == ProjectileMotion::MOTION_LOBBED)
 	{
 		// Advance gravity, position, roof adjustment and collision in native 10 ms order.
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
