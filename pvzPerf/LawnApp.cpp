@@ -2625,6 +2625,13 @@ SexyString LawnApp::GetCrazyDaveText(int theMessageIndex, DaveDialogueMetadata& 
 	switch (theMessageIndex)
 	{
 	case 201:
+	{
+		// The GBK greeting has a nine-byte prefix and a two-byte full stop.
+		// An unclosed brace in an imported name also hides that final punctuation.
+		const auto aLength = 9 + UiTextVisibleLength(mPlayerInfo->mName, 2, false);
+		theMetadata.fixedTalkLength = static_cast<std::uint8_t>(std::min<std::size_t>(52, aLength));
+		[[fallthrough]];
+	}
 	case 3200:
 		return TodReplaceString(aMessage, UiTextPlaceholder::PlayerName, mPlayerInfo->mName);
 	case 1401: aBaseLength = 31; break;
