@@ -57,8 +57,8 @@ public:
     void                    Die();
     void                    DoImpact(Zombie* theZombie);
     void                    UpdateMotion(float motionTicks, double ageTicks);
-    void                    CheckForCollision();
-    [[nodiscard]] Zombie*                 FindCollisionTarget();
+    void                    CheckForCollision(double ageTicks);
+    [[nodiscard]] Zombie*                 FindCollisionTarget(double ageTicks);
     void                    UpdateLobMotion(float motionTicks, double ageTicks);
     void                    CheckForHighGround();
     bool                    CantHitHighGround();

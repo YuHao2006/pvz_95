@@ -260,7 +260,7 @@ bool Projectile::PeaAboutToHitTorchwood()
 }
 
 //0x46CD40
-Zombie* Projectile::FindCollisionTarget()
+Zombie* Projectile::FindCollisionTarget(double ageTicks)
 {
 	if (PeaAboutToHitTorchwood())  // ������桱��ԭ������δ����������ڲ���о�������
 		return nullptr;
@@ -283,7 +283,7 @@ Zombie* Projectile::FindCollisionTarget()
 			}
 
 			if (mProjectileType == ProjectileType::PROJECTILE_STAR && aZombie->mZombieType == ZombieType::ZOMBIE_DIGGER &&
-				mVelX >= 0.0f && ProjectileAge(*this) < 25)
+				mVelX >= 0.0f && ageTicks < 25)
 			{
 				continue;
 			}
@@ -305,9 +305,9 @@ Zombie* Projectile::FindCollisionTarget()
 }
 
 //0x46CE80
-void Projectile::CheckForCollision()
+void Projectile::CheckForCollision(double ageTicks)
 {
-	if (mMotionType == ProjectileMotion::MOTION_PUFF && ProjectileAge(*this) >= 75)
+	if (mMotionType == ProjectileMotion::MOTION_PUFF && ageTicks >= 75)
 	{
 		Die();
 		return;
@@ -351,7 +351,7 @@ void Projectile::CheckForCollision()
 		return;
 	}
 
-	Zombie* aZombie = FindCollisionTarget();
+	Zombie* aZombie = FindCollisionTarget(ageTicks);
 	if (aZombie)
 	{
 		if (aZombie->mOnHighGround && CantHitHighGround())
@@ -621,7 +621,7 @@ void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 	}
 	else
 	{
-		aZombie = FindCollisionTarget();
+		aZombie = FindCollisionTarget(ageTicks);
 	}
 
 	float aGroundZ = 80.0f;
@@ -676,80 +676,13 @@ namespace
 {
 // Projectile::UpdateNormalMotion 分发表：表内匿名 lambda = 原 case 体逐句迁移；
 // default（STRAIGHT/LOBBED/PUFF 直进）具名并被缺槽/越界复用。
-using ProjMotionFn = void (*)(Projectile&);
+using ProjMotionFn = void (*)(Projectile&, float, double);
 
 // 原 else（无 case 的 0/1/5 型与表外值共用）
-void ProjMotionDefault(Projectile& p)
+void ProjMotionDefault(Projectile& p, float ticks, double)
 {
-	p.mPosX += Sexy::UpdateDelta(kStraightProjectileSpeed);
+	p.mPosX += kStraightProjectileSpeed * ticks;
 }
-
-// Entries are indexed by motion type up to, but excluding, homing.
-constexpr ProjMotionFn kProjMotionCases[(int)ProjectileMotion::MOTION_HOMING] = {
-    &ProjMotionDefault,  // 0 MOTION_STRAIGHT（原 else）
-    &ProjMotionDefault,  // 1 MOTION_LOBBED（原 else）
-    // 原 case MOTION_THREEPEATER
-    [](Projectile& p)
-    {
-        p.mPosX += Sexy::UpdateDelta(p.mVelX);
-        p.mPosY += Sexy::UpdateDelta(p.mVelY);
-        p.mVelY *= std::max(0.0f, 1.0f - Sexy::UpdateDelta(0.03f));
-        p.mShadowY += Sexy::UpdateDelta(p.mVelY);
-    },  // 2 MOTION_THREEPEATER
-    // 原 case MOTION_BEE
-    [](Projectile& p)
-    {
-        if (ProjectileAge(p) < 60)
-            p.mPosY -= Sexy::UpdateDelta(0.5f);
-        p.mPosX += Sexy::UpdateDelta(p.mVelX);
-    },  // 3 MOTION_BEE
-    // 原 case MOTION_BEE_BACKWARDS
-    [](Projectile& p)
-    {
-        if (ProjectileAge(p) < 60)
-            p.mPosY -= Sexy::UpdateDelta(0.5f);
-        p.mPosX -= Sexy::UpdateDelta(std::fabs(p.mVelX));
-    },  // 4 MOTION_BEE_BACKWARDS
-    &ProjMotionDefault,  // 5 MOTION_PUFF（原 else）
-    // 原 case MOTION_BACKWARDS
-    [](Projectile& p)
-    {
-        p.mPosX -= Sexy::UpdateDelta(std::fabs(p.mVelX));
-    },  // 6 MOTION_BACKWARDS
-    // 原 case MOTION_STAR
-    [](Projectile& p)
-    {
-        const double turnAge = StarTurnAge(*p.mBoard);
-        const double step = Sexy::gUpdateTicks;
-        const double straightTicks = std::clamp(ProjectileAge(p) - turnAge, 0.0, step);
-        const float starTicks = static_cast<float>(step - straightTicks);
-        p.mPosX += p.mVelX * starTicks;
-        p.mPosY += p.mVelY * starTicks;
-        p.mShadowY += p.mVelY * starTicks;
-        if (starTicks > 0.0f && p.mVelY != 0.0f)
-            p.mRow = p.mBoard->PixelToGridYKeepOnBoard(p.mPosX, p.mPosY);
-
-        if (straightTicks > 0.0)
-        {
-            p.mMotionType = ProjectileMotion::MOTION_STRAIGHT;
-            p.mPosX += kStraightProjectileSpeed * static_cast<float>(straightTicks);
-        }
-    },  // 7 MOTION_STAR
-    // 原 case MOTION_FLOAT_OVER
-    [](Projectile& p)
-    {
-        if (p.mVelZ < 0.0f)
-        {
-            p.mVelZ += Sexy::UpdateDelta(0.002f);
-            p.mVelZ = std::min(p.mVelZ, 0.0f);
-            p.mPosY += Sexy::UpdateDelta(p.mVelZ);
-            p.mRotation = 0.3f - 0.7f * p.mVelZ * PI * 0.25f;
-        }
-        p.mPosX += Sexy::UpdateDelta(0.4f);
-    },  // 8 MOTION_FLOAT_OVER
-};
-static_assert(sizeof(kProjMotionCases) / sizeof(kProjMotionCases[0]) ==
-    (int)ProjectileMotion::MOTION_HOMING, "kProjMotionCases 槽位数须与 ProjectileMotion 枚举同步");
 
 void UpdateHomingMotion(Projectile& p, float ticks, double ageTicks)
 {
@@ -773,6 +706,75 @@ void UpdateHomingMotion(Projectile& p, float ticks, double ageTicks)
     p.mShadowY += p.mVelY * ticks;
     p.mRow = p.mBoard->PixelToGridYKeepOnBoard(p.mPosX, p.mPosY);
 }
+
+// Indexed by ProjectileMotion.
+constexpr ProjMotionFn kProjMotionCases[] = {
+    &ProjMotionDefault,  // 0 MOTION_STRAIGHT（原 else）
+    &ProjMotionDefault,  // 1 MOTION_LOBBED（原 else）
+    // 原 case MOTION_THREEPEATER
+    [](Projectile& p, float ticks, double)
+    {
+        p.mPosX += p.mVelX * ticks;
+        p.mPosY += p.mVelY * ticks;
+        p.mVelY *= std::max(0.0f, 1.0f - 0.03f * ticks);
+        p.mShadowY += p.mVelY * ticks;
+    },  // 2 MOTION_THREEPEATER
+    // 原 case MOTION_BEE
+    [](Projectile& p, float ticks, double ageTicks)
+    {
+        if (ageTicks < 60)
+            p.mPosY -= 0.5f * ticks;
+        p.mPosX += p.mVelX * ticks;
+    },  // 3 MOTION_BEE
+    // 原 case MOTION_BEE_BACKWARDS
+    [](Projectile& p, float ticks, double ageTicks)
+    {
+        if (ageTicks < 60)
+            p.mPosY -= 0.5f * ticks;
+        p.mPosX -= std::fabs(p.mVelX) * ticks;
+    },  // 4 MOTION_BEE_BACKWARDS
+    &ProjMotionDefault,  // 5 MOTION_PUFF（原 else）
+    // 原 case MOTION_BACKWARDS
+    [](Projectile& p, float ticks, double)
+    {
+        p.mPosX -= std::fabs(p.mVelX) * ticks;
+    },  // 6 MOTION_BACKWARDS
+    // 原 case MOTION_STAR
+    [](Projectile& p, float ticks, double ageTicks)
+    {
+        const double turnAge = StarTurnAge(*p.mBoard);
+        const double step = ticks;
+        const double straightTicks = std::clamp(ageTicks - turnAge, 0.0, step);
+        const float starTicks = static_cast<float>(step - straightTicks);
+        p.mPosX += p.mVelX * starTicks;
+        p.mPosY += p.mVelY * starTicks;
+        p.mShadowY += p.mVelY * starTicks;
+        if (starTicks > 0.0f && p.mVelY != 0.0f)
+            p.mRow = p.mBoard->PixelToGridYKeepOnBoard(p.mPosX, p.mPosY);
+
+        if (straightTicks > 0.0)
+        {
+            p.mMotionType = ProjectileMotion::MOTION_STRAIGHT;
+            p.mPosX += kStraightProjectileSpeed * static_cast<float>(straightTicks);
+        }
+    },  // 7 MOTION_STAR
+    // 原 case MOTION_FLOAT_OVER
+    [](Projectile& p, float ticks, double)
+    {
+        if (p.mVelZ < 0.0f)
+        {
+            p.mVelZ += 0.002f * ticks;
+            p.mVelZ = std::min(p.mVelZ, 0.0f);
+            p.mPosY += p.mVelZ * ticks;
+            p.mRotation = 0.3f - 0.7f * p.mVelZ * PI * 0.25f;
+        }
+        p.mPosX += 0.4f * ticks;
+    },  // 8 MOTION_FLOAT_OVER
+    &UpdateHomingMotion,  // 9 MOTION_HOMING
+};
+static_assert(sizeof(kProjMotionCases) / sizeof(kProjMotionCases[0]) ==
+    (int)ProjectileMotion::MOTION_HOMING + 1, "kProjMotionCases 槽位数须与 ProjectileMotion 枚举同步");
+
 }  // namespace
 
 //0x46D890
@@ -780,15 +782,13 @@ void Projectile::UpdateNormalMotion(float motionTicks, double ageTicks)
 {
     const float startX = mPosX, startY = mPosY, startShadowY = mShadowY;
     const unsigned aMotionIndex = static_cast<unsigned>(mMotionType);
-    if (mMotionType == ProjectileMotion::MOTION_HOMING)
-        UpdateHomingMotion(*this, motionTicks, ageTicks);
-    else if (aMotionIndex < static_cast<unsigned>(ProjectileMotion::MOTION_HOMING))
+    if (aMotionIndex <= static_cast<unsigned>(ProjectileMotion::MOTION_HOMING))
     {
-        kProjMotionCases[aMotionIndex](*this);
+        kProjMotionCases[aMotionIndex](*this, motionTicks, ageTicks);
     }
     else
     {
-        ProjMotionDefault(*this);
+        ProjMotionDefault(*this, motionTicks, ageTicks);
     }
 
 	if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_HIGH_GRAVITY)
@@ -799,7 +799,7 @@ void Projectile::UpdateNormalMotion(float motionTicks, double ageTicks)
 
 	if (mProjectileType != ProjectileType::PROJECTILE_SPIKE || mMotionType == ProjectileMotion::MOTION_HOMING)
 	{
-		CheckForCollision();
+		CheckForCollision(ageTicks);
 		CheckForHighGround();
 		return;
 	}
@@ -815,7 +815,7 @@ void Projectile::UpdateNormalMotion(float motionTicks, double ageTicks)
 		mPosX = std::lerp(startX, endX, t);
 		mPosY = std::lerp(startY, endY, t);
 		mShadowY = std::lerp(startShadowY, endShadowY, t);
-		CheckForCollision();
+		CheckForCollision(ageTicks);
 		if (!mDead)
 			CheckForHighGround();
 		// The hit box advances after collision tests at each 10 ms boundary.
@@ -1093,9 +1093,11 @@ void Projectile::Update()
 	mRotation += Sexy::UpdateDelta(mRotationSpeed);
 
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED ||
+		(mProjectileType == ProjectileType::PROJECTILE_STAR &&
+		 (mMotionType == ProjectileMotion::MOTION_STAR || mMotionType == ProjectileMotion::MOTION_STRAIGHT)) ||
 		(mMotionType == ProjectileMotion::MOTION_HOMING && mProjectileType == ProjectileType::PROJECTILE_SPIKE))
 	{
-		// Gravity and homing steering both feed the next native step.
+		// Gravity, star turns and homing steering feed the next native step.
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 		const auto firstTick = previousAgeNs / tickNs + 1;
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
