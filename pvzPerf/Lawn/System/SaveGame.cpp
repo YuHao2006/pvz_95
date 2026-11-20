@@ -686,6 +686,12 @@ bool RestoreLegacyDance(SaveGameContext& context, Reanimation& animation,
         if (target == tracks + count) return false;
         target->mAttachmentID = old.mAttachmentID;
     }
+    if (animation.mVariant & 2u)
+    {
+        // GOTY leaders hid a separate pointing hand. The 1051 hand is one layer.
+        tracks[count - 2].mRenderGroup = RENDER_GROUP_HIDDEN;
+        tracks[count - 1].mRenderGroup = RENDER_GROUP_HIDDEN;
+    }
     if (!leader)
     {
         animation.mVariant &= 1u; // Keep the face. This skeleton has no alternate upper arm.
