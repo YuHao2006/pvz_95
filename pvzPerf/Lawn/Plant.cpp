@@ -3336,9 +3336,10 @@ void Plant::UpdateAbilities(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     if (mState == PlantState::STATE_DOINGSPECIAL || mSquished)
     {
         const auto nowNs = ownerNowNs;
-        if (mDisappearEndTimeNs == 0)
+        if (!mSquished && mDisappearEndTimeNs == 0)
             mDisappearEndTimeNs = nowNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs) + 2'000'000'000;
-        if (nowNs > mDisappearEndTimeNs)
+        // A flattened plant dies when its 500-tick counter reaches -1.
+        if (mSquished ? ReanimClock::Subtract(nowNs, mDisappearEndTimeNs) >= 10'000'000 : nowNs > mDisappearEndTimeNs)
         {
             // Do not retire a special before consuming its earlier event in
             // the same interval. A squished/asleep/carried plant still cannot
@@ -3782,6 +3783,8 @@ void Plant::Update(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64
         {
             animation->PrepareTimeAt(animationNowNs);
         }
+    if (mSquished && (!doUpdate || !IsInPlay()))
+        mDisappearEndTimeNs = ReanimClock::Add(mDisappearEndTimeNs, static_cast<std::int64_t>(theLevelDeltaNs));
     if (mShootingEndTimeNs != 0 && (!doUpdate || mIsAsleep || mSquished ||
         mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE || NotOnGround()))
         mShootingEndTimeNs = ReanimClock::Add(mShootingEndTimeNs, static_cast<std::int64_t>(theLevelDeltaNs));
