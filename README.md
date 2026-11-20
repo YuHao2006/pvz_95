@@ -1,8 +1,12 @@
-# pvz_perf
+# pvz_95 · 普通版
 
-基于 [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable) 修改，继续优化《植物大战僵尸》的 CPU 热路径、资源装载、图形提交和跨平台输入。游戏行为以零售 1073 为主要核对依据。
+本项目基于 pvz_perf，在 C++ 业务函数中复刻《植物大战僵尸》95 版。玩法以 95 版可执行文件为准，并与同包原版 1051、英文年度版 1073 交叉核对。[95 版改动与验证记录](docs/95-version-changes.md)
 
-**当前版本：[v4.0.5](https://github.com/YuHao2006/pvz_perf/releases/tag/v4.0.5)。**
+[普通版源码（main）](https://github.com/YuHao2006/pvz_95/tree/main) · [高清版源码（high-resolution-v4.0.3）](https://github.com/YuHao2006/pvz_95/tree/high-resolution-v4.0.3) · [项目许可](LICENSING.md)
+
+上游项目为 [pvz_perf](https://github.com/YuHao2006/pvz_perf) 和 [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable)。
+
+**普通版基底：[v4.0.5](https://github.com/YuHao2006/pvz_perf/releases/tag/v4.0.5)。**
 
 ## 图片素材与版权说明
 
@@ -16,7 +20,7 @@
 
 版本号采用三段规则：**第一个数表示破坏性更新，第二个数表示功能更新，第三个数表示 bug 修复**。兼容性以各版发行说明为准。
 
-## 下载与运行
+## 基底发行包与运行方式
 
 | 发行包 | 系统和图形要求 |
 | --- | --- |
@@ -26,7 +30,7 @@
 | `arm64-android7-vulkan1.0` | Android 7、Armv8-A、Vulkan 1.0；传统纹理绑定 |
 | `wasm-web` | 包含 wasm32／wasm64 与 WebGPU／WebGL 2 四个运行时；支持 Memory64 时自动选 wasm64，否则 wasm32；优先 WebGPU，可在高级设置切换 |
 
-下载入口：[GitHub Releases](https://github.com/YuHao2006/pvz_perf/releases)。Windows ZIP 完整解压到可写目录后运行 `pvz_perf.exe`；需要兼容的 VC++ x64 运行库。Android APK 已包含资源，不需要另拷数据包或在手机安装 Java。设备满足系统版本还不够，CPU、驱动和所需图形格式也必须满足对应要求。
+基底发行包：[pvz_perf Releases](https://github.com/YuHao2006/pvz_perf/releases)。Windows ZIP 完整解压到可写目录后运行 `pvz_perf.exe`；需要兼容的 VC++ x64 运行库。Android APK 已包含资源，不需要另拷数据包或在手机安装 Java。设备满足系统版本还不够，CPU、驱动和所需图形格式也必须满足对应要求。
 
 发行附件同时提供完美用户档、统一无尽基准、图集布局缓存和校验清单。完美档包含坚果包扎术。不要用个人进度覆盖仓库的性能基准。
 
@@ -45,7 +49,7 @@
 
 Android HDR 当前禁用，设置项保留但不可启用；Win7 使用 SDR。桌面缩放配置由 `scale.json` 管理，各后端支持范围见[GPU 提交](docs/archive/performance/gpu-submission.md)。
 
-## 性能与实现
+## 基底性能与实现
 
 公开整局对照采用 **Windows 低功耗核心 LP14、用户控制 11x 倍频**。以下是 v3.2.4 对应测量构建的完整无尽结果，不把后续未复测版本自动标成同一成绩：
 
