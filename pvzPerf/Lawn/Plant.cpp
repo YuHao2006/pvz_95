@@ -1204,8 +1204,7 @@ void Plant::UpdateShooter(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
                 animations[count++]={animation,animation->mPlaybackGeneration};
         start(eventNs);
         // Only newly restarted one-shot attacks inherit this step's elapsed
-        // part. Split Pea also restores/synchronizes its front idle here; that
-        // looping idle must stay synchronized with its already-sampled body.
+        // part.
         const auto animationEventNs=ReanimClock::Subtract(animationNowNs,aNow-eventNs);
         for (int index=0;index<count;++index)
             if (animations[index].animation->mPlaybackGeneration!=animations[index].generation &&
@@ -1303,18 +1302,6 @@ void Plant::UpdateShooter(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
 			/* SEED_SPLITPEA                   */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p)
             {
                 p->FindTargetAndFire(ownerNowNs, visualNowNs, animationNowNs, p->mRow, PlantWeapon::WEAPON_SECONDARY);
-
-                // 1073 00463200: the second back shot must not reuse the front
-                // head's previous shooting state. Keep the 25-tick front trigger.
-                Reanimation* aHeadReanim = p->mApp->ReanimationGet(p->mHeadReanimID);
-
-                Reanimation* aBodyReanim = p->mApp->ReanimationGet(p->mBodyReanimID);
-
-                aHeadReanim->StartBlend(20);
-                aHeadReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
-                aHeadReanim->SetFramesForLayer(ReanimTrackId::anim_head_idle);
-                aHeadReanim->ApplyRate(aBodyReanim->mAnimRate);
-                aHeadReanim->SynchronizePhase(*aBodyReanim);
             },
 			/* SEED_STARFRUIT                  */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) { p->LaunchStarFruit(ownerNowNs); },
 			/* SEED_PUMPKINSHELL               */ kShooterDefaultFire,
