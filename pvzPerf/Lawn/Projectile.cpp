@@ -278,7 +278,8 @@ Zombie* Projectile::FindCollisionTarget()
 				continue;
 			}
 
-			if (mProjectileType == ProjectileType::PROJECTILE_STAR && ProjectileAge(*this) < 25 && mVelX >= 0.0f && aZombie->mZombieType == ZombieType::ZOMBIE_DIGGER)
+			if (mProjectileType == ProjectileType::PROJECTILE_STAR && aZombie->mZombieType == ZombieType::ZOMBIE_DIGGER &&
+				mVelX >= 0.0f && ProjectileAge(*this) < 25)
 			{
 				continue;
 			}
