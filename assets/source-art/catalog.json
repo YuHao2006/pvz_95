@@ -4,7 +4,7 @@
   "masterResolution": "preserve-native-or-approved-source-resolution",
   "masterDownsampledOnImport": false,
   "counts": {
-    "readyImages": 2418,
+    "readyImages": 2460,
     "pendingImages": 0,
     "cards": 6,
     "fontLayers": 24,
@@ -9185,25 +9185,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_body2.png",
-        "sha256": "ca3203106acd868f7d7b4dd0eb29edb55edc030aeaaa25abd63dd5a9904b468d",
+        "sha256": "98cfc64bfe234f8e11374b6c0004a9ccee6213ed372e73c211768f6c68a41611",
         "physicalSize": [
-          60,
-          52
+          120,
+          104
         ],
         "logicalSize": [
           30,
           26
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/ca3203106acd868f7d7b4dd0eb29edb55edc030aeaaa25abd63dd5a9904b468d.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_body2.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_body2.png",
+          "sha256": "f55f4e4b486903dd96708acfb22023a9ac497711e2c758112d74ba8e54bdaa17",
+          "origin": "original",
+          "physicalSize": [
+            30,
+            26
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_body2.png",
+        "sha256": "98cfc64bfe234f8e11374b6c0004a9ccee6213ed372e73c211768f6c68a41611",
+        "physicalSize": [
+          120,
+          104
+        ],
+        "logicalSize": [
+          30,
+          26
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "f55f4e4b486903dd96708acfb22023a9ac497711e2c758112d74ba8e54bdaa17",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/selectorscreen_flower1",
@@ -19637,25 +19665,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_outerleg_upper.png",
-        "sha256": "78b2d032e5669f67f08b4cfcfcfd8fe4386a7bf3796c7e1e6947791f359d5783",
+        "sha256": "b40c3c4867c01980dd3d4c5d665c2377f350e776dad16477a7e1c6ceb0b159cf",
         "physicalSize": [
-          38,
-          76
+          76,
+          152
         ],
         "logicalSize": [
           19,
           38
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/78b2d032e5669f67f08b4cfcfcfd8fe4386a7bf3796c7e1e6947791f359d5783.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_outerleg_upper.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_outerleg_upper.png",
+          "sha256": "d27dd1dd15962e913345e5045be1d95840387e2fef8fcbf3e1d4e93204cac61e",
+          "origin": "original",
+          "physicalSize": [
+            19,
+            38
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_outerleg_upper.png",
+        "sha256": "b40c3c4867c01980dd3d4c5d665c2377f350e776dad16477a7e1c6ceb0b159cf",
+        "physicalSize": [
+          76,
+          152
+        ],
+        "logicalSize": [
+          19,
+          38
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "d27dd1dd15962e913345e5045be1d95840387e2fef8fcbf3e1d4e93204cac61e",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_disco_innerhand",
@@ -22792,25 +22848,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_belt.png",
-        "sha256": "6c9cd88633748cf55db4cd9c02261b2be5fc74306ef5240a7715ddda1a3ddcb1",
+        "sha256": "1fd26053a64f2918ff88cb74848ace10de854858a866b66ea1bf02ced23b831f",
         "physicalSize": [
-          58,
-          32
+          116,
+          64
         ],
         "logicalSize": [
           29,
           16
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/6c9cd88633748cf55db4cd9c02261b2be5fc74306ef5240a7715ddda1a3ddcb1.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_belt.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_belt.png",
+          "sha256": "e27c03cb9d497d70350b9e771fa4d4a177a818dbeb1dddfc48745b5ab982410c",
+          "origin": "original",
+          "physicalSize": [
+            29,
+            16
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_belt.png",
+        "sha256": "1fd26053a64f2918ff88cb74848ace10de854858a866b66ea1bf02ced23b831f",
+        "physicalSize": [
+          116,
+          64
+        ],
+        "logicalSize": [
+          29,
+          16
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "e27c03cb9d497d70350b9e771fa4d4a177a818dbeb1dddfc48745b5ab982410c",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_catapult_driver_innerarm_hand",
@@ -25695,25 +25779,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_earing.png",
-        "sha256": "83cdad5aaf09df9141a220e0728066fcdca591bedbc9a6cb08a5c31e94a44374",
+        "sha256": "524423a042d448508951c6155ec3823a0edb1d781f1364cff1fc1d86f9d3e64e",
         "physicalSize": [
-          22,
-          36
+          44,
+          72
         ],
         "logicalSize": [
           11,
           18
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/83cdad5aaf09df9141a220e0728066fcdca591bedbc9a6cb08a5c31e94a44374.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_earing.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_earing.png",
+          "sha256": "2467e97c23f99bc1ecbc2162436aa23bf943394d26ca073fb20e47699f3103cb",
+          "origin": "original",
+          "physicalSize": [
+            11,
+            18
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_earing.png",
+        "sha256": "524423a042d448508951c6155ec3823a0edb1d781f1364cff1fc1d86f9d3e64e",
+        "physicalSize": [
+          44,
+          72
+        ],
+        "logicalSize": [
+          11,
+          18
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "2467e97c23f99bc1ecbc2162436aa23bf943394d26ca073fb20e47699f3103cb",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_boss_outerarm_hand",
@@ -41197,25 +41309,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_outerleg_foot.png",
-        "sha256": "0b762e2c3752d0b4228a1d5a37a014db33127a846568cacdcd76af82e44a99c7",
+        "sha256": "8749fa071ea735dcb050eccbaa8a5e225d2bbca4d9f82ec502eff5320d4105df",
         "physicalSize": [
-          74,
-          38
+          148,
+          76
         ],
         "logicalSize": [
           37,
           19
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/0b762e2c3752d0b4228a1d5a37a014db33127a846568cacdcd76af82e44a99c7.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_outerleg_foot.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_outerleg_foot.png",
+          "sha256": "41c3125e5e046f6ad0d1cd5a43a950f5905fd24c89f47d10d8c467bff071c3b1",
+          "origin": "original",
+          "physicalSize": [
+            37,
+            19
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_outerleg_foot.png",
+        "sha256": "8749fa071ea735dcb050eccbaa8a5e225d2bbca4d9f82ec502eff5320d4105df",
+        "physicalSize": [
+          148,
+          76
+        ],
+        "logicalSize": [
+          37,
+          19
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "41c3125e5e046f6ad0d1cd5a43a950f5905fd24c89f47d10d8c467bff071c3b1",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/caltrop_blink2",
@@ -64189,25 +64329,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_outerarm_hand.png",
-        "sha256": "40c3fde7d64048fd1e797056fede73082a425eb9fbb5a89a9869f872fffed130",
+        "sha256": "28882e0fc1528c4bb87bd58f0fe9fe39b50d3132f3eaaeb6aa75232efe18089d",
         "physicalSize": [
-          54,
-          52
+          108,
+          104
         ],
         "logicalSize": [
           27,
           26
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/40c3fde7d64048fd1e797056fede73082a425eb9fbb5a89a9869f872fffed130.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_outerarm_hand.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_outerarm_hand.png",
+          "sha256": "51f0cf43e83b919ca7bd074b1fdb511257488f6f565cc517e46da435a3a61419",
+          "origin": "original",
+          "physicalSize": [
+            27,
+            26
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_outerarm_hand.png",
+        "sha256": "28882e0fc1528c4bb87bd58f0fe9fe39b50d3132f3eaaeb6aa75232efe18089d",
+        "physicalSize": [
+          108,
+          104
+        ],
+        "logicalSize": [
+          27,
+          26
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "51f0cf43e83b919ca7bd074b1fdb511257488f6f565cc517e46da435a3a61419",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_charred_impbody4",
@@ -71862,25 +72030,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_outerarm_upper.png",
-        "sha256": "b20cf72b8a57e3c56a7a92feff4879a22899f2e4cf31bf77cec8cca26a8a2a5d",
+        "sha256": "78071148978f0ad3a1314bf0b09f55d5e69f410cc62c04ced41220fe5c6f6202",
         "physicalSize": [
-          46,
-          60
+          92,
+          120
         ],
         "logicalSize": [
           23,
           30
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/b20cf72b8a57e3c56a7a92feff4879a22899f2e4cf31bf77cec8cca26a8a2a5d.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_outerarm_upper.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_outerarm_upper.png",
+          "sha256": "660e012638b2cc84ef4e066a526ac795e095dd70d141c18765f66b1a6b476dfa",
+          "origin": "original",
+          "physicalSize": [
+            23,
+            30
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_outerarm_upper.png",
+        "sha256": "78071148978f0ad3a1314bf0b09f55d5e69f410cc62c04ced41220fe5c6f6202",
+        "physicalSize": [
+          92,
+          120
+        ],
+        "logicalSize": [
+          23,
+          30
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "660e012638b2cc84ef4e066a526ac795e095dd70d141c18765f66b1a6b476dfa",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "images/options_sliderknob2",
@@ -90999,25 +91195,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_colar.png",
-        "sha256": "d785e552e27230d4eed5971f6d4027daf8caf9ba345c773389441c588eef1f88",
+        "sha256": "9da31e872c50ae00bd01d291b187744eb787d9f080ce49fd7f152fec68d84503",
         "physicalSize": [
-          52,
-          106
+          104,
+          212
         ],
         "logicalSize": [
           26,
           53
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/d785e552e27230d4eed5971f6d4027daf8caf9ba345c773389441c588eef1f88.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_colar.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_colar.png",
+          "sha256": "ff5f0eaadace7ab04893b534de479a400936c01f4e5d20a39200caf4dad98177",
+          "origin": "original",
+          "physicalSize": [
+            26,
+            53
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_colar.png",
+        "sha256": "9da31e872c50ae00bd01d291b187744eb787d9f080ce49fd7f152fec68d84503",
+        "physicalSize": [
+          104,
+          212
+        ],
+        "logicalSize": [
+          26,
+          53
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "ff5f0eaadace7ab04893b534de479a400936c01f4e5d20a39200caf4dad98177",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_dancer_innerleg_foot",
@@ -91028,25 +91252,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_innerleg_foot.png",
-        "sha256": "021420911719252e6f9c6c0b922863d535fdd7c6e98f81ef1d37aa3aac23bc47",
+        "sha256": "e9aee90710074a987bbc39f4cc5fd8a5b4a29ae6e5bfd4fd08fd88af8f514d60",
         "physicalSize": [
-          70,
-          38
+          140,
+          76
         ],
         "logicalSize": [
           35,
           19
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/021420911719252e6f9c6c0b922863d535fdd7c6e98f81ef1d37aa3aac23bc47.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_innerleg_foot.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_innerleg_foot.png",
+          "sha256": "cef6c544429c6e1e63a51dbf4450ac1ffa4b376d75ab8e4811c009d64d05cd8e",
+          "origin": "original",
+          "physicalSize": [
+            35,
+            19
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_innerleg_foot.png",
+        "sha256": "e9aee90710074a987bbc39f4cc5fd8a5b4a29ae6e5bfd4fd08fd88af8f514d60",
+        "physicalSize": [
+          140,
+          76
+        ],
+        "logicalSize": [
+          35,
+          19
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "cef6c544429c6e1e63a51dbf4450ac1ffa4b376d75ab8e4811c009d64d05cd8e",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/goldmagnet_leaf2",
@@ -94952,25 +95204,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_innerarm_lower.png",
-        "sha256": "a0226ef0f45638ca716e27baf715f66d07f394f01e37ccac838d1df64ab93cc5",
+        "sha256": "0eb296614979d459196eec623567eb7829d189c6e1143b1bdb1fb9c7d4ea3ee2",
         "physicalSize": [
-          30,
-          46
+          60,
+          92
         ],
         "logicalSize": [
           15,
           23
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/a0226ef0f45638ca716e27baf715f66d07f394f01e37ccac838d1df64ab93cc5.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_innerarm_lower.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_innerarm_lower.png",
+          "sha256": "8aff0f047e7b943d89ba6a9545b38f5d808029d838fd39077e5174841a3ec4c9",
+          "origin": "original",
+          "physicalSize": [
+            15,
+            23
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_innerarm_lower.png",
+        "sha256": "0eb296614979d459196eec623567eb7829d189c6e1143b1bdb1fb9c7d4ea3ee2",
+        "physicalSize": [
+          60,
+          92
+        ],
+        "logicalSize": [
+          15,
+          23
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "8aff0f047e7b943d89ba6a9545b38f5d808029d838fd39077e5174841a3ec4c9",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/gloomshroom_head",
@@ -100303,25 +100583,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_innerarm_hand.png",
-        "sha256": "6c0e843a4385dc4702a286ebea03daacf16e268ef91280e6d43a0571dfed1750",
+        "sha256": "6318618f1aa415c236925f93f341f9c68aa5fcdb1d6da42b5b5f96c3ffc1390f",
         "physicalSize": [
-          42,
-          50
+          84,
+          100
         ],
         "logicalSize": [
           21,
           25
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/6c0e843a4385dc4702a286ebea03daacf16e268ef91280e6d43a0571dfed1750.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_innerarm_hand.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_innerarm_hand.png",
+          "sha256": "97c31039bcb647e7277b4d5cc66315a590befa2984021e444f00049c4af8bbc6",
+          "origin": "original",
+          "physicalSize": [
+            21,
+            25
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_innerarm_hand.png",
+        "sha256": "6318618f1aa415c236925f93f341f9c68aa5fcdb1d6da42b5b5f96c3ffc1390f",
+        "physicalSize": [
+          84,
+          100
+        ],
+        "logicalSize": [
+          21,
+          25
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "97c31039bcb647e7277b4d5cc66315a590befa2984021e444f00049c4af8bbc6",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_charred_zamboni8",
@@ -105479,25 +105787,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_innerarm_upper.png",
-        "sha256": "5a5174ec82dfd52257dd6473624714ac51f341dbc12c3f99d3f28dcfc0f24616",
+        "sha256": "1d7a29c7195fa4b22f6b56f19958204cd0bfefc7ad593490a62972a6c6b9080a",
         "physicalSize": [
-          30,
-          44
+          60,
+          88
         ],
         "logicalSize": [
           15,
           22
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/5a5174ec82dfd52257dd6473624714ac51f341dbc12c3f99d3f28dcfc0f24616.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_innerarm_upper.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_innerarm_upper.png",
+          "sha256": "f81bd62079f800bca4b881ab15d698903abdf895e31f640176eb90d95a7ceeb6",
+          "origin": "original",
+          "physicalSize": [
+            15,
+            22
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_innerarm_upper.png",
+        "sha256": "1d7a29c7195fa4b22f6b56f19958204cd0bfefc7ad593490a62972a6c6b9080a",
+        "physicalSize": [
+          60,
+          88
+        ],
+        "logicalSize": [
+          15,
+          22
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "f81bd62079f800bca4b881ab15d698903abdf895e31f640176eb90d95a7ceeb6",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/gatlingpea_blink1",
@@ -115396,25 +115732,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_body1.png",
-        "sha256": "5831bc29f51a92de11774a36e3b2fe453e55144be1025a4623964c594465057d",
+        "sha256": "7055f2be725bcbf1c1551049fdda668b0fd388ebe55214b1e0b0d81aec6899c6",
         "physicalSize": [
-          128,
-          118
+          256,
+          236
         ],
         "logicalSize": [
           64,
           59
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/5831bc29f51a92de11774a36e3b2fe453e55144be1025a4623964c594465057d.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_body1.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_body1.png",
+          "sha256": "b39eb6ebd03c0df818387157b78fd802863620f44ea46888e9bf9de9a16b68b2",
+          "origin": "original",
+          "physicalSize": [
+            64,
+            59
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_body1.png",
+        "sha256": "7055f2be725bcbf1c1551049fdda668b0fd388ebe55214b1e0b0d81aec6899c6",
+        "physicalSize": [
+          256,
+          236
+        ],
+        "logicalSize": [
+          64,
+          59
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "b39eb6ebd03c0df818387157b78fd802863620f44ea46888e9bf9de9a16b68b2",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/crazydave_pot_inside",
@@ -117673,7 +118037,7 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer__head.png",
-        "sha256": "774bdbfbb4fc707ec47de734b62abfb0301e07477bd3394804fc35281707bd70",
+        "sha256": "4bddcf1ef0dbb5faa7a8ce286b2c8f6d54d32a573ba0c8e2e8857f9b8cc8ba5b",
         "physicalSize": [
           212,
           192
@@ -117681,74 +118045,13 @@
         "logicalSize": [
           53,
           48
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/774bdbfbb4fc707ec47de734b62abfb0301e07477bd3394804fc35281707bd70.webp"
+        ]
       },
       "status": "ready",
       "history": {
-        "id": "reanim/zombie_dancer__head",
-        "master": "assets/source-art/archive/2026-11-16-pre-library/corrections/package4x-staging-20261116/reanim__zombie_dancer__head-4x.png",
-        "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer__head--015f328d55ec520a--a8601fc4809d.png",
-        "actualSourcePixelScale": [
-          3.9622641509433962,
-          3.9583333333333335
-        ],
-        "sourceColourCalibration": null,
-        "semanticAlphaSource": null,
-        "logicalSize": [
-          53,
-          48
-        ],
-        "physicalSize": [
-          212,
-          192
-        ],
-        "method": "native-source-needs-registration-validation + exact premultiplied affine recipe directly at 4x",
-        "validation": {
-          "alphaMAEAgainst2x": 0.9948899371069182,
-          "visibleRGBMAEAgainst2x": 2.734598204413781,
-          "exactRecipeProof": {
-            "approved2xRecipeAlphaMAE": 0.0,
-            "approved2xRecipeVisibleRGBMAE": 0.0,
-            "recipe": {
-              "original": "assets/runtime/reanim/Zombie_dancer__head.png",
-              "file": "current/reanim/zombie_dancer__head.png",
-              "logicalSize": [
-                53,
-                48
-              ],
-              "physicalSize": [
-                106,
-                96
-              ],
-              "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer__head--015f328d55ec520a--a8601fc4809d.png",
-              "sourceSha256": "16ba18cc8417b415d8d0e0a55f528184c311cad8516bbf894135987bebb524b4",
-              "mapping": {
-                "pixelPerLogical": [
-                  3.9622641509433962,
-                  3.9583333333333335
-                ],
-                "sourceFrameOrigin": [
-                  0.0,
-                  0.0
-                ],
-                "logicalDrawRect": [
-                  0.5047619047619047,
-                  0.0,
-                  52.49523809523809,
-                  48.0
-                ],
-                "originalLogicalCanvas": [
-                  53,
-                  48
-                ]
-              }
-            },
-            "sampler": "original premultiplied bicubic affine"
-          }
-        },
-        "status": "registered-4x-source-staged",
-        "active": false
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "9c380c71c6aebd4fab6d139a6d3c97d36e772749af6c44c966876fbe30b1b13a",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
       },
       "sources": [
         {
@@ -117765,15 +118068,14 @@
         }
       ],
       "category": "Reanim",
-      "group": "reanim/zombie_backup",
+      "group": "Zombie_dancer",
       "owners": [
-        "reanim/zombie_backup",
-        "reanim/zombie_disco"
+        "Zombie_dancer"
       ],
       "original": "assets/runtime/reanim/Zombie_dancer__head.png",
       "export4x": {
         "path": "assets/high-resolution/exports4x/reanim/zombie_dancer__head.png",
-        "pixelScale": 4,
+        "sha256": "4bddcf1ef0dbb5faa7a8ce286b2c8f6d54d32a573ba0c8e2e8857f9b8cc8ba5b",
         "physicalSize": [
           212,
           192
@@ -117781,9 +118083,7 @@
         "logicalSize": [
           53,
           48
-        ],
-        "sha256": "774bdbfbb4fc707ec47de734b62abfb0301e07477bd3394804fc35281707bd70",
-        "thumbnail": "out/media/hd-library-thumbnails/774bdbfbb4fc707ec47de734b62abfb0301e07477bd3394804fc35281707bd70.webp"
+        ]
       },
       "sourceKinds": [
         "native",
@@ -149292,25 +149592,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_outerarm_lower.png",
-        "sha256": "bbb1e6212f934fa826ff45005d1fcf0361d237e3d2cb3d31c6026e3704cf0e5a",
+        "sha256": "268696870fa39151965ce16e81f0518d355d207c44d886a19bc575e220541d4e",
         "physicalSize": [
-          34,
-          54
+          68,
+          108
         ],
         "logicalSize": [
           17,
           27
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/bbb1e6212f934fa826ff45005d1fcf0361d237e3d2cb3d31c6026e3704cf0e5a.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_outerarm_lower.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_outerarm_lower.png",
+          "sha256": "99e2c71330f72c76225d8ac38baf16edd013ae5c9ae33744a6b23186b0643653",
+          "origin": "original",
+          "physicalSize": [
+            17,
+            27
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_outerarm_lower.png",
+        "sha256": "268696870fa39151965ce16e81f0518d355d207c44d886a19bc575e220541d4e",
+        "physicalSize": [
+          68,
+          108
+        ],
+        "logicalSize": [
+          17,
+          27
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "99e2c71330f72c76225d8ac38baf16edd013ae5c9ae33744a6b23186b0643653",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_digger_outerarm_lower",
@@ -200144,25 +200472,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_outerleg_lower.png",
-        "sha256": "6f596617e1f46ca4b841c7743c82b6a1ed157995e996c46db5f78180ba0931b4",
+        "sha256": "ba79c14ba5d7e016e37a4882cfadeffe32fd225687d955d47d54a77bc928be5a",
         "physicalSize": [
-          52,
-          84
+          104,
+          168
         ],
         "logicalSize": [
           26,
           42
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/6f596617e1f46ca4b841c7743c82b6a1ed157995e996c46db5f78180ba0931b4.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_outerleg_lower.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_outerleg_lower.png",
+          "sha256": "e3014d8dd26a7c626aa1d3786ed7336a35e2bc66b454914b4559ccb87bd57fb7",
+          "origin": "original",
+          "physicalSize": [
+            26,
+            42
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_outerleg_lower.png",
+        "sha256": "ba79c14ba5d7e016e37a4882cfadeffe32fd225687d955d47d54a77bc928be5a",
+        "physicalSize": [
+          104,
+          168
+        ],
+        "logicalSize": [
+          26,
+          42
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "e3014d8dd26a7c626aa1d3786ed7336a35e2bc66b454914b4559ccb87bd57fb7",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_catapult_driver_innerleg_lower",
@@ -207297,25 +207653,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_innerleg_upper.png",
-        "sha256": "66153ec363a41d66c1a262d0f9743f0f2de2e1ae8ab6032dee9a73cd67e00d99",
+        "sha256": "d77f35b09adeabd44726aff64e55e6a1e6326a65c8ceb6361895bd6dede1d822",
         "physicalSize": [
-          44,
-          94
+          88,
+          188
         ],
         "logicalSize": [
           22,
           47
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/66153ec363a41d66c1a262d0f9743f0f2de2e1ae8ab6032dee9a73cd67e00d99.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_innerleg_upper.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_innerleg_upper.png",
+          "sha256": "33830493e871e72a0f983f3d7c3077d5dc3503cdd0f7412613d524e5fe6f6344",
+          "origin": "original",
+          "physicalSize": [
+            22,
+            47
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_innerleg_upper.png",
+        "sha256": "d77f35b09adeabd44726aff64e55e6a1e6326a65c8ceb6361895bd6dede1d822",
+        "physicalSize": [
+          88,
+          188
+        ],
+        "logicalSize": [
+          22,
+          47
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "33830493e871e72a0f983f3d7c3077d5dc3503cdd0f7412613d524e5fe6f6344",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/magnetshroom_idle_electric2",
@@ -209805,25 +210189,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_hair.png",
-        "sha256": "21d7a2309e960eeb7d30da384cef2fac203ffd0e3dc45f89002825bade77abba",
+        "sha256": "0e7c3d052df4f397f42f3990d744242a7f4595c35bead788cf5ea41d16fb69ed",
         "physicalSize": [
-          140,
-          100
+          280,
+          200
         ],
         "logicalSize": [
           70,
           50
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/21d7a2309e960eeb7d30da384cef2fac203ffd0e3dc45f89002825bade77abba.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_hair.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_hair.png",
+          "sha256": "8f6ca4ccb15d63971914309afaa043c6d27e79dc0da865ab4ae28d729181b07a",
+          "origin": "original",
+          "physicalSize": [
+            70,
+            50
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_hair.png",
+        "sha256": "0e7c3d052df4f397f42f3990d744242a7f4595c35bead788cf5ea41d16fb69ed",
+        "physicalSize": [
+          280,
+          200
+        ],
+        "logicalSize": [
+          70,
+          50
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "8f6ca4ccb15d63971914309afaa043c6d27e79dc0da865ab4ae28d729181b07a",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_innerarm_lower",
@@ -210110,25 +210522,53 @@
       ],
       "current": {
         "path": "assets/high-resolution/current/reanim/zombie_dancer_outerleg_toe.png",
-        "sha256": "3150abc2935fb554f5695a100cfd83ed158e54e53c5700de68388d5863a5d981",
+        "sha256": "81c45902ce73a6384354516429e155b1bf50da60ad9c1207f903b9b563e48b2f",
         "physicalSize": [
-          46,
-          38
+          92,
+          76
         ],
         "logicalSize": [
           23,
           19
-        ],
-        "thumbnail": "out/media/hd-library-thumbnails/3150abc2935fb554f5695a100cfd83ed158e54e53c5700de68388d5863a5d981.webp"
+        ]
       },
-      "status": "outside-current-build-scope",
+      "status": "ready",
       "category": "Reanim",
-      "group": "reanim/未引用或共享",
-      "owners": [],
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
       "original": "assets/runtime/reanim/Zombie_dancer_outerleg_toe.png",
-      "sources": [],
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_outerleg_toe.png",
+          "sha256": "21a5eb7e49e66c9245033f70e3422768d07363338d9554d59e25624ee1f901d4",
+          "origin": "original",
+          "physicalSize": [
+            23,
+            19
+          ]
+        }
+      ],
       "sourceKinds": [],
-      "masters": []
+      "masters": [],
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_outerleg_toe.png",
+        "sha256": "81c45902ce73a6384354516429e155b1bf50da60ad9c1207f903b9b563e48b2f",
+        "physicalSize": [
+          92,
+          76
+        ],
+        "logicalSize": [
+          23,
+          19
+        ]
+      },
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "21a5eb7e49e66c9245033f70e3422768d07363338d9554d59e25624ee1f901d4",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     },
     {
       "id": "reanim/zombie_polevaulter_hair",
@@ -306769,6 +307209,1326 @@
       "sourceKinds": [
         "native"
       ]
+    },
+    {
+      "id": "particles/zombiebackupdancerhead",
+      "sources": [
+        {
+          "path": "assets/runtime/particles/ZombieBackupDancerHead.png",
+          "sha256": "b09fb68e4de1c5ef3495e6b585d6a70779f48818d010591f78c39952e9e3335b",
+          "origin": "original",
+          "physicalSize": [
+            71,
+            78
+          ]
+        }
+      ],
+      "kind": "particles",
+      "aliases": [
+        "particles/zombiebackupdancerhead.png",
+        "particles/zombiebackupdancerhead"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/particles/zombiebackupdancerhead.png",
+        "sha256": "12fded82b77bb95fcabb87a0aef5ec0416e8b20abc8fa7d3716764d8ddfd84da",
+        "physicalSize": [
+          284,
+          312
+        ],
+        "logicalSize": [
+          71,
+          78
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/particles/ZombieBackupDancerHead.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/particles/zombiebackupdancerhead.png",
+        "sha256": "12fded82b77bb95fcabb87a0aef5ec0416e8b20abc8fa7d3716764d8ddfd84da",
+        "physicalSize": [
+          284,
+          312
+        ],
+        "logicalSize": [
+          71,
+          78
+        ]
+      },
+      "category": "Particles",
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "b09fb68e4de1c5ef3495e6b585d6a70779f48818d010591f78c39952e9e3335b",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "particles/zombiedancerhead",
+      "sources": [
+        {
+          "path": "assets/runtime/particles/ZombieDancerHead.png",
+          "sha256": "52985d9d0e57cd54ce53de65625dcd19898cc8c9e33303e1636320b6f88767e2",
+          "origin": "original",
+          "physicalSize": [
+            71,
+            69
+          ]
+        }
+      ],
+      "kind": "particles",
+      "aliases": [
+        "particles/zombiedancerhead.png",
+        "particles/zombiedancerhead"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/particles/zombiedancerhead.png",
+        "sha256": "f70de7d972f2f8b89361b8785cf0fbe190c25f579bb6f7905122e76e02b83684",
+        "physicalSize": [
+          284,
+          276
+        ],
+        "logicalSize": [
+          71,
+          69
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/particles/ZombieDancerHead.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/particles/zombiedancerhead.png",
+        "sha256": "f70de7d972f2f8b89361b8785cf0fbe190c25f579bb6f7905122e76e02b83684",
+        "physicalSize": [
+          284,
+          276
+        ],
+        "logicalSize": [
+          71,
+          69
+        ]
+      },
+      "category": "Particles",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "52985d9d0e57cd54ce53de65625dcd19898cc8c9e33303e1636320b6f88767e2",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_dancer_innerleg_lower",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_dancer_innerleg_lower.png",
+          "sha256": "a58a3c87d4856419cb1511f1c804fd3752e0555fbbdec29609a54f33ed201984",
+          "origin": "original",
+          "physicalSize": [
+            26,
+            40
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_dancer_innerleg_lower.png",
+        "reanim/zombie_dancer_innerleg_lower"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_dancer_innerleg_lower.png",
+        "sha256": "c0272f36269c6700d57b455e77711d8717111d92d41db06df3d7a8761cf87da2",
+        "physicalSize": [
+          104,
+          160
+        ],
+        "logicalSize": [
+          26,
+          40
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_dancer_innerleg_lower.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_dancer_innerleg_lower.png",
+        "sha256": "c0272f36269c6700d57b455e77711d8717111d92d41db06df3d7a8761cf87da2",
+        "physicalSize": [
+          104,
+          160
+        ],
+        "logicalSize": [
+          26,
+          40
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_dancer",
+      "owners": [
+        "Zombie_dancer"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "a58a3c87d4856419cb1511f1c804fd3752e0555fbbdec29609a54f33ed201984",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_body1",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_body1.png",
+          "sha256": "715fdfafd7e633c97cebfeb652c03da5c926ec17abe5c337b369cd80d346975f",
+          "origin": "original",
+          "physicalSize": [
+            64,
+            59
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_body1.png",
+        "reanim/zombie_jackson_body1"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_body1.png",
+        "sha256": "d4f75e6adaeaa769160b1a440c64abb0a3b21dc3b2b620fbfaf578059caedf5a",
+        "physicalSize": [
+          256,
+          236
+        ],
+        "logicalSize": [
+          64,
+          59
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_body1.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_body1.png",
+        "sha256": "d4f75e6adaeaa769160b1a440c64abb0a3b21dc3b2b620fbfaf578059caedf5a",
+        "physicalSize": [
+          256,
+          236
+        ],
+        "logicalSize": [
+          64,
+          59
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "715fdfafd7e633c97cebfeb652c03da5c926ec17abe5c337b369cd80d346975f",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_body2",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_body2.png",
+          "sha256": "a23cba38e545b3e43ffcabc83bd5aaaf114cc9b89dc6d374823e2bf4d1303617",
+          "origin": "original",
+          "physicalSize": [
+            30,
+            26
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_body2.png",
+        "reanim/zombie_jackson_body2"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_body2.png",
+        "sha256": "0b0598ed0b27e48289ecd015fbc8e9149124b603aa91c29c2c7ddfb72e0e5a60",
+        "physicalSize": [
+          120,
+          104
+        ],
+        "logicalSize": [
+          30,
+          26
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_body2.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_body2.png",
+        "sha256": "0b0598ed0b27e48289ecd015fbc8e9149124b603aa91c29c2c7ddfb72e0e5a60",
+        "physicalSize": [
+          120,
+          104
+        ],
+        "logicalSize": [
+          30,
+          26
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "a23cba38e545b3e43ffcabc83bd5aaaf114cc9b89dc6d374823e2bf4d1303617",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_colar",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_colar.png",
+          "sha256": "a83682190133f3fd1bb9f84cd4e3e2a1804ccc579123395092ab2998ca22e388",
+          "origin": "original",
+          "physicalSize": [
+            26,
+            53
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_colar.png",
+        "reanim/zombie_jackson_colar"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_colar.png",
+        "sha256": "d9a7a006bd788b78187a02b2b2f0d764fc1c1f1d2d9f1774bfc31d6fd086ab91",
+        "physicalSize": [
+          104,
+          212
+        ],
+        "logicalSize": [
+          26,
+          53
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_colar.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_colar.png",
+        "sha256": "d9a7a006bd788b78187a02b2b2f0d764fc1c1f1d2d9f1774bfc31d6fd086ab91",
+        "physicalSize": [
+          104,
+          212
+        ],
+        "logicalSize": [
+          26,
+          53
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "a83682190133f3fd1bb9f84cd4e3e2a1804ccc579123395092ab2998ca22e388",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_hair",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_hair.png",
+          "sha256": "7bb6f867d47d15822c56b9c08221113139565e9a9baae4b5bea63bfb876e8e1b",
+          "origin": "original",
+          "physicalSize": [
+            70,
+            47
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_hair.png",
+        "reanim/zombie_jackson_hair"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_hair.png",
+        "sha256": "d39577a475ab7596f84f74f6c8311982b8b029c7c159ad3b4c101bf428906d8a",
+        "physicalSize": [
+          280,
+          188
+        ],
+        "logicalSize": [
+          70,
+          47
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_hair.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_hair.png",
+        "sha256": "d39577a475ab7596f84f74f6c8311982b8b029c7c159ad3b4c101bf428906d8a",
+        "physicalSize": [
+          280,
+          188
+        ],
+        "logicalSize": [
+          70,
+          47
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "7bb6f867d47d15822c56b9c08221113139565e9a9baae4b5bea63bfb876e8e1b",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_head",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_jackson_head.png",
+          "sha256": "4cd8029923d282145af5ddc83867c600e5e4c70011d4416643ea9fb0df3c63f0",
+          "origin": "original",
+          "physicalSize": [
+            53,
+            48
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_head.png",
+        "reanim/zombie_jackson_head"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_head.png",
+        "sha256": "2d6be7f492d4306511c32f1845875e40f2b35b7a0ae92d7eeafef6c1a0256342",
+        "physicalSize": [
+          212,
+          192
+        ],
+        "logicalSize": [
+          53,
+          48
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_jackson_head.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_head.png",
+        "sha256": "2d6be7f492d4306511c32f1845875e40f2b35b7a0ae92d7eeafef6c1a0256342",
+        "physicalSize": [
+          212,
+          192
+        ],
+        "logicalSize": [
+          53,
+          48
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "4cd8029923d282145af5ddc83867c600e5e4c70011d4416643ea9fb0df3c63f0",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerarm_hand",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand.png",
+          "sha256": "f30ce82cc003438e268d0f37f7a8e2d6c75d8797ab911a6a1712aac59b52f25a",
+          "origin": "original",
+          "physicalSize": [
+            19,
+            23
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerarm_hand.png",
+        "reanim/zombie_jackson_innerarm_hand"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerarm_hand.png",
+        "sha256": "3a59a945673e882ab0ecc9dbfa0c5d3511012f583a90196fd5bc50eed8c91936",
+        "physicalSize": [
+          76,
+          92
+        ],
+        "logicalSize": [
+          19,
+          23
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerarm_hand.png",
+        "sha256": "3a59a945673e882ab0ecc9dbfa0c5d3511012f583a90196fd5bc50eed8c91936",
+        "physicalSize": [
+          76,
+          92
+        ],
+        "logicalSize": [
+          19,
+          23
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "f30ce82cc003438e268d0f37f7a8e2d6c75d8797ab911a6a1712aac59b52f25a",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerarm_hand2",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand2.png",
+          "sha256": "33d98fbda32e117b640c9c302f0807abd343b61599d855303cca57cd0e4c3637",
+          "origin": "original",
+          "physicalSize": [
+            21,
+            31
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerarm_hand2.png",
+        "reanim/zombie_jackson_innerarm_hand2"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerarm_hand2.png",
+        "sha256": "a84bf342bb7b46d5a468d6a62ff51480624a114be2073b645e08bd5542be3426",
+        "physicalSize": [
+          84,
+          124
+        ],
+        "logicalSize": [
+          21,
+          31
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand2.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerarm_hand2.png",
+        "sha256": "a84bf342bb7b46d5a468d6a62ff51480624a114be2073b645e08bd5542be3426",
+        "physicalSize": [
+          84,
+          124
+        ],
+        "logicalSize": [
+          21,
+          31
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "33d98fbda32e117b640c9c302f0807abd343b61599d855303cca57cd0e4c3637",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerarm_lower",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerarm_lower.png",
+          "sha256": "c4f3b572bb8f39e541e846aaeac642735b44d3d44b58ea71d14786d496603685",
+          "origin": "original",
+          "physicalSize": [
+            15,
+            23
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerarm_lower.png",
+        "reanim/zombie_jackson_innerarm_lower"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerarm_lower.png",
+        "sha256": "c3706995aa1fa3b0cb9cf5c5f19f4d3086e13514f66bd8d7078dff0a6bfbd2f7",
+        "physicalSize": [
+          60,
+          92
+        ],
+        "logicalSize": [
+          15,
+          23
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_lower.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerarm_lower.png",
+        "sha256": "c3706995aa1fa3b0cb9cf5c5f19f4d3086e13514f66bd8d7078dff0a6bfbd2f7",
+        "physicalSize": [
+          60,
+          92
+        ],
+        "logicalSize": [
+          15,
+          23
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "c4f3b572bb8f39e541e846aaeac642735b44d3d44b58ea71d14786d496603685",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerarm_upper",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerarm_upper.png",
+          "sha256": "fb0ede873a4480e854d0eae227fba14f22a260153c2098fac7bf7904605ac3d1",
+          "origin": "original",
+          "physicalSize": [
+            15,
+            22
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerarm_upper.png",
+        "reanim/zombie_jackson_innerarm_upper"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerarm_upper.png",
+        "sha256": "f22c89346e6190f02e782bf76c4b8195278266147f74d2e8a9f31bfbd4c66d1c",
+        "physicalSize": [
+          60,
+          88
+        ],
+        "logicalSize": [
+          15,
+          22
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_upper.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerarm_upper.png",
+        "sha256": "f22c89346e6190f02e782bf76c4b8195278266147f74d2e8a9f31bfbd4c66d1c",
+        "physicalSize": [
+          60,
+          88
+        ],
+        "logicalSize": [
+          15,
+          22
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "fb0ede873a4480e854d0eae227fba14f22a260153c2098fac7bf7904605ac3d1",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerleg_foot",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerleg_foot.png",
+          "sha256": "a97879ba5d89dc5e007e9d239d0cb96d712c68f2897cbfc039cce01bbf695e32",
+          "origin": "original",
+          "physicalSize": [
+            32,
+            16
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerleg_foot.png",
+        "reanim/zombie_jackson_innerleg_foot"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerleg_foot.png",
+        "sha256": "6f07541f59245ca0b771898cdd4c0871fdeaa1d15be66be2d4c4927ab5d0df39",
+        "physicalSize": [
+          128,
+          64
+        ],
+        "logicalSize": [
+          32,
+          16
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_foot.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerleg_foot.png",
+        "sha256": "6f07541f59245ca0b771898cdd4c0871fdeaa1d15be66be2d4c4927ab5d0df39",
+        "physicalSize": [
+          128,
+          64
+        ],
+        "logicalSize": [
+          32,
+          16
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "a97879ba5d89dc5e007e9d239d0cb96d712c68f2897cbfc039cce01bbf695e32",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerleg_lower",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerleg_lower.png",
+          "sha256": "78c036d3cd3e9167ad824bc769655def62c77d1095cd864e63c9278f654254e4",
+          "origin": "original",
+          "physicalSize": [
+            26,
+            40
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerleg_lower.png",
+        "reanim/zombie_jackson_innerleg_lower"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerleg_lower.png",
+        "sha256": "adefbe6e4bc429962bdbd20a89d613d7a7364c14ef15289467b136926561b9a3",
+        "physicalSize": [
+          104,
+          160
+        ],
+        "logicalSize": [
+          26,
+          40
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_lower.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerleg_lower.png",
+        "sha256": "adefbe6e4bc429962bdbd20a89d613d7a7364c14ef15289467b136926561b9a3",
+        "physicalSize": [
+          104,
+          160
+        ],
+        "logicalSize": [
+          26,
+          40
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "78c036d3cd3e9167ad824bc769655def62c77d1095cd864e63c9278f654254e4",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerleg_toe",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerleg_toe.png",
+          "sha256": "43d46a3ae4a74881af1bcb4f8ce0996341ff9a7a84fecd0126a17384c9532d15",
+          "origin": "original",
+          "physicalSize": [
+            18,
+            15
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerleg_toe.png",
+        "reanim/zombie_jackson_innerleg_toe"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerleg_toe.png",
+        "sha256": "32e0f18c9b6da4fb6ab1e52d8cdb24cc11fb0f18771dbb323a76d46908a9f043",
+        "physicalSize": [
+          72,
+          60
+        ],
+        "logicalSize": [
+          18,
+          15
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_toe.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerleg_toe.png",
+        "sha256": "32e0f18c9b6da4fb6ab1e52d8cdb24cc11fb0f18771dbb323a76d46908a9f043",
+        "physicalSize": [
+          72,
+          60
+        ],
+        "logicalSize": [
+          18,
+          15
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "43d46a3ae4a74881af1bcb4f8ce0996341ff9a7a84fecd0126a17384c9532d15",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_innerleg_upper",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_innerleg_upper.png",
+          "sha256": "3b5342f348ebb3637d962c5fec22a9d9f2dd9971ddaf2411f6057c569f6cdcdd",
+          "origin": "original",
+          "physicalSize": [
+            22,
+            47
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_innerleg_upper.png",
+        "reanim/zombie_jackson_innerleg_upper"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_innerleg_upper.png",
+        "sha256": "79b0713c1a4c8cb62cdab04d0ec479cf78ce0e403d2516849a6819b98eca42f2",
+        "physicalSize": [
+          88,
+          188
+        ],
+        "logicalSize": [
+          22,
+          47
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_upper.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_innerleg_upper.png",
+        "sha256": "79b0713c1a4c8cb62cdab04d0ec479cf78ce0e403d2516849a6819b98eca42f2",
+        "physicalSize": [
+          88,
+          188
+        ],
+        "logicalSize": [
+          22,
+          47
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "3b5342f348ebb3637d962c5fec22a9d9f2dd9971ddaf2411f6057c569f6cdcdd",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerarm_hand",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerarm_hand.png",
+          "sha256": "b03432c326943dfc87ce31fca6f8cf01caa06c15597ef6f4c0cc8e4ce8b55f8c",
+          "origin": "original",
+          "physicalSize": [
+            27,
+            26
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerarm_hand.png",
+        "reanim/zombie_jackson_outerarm_hand"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerarm_hand.png",
+        "sha256": "ab64b5651616b082875799a8a688b26a03af5277ca5f5202198e254003a48820",
+        "physicalSize": [
+          108,
+          104
+        ],
+        "logicalSize": [
+          27,
+          26
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_hand.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerarm_hand.png",
+        "sha256": "ab64b5651616b082875799a8a688b26a03af5277ca5f5202198e254003a48820",
+        "physicalSize": [
+          108,
+          104
+        ],
+        "logicalSize": [
+          27,
+          26
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "b03432c326943dfc87ce31fca6f8cf01caa06c15597ef6f4c0cc8e4ce8b55f8c",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerarm_lower",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerarm_lower.png",
+          "sha256": "abe52225218420e78f04419a559ef714cdbda67ccd4c5a2c8b59338b0c25df4c",
+          "origin": "original",
+          "physicalSize": [
+            17,
+            27
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerarm_lower.png",
+        "reanim/zombie_jackson_outerarm_lower"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerarm_lower.png",
+        "sha256": "bb9e524e48ab2c37e3e54686184b0d3830d685bbc45297dfb3169074b7ffe056",
+        "physicalSize": [
+          68,
+          108
+        ],
+        "logicalSize": [
+          17,
+          27
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_lower.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerarm_lower.png",
+        "sha256": "bb9e524e48ab2c37e3e54686184b0d3830d685bbc45297dfb3169074b7ffe056",
+        "physicalSize": [
+          68,
+          108
+        ],
+        "logicalSize": [
+          17,
+          27
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "abe52225218420e78f04419a559ef714cdbda67ccd4c5a2c8b59338b0c25df4c",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerarm_upper",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper.png",
+          "sha256": "3fb56da20c2a0928a3bc8c676abf75d090fba41a1707187a2d11c917f281a160",
+          "origin": "original",
+          "physicalSize": [
+            23,
+            30
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerarm_upper.png",
+        "reanim/zombie_jackson_outerarm_upper"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerarm_upper.png",
+        "sha256": "39ab2f8b3b350ca742bcd3faedeb027479ff657cfb759a02039f0deac53a42ef",
+        "physicalSize": [
+          92,
+          120
+        ],
+        "logicalSize": [
+          23,
+          30
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerarm_upper.png",
+        "sha256": "39ab2f8b3b350ca742bcd3faedeb027479ff657cfb759a02039f0deac53a42ef",
+        "physicalSize": [
+          92,
+          120
+        ],
+        "logicalSize": [
+          23,
+          30
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "3fb56da20c2a0928a3bc8c676abf75d090fba41a1707187a2d11c917f281a160",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerarm_upper2",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper2.png",
+          "sha256": "3c171e02a21a90d232cfb3c4d2733222876da1619fee2f0f78bab37e802c0500",
+          "origin": "original",
+          "physicalSize": [
+            23,
+            30
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerarm_upper2.png",
+        "reanim/zombie_jackson_outerarm_upper2"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerarm_upper2.png",
+        "sha256": "0ceaa1a45d260e9319887b7216f93fb41a58c40dde58b660e97ba15300fbc4a9",
+        "physicalSize": [
+          92,
+          120
+        ],
+        "logicalSize": [
+          23,
+          30
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper2.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerarm_upper2.png",
+        "sha256": "0ceaa1a45d260e9319887b7216f93fb41a58c40dde58b660e97ba15300fbc4a9",
+        "physicalSize": [
+          92,
+          120
+        ],
+        "logicalSize": [
+          23,
+          30
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "3c171e02a21a90d232cfb3c4d2733222876da1619fee2f0f78bab37e802c0500",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerleg_foot",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerleg_foot.png",
+          "sha256": "097717dfb00fdbaa24907bbf8e051b612f4d51f3be122254e26402140f1bff55",
+          "origin": "original",
+          "physicalSize": [
+            37,
+            19
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerleg_foot.png",
+        "reanim/zombie_jackson_outerleg_foot"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerleg_foot.png",
+        "sha256": "604487f49721c1b9e6af26b99796c2818b7910d68fab693d312f8bd92b0dfabf",
+        "physicalSize": [
+          148,
+          76
+        ],
+        "logicalSize": [
+          37,
+          19
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_foot.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerleg_foot.png",
+        "sha256": "604487f49721c1b9e6af26b99796c2818b7910d68fab693d312f8bd92b0dfabf",
+        "physicalSize": [
+          148,
+          76
+        ],
+        "logicalSize": [
+          37,
+          19
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "097717dfb00fdbaa24907bbf8e051b612f4d51f3be122254e26402140f1bff55",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerleg_lower",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerleg_lower.png",
+          "sha256": "c66cfae27b67660799c51ea86678a54383497783fb8d9e6cb07298847ac7608d",
+          "origin": "original",
+          "physicalSize": [
+            26,
+            42
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerleg_lower.png",
+        "reanim/zombie_jackson_outerleg_lower"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerleg_lower.png",
+        "sha256": "2d58e7e854dd098f4b455f10bad1e612f18acad8e2e885994aaa67ad85eda0c9",
+        "physicalSize": [
+          104,
+          168
+        ],
+        "logicalSize": [
+          26,
+          42
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_lower.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerleg_lower.png",
+        "sha256": "2d58e7e854dd098f4b455f10bad1e612f18acad8e2e885994aaa67ad85eda0c9",
+        "physicalSize": [
+          104,
+          168
+        ],
+        "logicalSize": [
+          26,
+          42
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "c66cfae27b67660799c51ea86678a54383497783fb8d9e6cb07298847ac7608d",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerleg_toe",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerleg_toe.png",
+          "sha256": "2e3305ab7541c1e96d9eb37a6cd9a060715c338e4cc2751e9b8ff754e00a699d",
+          "origin": "original",
+          "physicalSize": [
+            20,
+            18
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerleg_toe.png",
+        "reanim/zombie_jackson_outerleg_toe"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerleg_toe.png",
+        "sha256": "0eb7ebae8da03a8bbad408b27d25d0c6d606b07945bfaa77d47828a29056255e",
+        "physicalSize": [
+          80,
+          72
+        ],
+        "logicalSize": [
+          20,
+          18
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_toe.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerleg_toe.png",
+        "sha256": "0eb7ebae8da03a8bbad408b27d25d0c6d606b07945bfaa77d47828a29056255e",
+        "physicalSize": [
+          80,
+          72
+        ],
+        "logicalSize": [
+          20,
+          18
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "2e3305ab7541c1e96d9eb37a6cd9a060715c338e4cc2751e9b8ff754e00a699d",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
+    },
+    {
+      "id": "reanim/zombie_jackson_outerleg_upper",
+      "sources": [
+        {
+          "path": "assets/runtime/reanim/Zombie_Jackson_outerleg_upper.png",
+          "sha256": "0c17683c8cd2fcc75211935cf7ceae257a92a8c7b61b69bbbaaa35f7b0dfb41e",
+          "origin": "original",
+          "physicalSize": [
+            19,
+            38
+          ]
+        }
+      ],
+      "kind": "reanim",
+      "aliases": [
+        "reanim/zombie_jackson_outerleg_upper.png",
+        "reanim/zombie_jackson_outerleg_upper"
+      ],
+      "current": {
+        "path": "assets/high-resolution/current/reanim/zombie_jackson_outerleg_upper.png",
+        "sha256": "d680b93f254dc18c18ad34718b21a47aedee5fdc3b7b4a353f33a78d119db4a5",
+        "physicalSize": [
+          76,
+          152
+        ],
+        "logicalSize": [
+          19,
+          38
+        ]
+      },
+      "status": "ready",
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_upper.png",
+      "export4x": {
+        "path": "assets/high-resolution/exports4x/reanim/zombie_jackson_outerleg_upper.png",
+        "sha256": "d680b93f254dc18c18ad34718b21a47aedee5fdc3b7b4a353f33a78d119db4a5",
+        "physicalSize": [
+          76,
+          152
+        ],
+        "logicalSize": [
+          19,
+          38
+        ]
+      },
+      "category": "Reanim",
+      "group": "Zombie_Jackson",
+      "owners": [
+        "Zombie_Jackson"
+      ],
+      "history": {
+        "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha.",
+        "sourceSha256": "0c17683c8cd2fcc75211935cf7ceae257a92a8c7b61b69bbbaaa35f7b0dfb41e",
+        "review": "95 舞王与伴舞整角色 4× 预览，用户确认采用并继续打包。"
+      }
     }
   ],
   "fixedDataTextures": [

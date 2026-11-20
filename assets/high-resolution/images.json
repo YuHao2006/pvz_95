@@ -4843,7 +4843,91 @@
     "reanim/cornpult_stalk2_bend": "current/reanim/cornpult_stalk2_bend.png",
     "reanim/cornpult_stalk2_bend.png": "current/reanim/cornpult_stalk2_bend.png",
     "reanim/cornpult_stalk2_bend_soft": "current/reanim/cornpult_stalk2_bend_soft.png",
-    "reanim/cornpult_stalk2_bend_soft.png": "current/reanim/cornpult_stalk2_bend_soft.png"
+    "reanim/cornpult_stalk2_bend_soft.png": "current/reanim/cornpult_stalk2_bend_soft.png",
+    "particles/zombiebackupdancerhead.png": "current/particles/zombiebackupdancerhead.png",
+    "particles/zombiebackupdancerhead": "current/particles/zombiebackupdancerhead.png",
+    "particles/zombiedancerhead.png": "current/particles/zombiedancerhead.png",
+    "particles/zombiedancerhead": "current/particles/zombiedancerhead.png",
+    "reanim/zombie_dancer_belt.png": "current/reanim/zombie_dancer_belt.png",
+    "reanim/zombie_dancer_belt": "current/reanim/zombie_dancer_belt.png",
+    "reanim/zombie_dancer_body1.png": "current/reanim/zombie_dancer_body1.png",
+    "reanim/zombie_dancer_body1": "current/reanim/zombie_dancer_body1.png",
+    "reanim/zombie_dancer_body2.png": "current/reanim/zombie_dancer_body2.png",
+    "reanim/zombie_dancer_body2": "current/reanim/zombie_dancer_body2.png",
+    "reanim/zombie_dancer_colar.png": "current/reanim/zombie_dancer_colar.png",
+    "reanim/zombie_dancer_colar": "current/reanim/zombie_dancer_colar.png",
+    "reanim/zombie_dancer_earing.png": "current/reanim/zombie_dancer_earing.png",
+    "reanim/zombie_dancer_earing": "current/reanim/zombie_dancer_earing.png",
+    "reanim/zombie_dancer_hair.png": "current/reanim/zombie_dancer_hair.png",
+    "reanim/zombie_dancer_hair": "current/reanim/zombie_dancer_hair.png",
+    "reanim/zombie_dancer_innerarm_hand.png": "current/reanim/zombie_dancer_innerarm_hand.png",
+    "reanim/zombie_dancer_innerarm_hand": "current/reanim/zombie_dancer_innerarm_hand.png",
+    "reanim/zombie_dancer_innerarm_lower.png": "current/reanim/zombie_dancer_innerarm_lower.png",
+    "reanim/zombie_dancer_innerarm_lower": "current/reanim/zombie_dancer_innerarm_lower.png",
+    "reanim/zombie_dancer_innerarm_upper.png": "current/reanim/zombie_dancer_innerarm_upper.png",
+    "reanim/zombie_dancer_innerarm_upper": "current/reanim/zombie_dancer_innerarm_upper.png",
+    "reanim/zombie_dancer_innerleg_foot.png": "current/reanim/zombie_dancer_innerleg_foot.png",
+    "reanim/zombie_dancer_innerleg_foot": "current/reanim/zombie_dancer_innerleg_foot.png",
+    "reanim/zombie_dancer_innerleg_lower.png": "current/reanim/zombie_dancer_innerleg_lower.png",
+    "reanim/zombie_dancer_innerleg_lower": "current/reanim/zombie_dancer_innerleg_lower.png",
+    "reanim/zombie_dancer_innerleg_upper.png": "current/reanim/zombie_dancer_innerleg_upper.png",
+    "reanim/zombie_dancer_innerleg_upper": "current/reanim/zombie_dancer_innerleg_upper.png",
+    "reanim/zombie_dancer_outerarm_hand.png": "current/reanim/zombie_dancer_outerarm_hand.png",
+    "reanim/zombie_dancer_outerarm_hand": "current/reanim/zombie_dancer_outerarm_hand.png",
+    "reanim/zombie_dancer_outerarm_lower.png": "current/reanim/zombie_dancer_outerarm_lower.png",
+    "reanim/zombie_dancer_outerarm_lower": "current/reanim/zombie_dancer_outerarm_lower.png",
+    "reanim/zombie_dancer_outerarm_upper.png": "current/reanim/zombie_dancer_outerarm_upper.png",
+    "reanim/zombie_dancer_outerarm_upper": "current/reanim/zombie_dancer_outerarm_upper.png",
+    "reanim/zombie_dancer_outerleg_foot.png": "current/reanim/zombie_dancer_outerleg_foot.png",
+    "reanim/zombie_dancer_outerleg_foot": "current/reanim/zombie_dancer_outerleg_foot.png",
+    "reanim/zombie_dancer_outerleg_lower.png": "current/reanim/zombie_dancer_outerleg_lower.png",
+    "reanim/zombie_dancer_outerleg_lower": "current/reanim/zombie_dancer_outerleg_lower.png",
+    "reanim/zombie_dancer_outerleg_toe.png": "current/reanim/zombie_dancer_outerleg_toe.png",
+    "reanim/zombie_dancer_outerleg_toe": "current/reanim/zombie_dancer_outerleg_toe.png",
+    "reanim/zombie_dancer_outerleg_upper.png": "current/reanim/zombie_dancer_outerleg_upper.png",
+    "reanim/zombie_dancer_outerleg_upper": "current/reanim/zombie_dancer_outerleg_upper.png",
+    "reanim/zombie_jackson_body1.png": "current/reanim/zombie_jackson_body1.png",
+    "reanim/zombie_jackson_body1": "current/reanim/zombie_jackson_body1.png",
+    "reanim/zombie_jackson_body2.png": "current/reanim/zombie_jackson_body2.png",
+    "reanim/zombie_jackson_body2": "current/reanim/zombie_jackson_body2.png",
+    "reanim/zombie_jackson_colar.png": "current/reanim/zombie_jackson_colar.png",
+    "reanim/zombie_jackson_colar": "current/reanim/zombie_jackson_colar.png",
+    "reanim/zombie_jackson_hair.png": "current/reanim/zombie_jackson_hair.png",
+    "reanim/zombie_jackson_hair": "current/reanim/zombie_jackson_hair.png",
+    "reanim/zombie_jackson_head.png": "current/reanim/zombie_jackson_head.png",
+    "reanim/zombie_jackson_head": "current/reanim/zombie_jackson_head.png",
+    "reanim/zombie_jackson_innerarm_hand.png": "current/reanim/zombie_jackson_innerarm_hand.png",
+    "reanim/zombie_jackson_innerarm_hand": "current/reanim/zombie_jackson_innerarm_hand.png",
+    "reanim/zombie_jackson_innerarm_hand2.png": "current/reanim/zombie_jackson_innerarm_hand2.png",
+    "reanim/zombie_jackson_innerarm_hand2": "current/reanim/zombie_jackson_innerarm_hand2.png",
+    "reanim/zombie_jackson_innerarm_lower.png": "current/reanim/zombie_jackson_innerarm_lower.png",
+    "reanim/zombie_jackson_innerarm_lower": "current/reanim/zombie_jackson_innerarm_lower.png",
+    "reanim/zombie_jackson_innerarm_upper.png": "current/reanim/zombie_jackson_innerarm_upper.png",
+    "reanim/zombie_jackson_innerarm_upper": "current/reanim/zombie_jackson_innerarm_upper.png",
+    "reanim/zombie_jackson_innerleg_foot.png": "current/reanim/zombie_jackson_innerleg_foot.png",
+    "reanim/zombie_jackson_innerleg_foot": "current/reanim/zombie_jackson_innerleg_foot.png",
+    "reanim/zombie_jackson_innerleg_lower.png": "current/reanim/zombie_jackson_innerleg_lower.png",
+    "reanim/zombie_jackson_innerleg_lower": "current/reanim/zombie_jackson_innerleg_lower.png",
+    "reanim/zombie_jackson_innerleg_toe.png": "current/reanim/zombie_jackson_innerleg_toe.png",
+    "reanim/zombie_jackson_innerleg_toe": "current/reanim/zombie_jackson_innerleg_toe.png",
+    "reanim/zombie_jackson_innerleg_upper.png": "current/reanim/zombie_jackson_innerleg_upper.png",
+    "reanim/zombie_jackson_innerleg_upper": "current/reanim/zombie_jackson_innerleg_upper.png",
+    "reanim/zombie_jackson_outerarm_hand.png": "current/reanim/zombie_jackson_outerarm_hand.png",
+    "reanim/zombie_jackson_outerarm_hand": "current/reanim/zombie_jackson_outerarm_hand.png",
+    "reanim/zombie_jackson_outerarm_lower.png": "current/reanim/zombie_jackson_outerarm_lower.png",
+    "reanim/zombie_jackson_outerarm_lower": "current/reanim/zombie_jackson_outerarm_lower.png",
+    "reanim/zombie_jackson_outerarm_upper.png": "current/reanim/zombie_jackson_outerarm_upper.png",
+    "reanim/zombie_jackson_outerarm_upper": "current/reanim/zombie_jackson_outerarm_upper.png",
+    "reanim/zombie_jackson_outerarm_upper2.png": "current/reanim/zombie_jackson_outerarm_upper2.png",
+    "reanim/zombie_jackson_outerarm_upper2": "current/reanim/zombie_jackson_outerarm_upper2.png",
+    "reanim/zombie_jackson_outerleg_foot.png": "current/reanim/zombie_jackson_outerleg_foot.png",
+    "reanim/zombie_jackson_outerleg_foot": "current/reanim/zombie_jackson_outerleg_foot.png",
+    "reanim/zombie_jackson_outerleg_lower.png": "current/reanim/zombie_jackson_outerleg_lower.png",
+    "reanim/zombie_jackson_outerleg_lower": "current/reanim/zombie_jackson_outerleg_lower.png",
+    "reanim/zombie_jackson_outerleg_toe.png": "current/reanim/zombie_jackson_outerleg_toe.png",
+    "reanim/zombie_jackson_outerleg_toe": "current/reanim/zombie_jackson_outerleg_toe.png",
+    "reanim/zombie_jackson_outerleg_upper.png": "current/reanim/zombie_jackson_outerleg_upper.png",
+    "reanim/zombie_jackson_outerleg_upper": "current/reanim/zombie_jackson_outerleg_upper.png"
   },
   "logicalSizes": {
     "images/almanac_closebutton.png": [
@@ -24213,6 +24297,342 @@
     "reanim/cornpult_stalk2_bend_soft.png": [
       22,
       20
+    ],
+    "particles/zombiebackupdancerhead.png": [
+      71,
+      78
+    ],
+    "particles/zombiebackupdancerhead": [
+      71,
+      78
+    ],
+    "particles/zombiedancerhead.png": [
+      71,
+      69
+    ],
+    "particles/zombiedancerhead": [
+      71,
+      69
+    ],
+    "reanim/zombie_dancer_belt.png": [
+      29,
+      16
+    ],
+    "reanim/zombie_dancer_belt": [
+      29,
+      16
+    ],
+    "reanim/zombie_dancer_body1.png": [
+      64,
+      59
+    ],
+    "reanim/zombie_dancer_body1": [
+      64,
+      59
+    ],
+    "reanim/zombie_dancer_body2.png": [
+      30,
+      26
+    ],
+    "reanim/zombie_dancer_body2": [
+      30,
+      26
+    ],
+    "reanim/zombie_dancer_colar.png": [
+      26,
+      53
+    ],
+    "reanim/zombie_dancer_colar": [
+      26,
+      53
+    ],
+    "reanim/zombie_dancer_earing.png": [
+      11,
+      18
+    ],
+    "reanim/zombie_dancer_earing": [
+      11,
+      18
+    ],
+    "reanim/zombie_dancer_hair.png": [
+      70,
+      50
+    ],
+    "reanim/zombie_dancer_hair": [
+      70,
+      50
+    ],
+    "reanim/zombie_dancer_innerarm_hand.png": [
+      21,
+      25
+    ],
+    "reanim/zombie_dancer_innerarm_hand": [
+      21,
+      25
+    ],
+    "reanim/zombie_dancer_innerarm_lower.png": [
+      15,
+      23
+    ],
+    "reanim/zombie_dancer_innerarm_lower": [
+      15,
+      23
+    ],
+    "reanim/zombie_dancer_innerarm_upper.png": [
+      15,
+      22
+    ],
+    "reanim/zombie_dancer_innerarm_upper": [
+      15,
+      22
+    ],
+    "reanim/zombie_dancer_innerleg_foot.png": [
+      35,
+      19
+    ],
+    "reanim/zombie_dancer_innerleg_foot": [
+      35,
+      19
+    ],
+    "reanim/zombie_dancer_innerleg_lower.png": [
+      26,
+      40
+    ],
+    "reanim/zombie_dancer_innerleg_lower": [
+      26,
+      40
+    ],
+    "reanim/zombie_dancer_innerleg_upper.png": [
+      22,
+      47
+    ],
+    "reanim/zombie_dancer_innerleg_upper": [
+      22,
+      47
+    ],
+    "reanim/zombie_dancer_outerarm_hand.png": [
+      27,
+      26
+    ],
+    "reanim/zombie_dancer_outerarm_hand": [
+      27,
+      26
+    ],
+    "reanim/zombie_dancer_outerarm_lower.png": [
+      17,
+      27
+    ],
+    "reanim/zombie_dancer_outerarm_lower": [
+      17,
+      27
+    ],
+    "reanim/zombie_dancer_outerarm_upper.png": [
+      23,
+      30
+    ],
+    "reanim/zombie_dancer_outerarm_upper": [
+      23,
+      30
+    ],
+    "reanim/zombie_dancer_outerleg_foot.png": [
+      37,
+      19
+    ],
+    "reanim/zombie_dancer_outerleg_foot": [
+      37,
+      19
+    ],
+    "reanim/zombie_dancer_outerleg_lower.png": [
+      26,
+      42
+    ],
+    "reanim/zombie_dancer_outerleg_lower": [
+      26,
+      42
+    ],
+    "reanim/zombie_dancer_outerleg_toe.png": [
+      23,
+      19
+    ],
+    "reanim/zombie_dancer_outerleg_toe": [
+      23,
+      19
+    ],
+    "reanim/zombie_dancer_outerleg_upper.png": [
+      19,
+      38
+    ],
+    "reanim/zombie_dancer_outerleg_upper": [
+      19,
+      38
+    ],
+    "reanim/zombie_jackson_body1.png": [
+      64,
+      59
+    ],
+    "reanim/zombie_jackson_body1": [
+      64,
+      59
+    ],
+    "reanim/zombie_jackson_body2.png": [
+      30,
+      26
+    ],
+    "reanim/zombie_jackson_body2": [
+      30,
+      26
+    ],
+    "reanim/zombie_jackson_colar.png": [
+      26,
+      53
+    ],
+    "reanim/zombie_jackson_colar": [
+      26,
+      53
+    ],
+    "reanim/zombie_jackson_hair.png": [
+      70,
+      47
+    ],
+    "reanim/zombie_jackson_hair": [
+      70,
+      47
+    ],
+    "reanim/zombie_jackson_head.png": [
+      53,
+      48
+    ],
+    "reanim/zombie_jackson_head": [
+      53,
+      48
+    ],
+    "reanim/zombie_jackson_innerarm_hand.png": [
+      19,
+      23
+    ],
+    "reanim/zombie_jackson_innerarm_hand": [
+      19,
+      23
+    ],
+    "reanim/zombie_jackson_innerarm_hand2.png": [
+      21,
+      31
+    ],
+    "reanim/zombie_jackson_innerarm_hand2": [
+      21,
+      31
+    ],
+    "reanim/zombie_jackson_innerarm_lower.png": [
+      15,
+      23
+    ],
+    "reanim/zombie_jackson_innerarm_lower": [
+      15,
+      23
+    ],
+    "reanim/zombie_jackson_innerarm_upper.png": [
+      15,
+      22
+    ],
+    "reanim/zombie_jackson_innerarm_upper": [
+      15,
+      22
+    ],
+    "reanim/zombie_jackson_innerleg_foot.png": [
+      32,
+      16
+    ],
+    "reanim/zombie_jackson_innerleg_foot": [
+      32,
+      16
+    ],
+    "reanim/zombie_jackson_innerleg_lower.png": [
+      26,
+      40
+    ],
+    "reanim/zombie_jackson_innerleg_lower": [
+      26,
+      40
+    ],
+    "reanim/zombie_jackson_innerleg_toe.png": [
+      18,
+      15
+    ],
+    "reanim/zombie_jackson_innerleg_toe": [
+      18,
+      15
+    ],
+    "reanim/zombie_jackson_innerleg_upper.png": [
+      22,
+      47
+    ],
+    "reanim/zombie_jackson_innerleg_upper": [
+      22,
+      47
+    ],
+    "reanim/zombie_jackson_outerarm_hand.png": [
+      27,
+      26
+    ],
+    "reanim/zombie_jackson_outerarm_hand": [
+      27,
+      26
+    ],
+    "reanim/zombie_jackson_outerarm_lower.png": [
+      17,
+      27
+    ],
+    "reanim/zombie_jackson_outerarm_lower": [
+      17,
+      27
+    ],
+    "reanim/zombie_jackson_outerarm_upper.png": [
+      23,
+      30
+    ],
+    "reanim/zombie_jackson_outerarm_upper": [
+      23,
+      30
+    ],
+    "reanim/zombie_jackson_outerarm_upper2.png": [
+      23,
+      30
+    ],
+    "reanim/zombie_jackson_outerarm_upper2": [
+      23,
+      30
+    ],
+    "reanim/zombie_jackson_outerleg_foot.png": [
+      37,
+      19
+    ],
+    "reanim/zombie_jackson_outerleg_foot": [
+      37,
+      19
+    ],
+    "reanim/zombie_jackson_outerleg_lower.png": [
+      26,
+      42
+    ],
+    "reanim/zombie_jackson_outerleg_lower": [
+      26,
+      42
+    ],
+    "reanim/zombie_jackson_outerleg_toe.png": [
+      20,
+      18
+    ],
+    "reanim/zombie_jackson_outerleg_toe": [
+      20,
+      18
+    ],
+    "reanim/zombie_jackson_outerleg_upper.png": [
+      19,
+      38
+    ],
+    "reanim/zombie_jackson_outerleg_upper": [
+      19,
+      38
     ]
   },
   "cards": {

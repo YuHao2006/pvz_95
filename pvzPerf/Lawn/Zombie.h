@@ -296,7 +296,7 @@ public:
     Reanimation*                            UpdateAnimSpeed(std::int64_t ownerNowNs);
     /*inline*/ void                 ReanimShowRange(const ReanimTrackIdRange& theTrackRange, int theRenderGroup);
     void                            PlayDeathAnim(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, unsigned int theDamageFlags);
-    void                            UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
+    void                            UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, std::uint64_t ownerDeltaNs);
     void                            DrawShadow(Graphics* g);
     bool                            HasShadow();
     Reanimation*                    LoadReanim(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, ReanimationType theReanimationType);

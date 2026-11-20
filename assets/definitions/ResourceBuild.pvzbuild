@@ -80,13 +80,13 @@ atlas(appearance_tallnut reanim:Tallnut reanim:Tallnut_V*)
 atlas(appearance_wallnut reanim:Wallnut reanim:Wallnut_V*)
 atlas(appearance_fertilizer reanim:ZenGarden_fertilizer reanim:ZenGarden_fertilizer_V*)
 atlas(appearance_zombie reanim:Zombie reanim:Zombie_V*)
-atlas(appearance_backup reanim:Zombie_backup reanim:Zombie_backup_V*)
+atlas(appearance_backup reanim:Zombie_dancer reanim:Zombie_dancer_V*)
 atlas(appearance_balloon reanim:Zombie_balloon reanim:Zombie_balloon_V*)
 atlas(appearance_bobsled reanim:Zombie_bobsled reanim:Zombie_bobsled_V*)
 atlas(appearance_catapult reanim:Zombie_catapult reanim:Zombie_catapult_V*)
 atlas(appearance_charred_gargantuar reanim:Zombie_charred_gargantuar reanim:Zombie_charred_gargantuar_V*)
 atlas(appearance_digger reanim:Zombie_digger reanim:Zombie_digger_V*)
-atlas(appearance_disco reanim:Zombie_disco reanim:Zombie_disco_V*)
+atlas(appearance_disco reanim:Zombie_Jackson reanim:Zombie_Jackson_V*)
 atlas(appearance_dolphin reanim:Zombie_dolphinrider reanim:Zombie_dolphinrider_V*)
 atlas(appearance_flag reanim:Zombie_flagpole reanim:Zombie_flagpole_V*)
 atlas(appearance_football reanim:Zombie_football reanim:Zombie_football_V*)
@@ -159,7 +159,6 @@ atlas(portal_particles particle:PortalCircle particle:PortalSquare)
 atlas(screen_flash particle:CreditsStrobe particle:ScreenFlash)
 
 # Runtime definition IDs follow these existing enum slots exactly.
-# Zombie_dancer and Zombie_Jackson remain compiler-only reanim roots.
 definition_order(reanim
     REANIM_LOADBAR_SPROUT:LoadBar_sprout
     REANIM_LOADBAR_ZOMBIEHEAD:LoadBar_Zombiehead
@@ -302,8 +301,8 @@ definition_order(reanim
     REANIM_CREDITS_WEARETHEUNDEAD:Credits_WeAreTheUndead
     REANIM_CREDITS_DISCOLIGHTS:Credits_DiscoLights
     REANIM_FLAG:Zombie_flagpole
-    REANIM_DANCER:Zombie_disco
-    REANIM_BACKUP_DANCER:Zombie_backup
+    REANIM_DANCER:Zombie_Jackson
+    REANIM_BACKUP_DANCER:Zombie_dancer
     REANIM_ZOMBATAR_HEAD:zombatar_zombie_head
 )
 

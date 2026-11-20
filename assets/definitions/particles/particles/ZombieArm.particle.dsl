@@ -54,8 +54,8 @@ export component ZombieArm {
 export component ZombieArmHand { kind: particle; source-name: "zombiearmhand"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_OUTERARM_HAND"]]; }
 export component ZombieArmNewspaper { kind: particle; source-name: "zombiearmnewspaper"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_PAPER_LEFTARM_LOWER"]]; }
 export component ZombieArmFootball { kind: particle; source-name: "zombiearmfootball"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_FOOTBALL_LEFTARM_HAND"]]; }
-export component ZombieArmDancer { kind: particle; source-name: "zombiearmdancer"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_DISCO_OUTERARM_HAND"]]; }
-export component ZombieArmBackupDancer { kind: particle; source-name: "zombiearmbackupdancer"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_BACKUP_INNERARM_HAND"]]; }
+export component ZombieArmDancer { kind: particle; source-name: "zombiearmdancer"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_JACKSON_OUTERARM_HAND"]]; }
+export component ZombieArmBackupDancer { kind: particle; source-name: "zombiearmbackupdancer"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_DANCER_INNERARM_HAND"]]; }
 export component ZombieArmBobsled { kind: particle; source-name: "zombiearmbobsled"; variant-of: ZombieArm; images: [["IMAGE_REANIM_ZOMBIE_BOBSLED_OUTERARM_HAND"]]; }
 export component ZombieArmJackbox { kind: particle; source-name: "zombiearmjackbox"; variant-of: ZombieArm; images: [["IMAGE_ZOMBIEJACKBOXARM"]]; }
 export component ZombieArmDigger { kind: particle; source-name: "zombiearmdigger"; variant-of: ZombieArm; images: [["IMAGE_ZOMBIEDIGGERARM"]]; }

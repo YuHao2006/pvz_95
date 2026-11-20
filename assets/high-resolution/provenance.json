@@ -33756,652 +33756,6 @@
       }
     },
     {
-      "original": "assets/runtime/reanim/Zombie_dancer__head.png",
-      "file": "current/reanim/zombie_dancer__head.png",
-      "logicalSize": [
-        53,
-        48
-      ],
-      "physicalSize": [
-        106,
-        96
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer__head--015f328d55ec520a--a8601fc4809d.png",
-      "sourceSha256": "16ba18cc8417b415d8d0e0a55f528184c311cad8516bbf894135987bebb524b4",
-      "mapping": {
-        "pixelPerLogical": [
-          3.9622641509433962,
-          3.9583333333333335
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.5047619047619047,
-          0.0,
-          52.49523809523809,
-          48.0
-        ],
-        "originalLogicalCanvas": [
-          53,
-          48
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_belt.png",
-      "file": "current/reanim/zombie_dancer_belt.png",
-      "logicalSize": [
-        29,
-        16
-      ],
-      "physicalSize": [
-        58,
-        32
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/candidates-round3/Zombie_dancer_belt--c1d372b7c5bda882.png",
-      "sourceSha256": "a91016dc526e8dc50375085b00aed8f9c09bbd2700b6ed164ba58bb0b56adac9",
-      "mapping": {
-        "pixelPerLogical": [
-          3.9655172413793105,
-          4.0625
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          0.0,
-          29.0,
-          16.0
-        ],
-        "originalLogicalCanvas": [
-          29,
-          16
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_body1.png",
-      "file": "current/reanim/zombie_dancer_body1.png",
-      "logicalSize": [
-        64,
-        59
-      ],
-      "physicalSize": [
-        128,
-        118
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_body1--3a497ca3f46c.png",
-      "sourceSha256": "7b4175d06a9248d18e14bc74978f87fd6439abc5b681edc2953389f5a298b710",
-      "mapping": {
-        "pixelPerLogical": [
-          3.984375,
-          4.101694915254237
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          3.5137254901960784,
-          0.0,
-          60.48627450980392,
-          59.00000000000001
-        ],
-        "originalLogicalCanvas": [
-          64,
-          59
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_body2.png",
-      "file": "current/reanim/zombie_dancer_body2.png",
-      "logicalSize": [
-        30,
-        26
-      ],
-      "physicalSize": [
-        60,
-        52
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_body2--b18afe66a5f8.png",
-      "sourceSha256": "7f4244a5dac8089fb367e7695549e5374fc8b5d28420dddc3f0393beaedde084",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0,
-          4.038461538461538
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          2.5,
-          3.466666666666667,
-          27.25,
-          19.066666666666666
-        ],
-        "originalLogicalCanvas": [
-          30,
-          26
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_colar.png",
-      "file": "current/reanim/zombie_dancer_colar.png",
-      "logicalSize": [
-        26,
-        53
-      ],
-      "physicalSize": [
-        52,
-        106
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_colar--9a95e69e8aa0.png",
-      "sourceSha256": "18ccb647ed88c5b47bf1866d100790cc21fd04d41eebefdd56450cb1d318f444",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0,
-          4.0
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          3.5,
-          4.75,
-          22.25,
-          20.25
-        ],
-        "originalLogicalCanvas": [
-          26,
-          53
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_earing.png",
-      "file": "current/reanim/zombie_dancer_earing.png",
-      "logicalSize": [
-        11,
-        18
-      ],
-      "physicalSize": [
-        22,
-        36
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_earing--bb2eff543d432695--a38eac03b0e3.png",
-      "sourceSha256": "1c4e36840dc4f7a9596826f0437c0364028fccb835a675cc5c36fc7df6d5ffec",
-      "mapping": {
-        "pixelPerLogical": [
-          4.090909090909091,
-          3.888888888888889
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          0.2571428571428572,
-          10.511111111111111,
-          17.742857142857144
-        ],
-        "originalLogicalCanvas": [
-          11,
-          18
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_hair.png",
-      "file": "current/reanim/zombie_dancer_hair.png",
-      "logicalSize": [
-        70,
-        50
-      ],
-      "physicalSize": [
-        140,
-        100
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_hair--1e65e2ea6a03.png",
-      "sourceSha256": "eb1a25792f4ffeba6286ad6b50f0b67aaccf7820e8b456efccf90cd7544a44d0",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0,
-          4.0
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          0.0,
-          70.0,
-          49.25
-        ],
-        "originalLogicalCanvas": [
-          70,
-          50
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_innerarm_hand.png",
-      "file": "current/reanim/zombie_dancer_innerarm_hand.png",
-      "logicalSize": [
-        21,
-        25
-      ],
-      "physicalSize": [
-        42,
-        50
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/native-parts/Zombie_dancer_innerarm_hand.png",
-      "sourceSha256": "5d5dca32f06f79a221ede82011293571dd5c084c2165a5a33962089ebea47780",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0476190476190474,
-          4.0
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          0.0,
-          21.0,
-          25.0
-        ],
-        "originalLogicalCanvas": [
-          21,
-          25
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_innerarm_lower.png",
-      "file": "current/reanim/zombie_dancer_innerarm_lower.png",
-      "logicalSize": [
-        15,
-        23
-      ],
-      "physicalSize": [
-        30,
-        46
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_innerarm_lower--02cfa37cbb85.png",
-      "sourceSha256": "2b21ad77a32a51a215f33f3245830b96b60463f46e1d22835397f3583c31f8d3",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0,
-          3.9130434782608696
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          2.5,
-          1.788888888888889,
-          9.0,
-          21.211111111111112
-        ],
-        "originalLogicalCanvas": [
-          15,
-          23
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_innerarm_upper.png",
-      "file": "current/reanim/zombie_dancer_innerarm_upper.png",
-      "logicalSize": [
-        15,
-        22
-      ],
-      "physicalSize": [
-        30,
-        44
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_innerarm_upper--aead85644b1b.png",
-      "sourceSha256": "3365e2ca05f26ea6c9971f7d2e6d0e9f930811ae2f7199ed3f4f256d3de9d274",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0,
-          4.090909090909091
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          4.25,
-          2.4444444444444446,
-          8.0,
-          17.844444444444445
-        ],
-        "originalLogicalCanvas": [
-          15,
-          22
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_innerleg_foot.png",
-      "file": "current/reanim/zombie_dancer_innerleg_foot.png",
-      "logicalSize": [
-        35,
-        19
-      ],
-      "physicalSize": [
-        70,
-        38
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/native-parts/Zombie_dancer_innerleg_foot.png",
-      "sourceSha256": "533cfe4c6be5887f64ec935fadd98035509fbe65dfabad01cc3759a13a907524",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0,
-          3.9473684210526314
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          0.0,
-          35.0,
-          19.0
-        ],
-        "originalLogicalCanvas": [
-          35,
-          19
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_innerleg_upper.png",
-      "file": "current/reanim/zombie_dancer_innerleg_upper.png",
-      "logicalSize": [
-        22,
-        47
-      ],
-      "physicalSize": [
-        44,
-        94
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_innerleg_upper--db8d21b25c5b.png",
-      "sourceSha256": "f70de18ef2bc0072846a85b6d2c5c475cedd2712ad2076e9d31f3ba0527ff84a",
-      "mapping": {
-        "pixelPerLogical": [
-          4.090909090909091,
-          4.042553191489362
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.7333333333333334,
-          1.9789473684210526,
-          21.266666666666666,
-          39.57894736842105
-        ],
-        "originalLogicalCanvas": [
-          22,
-          47
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_outerarm_hand.png",
-      "file": "current/reanim/zombie_dancer_outerarm_hand.png",
-      "logicalSize": [
-        27,
-        26
-      ],
-      "physicalSize": [
-        54,
-        52
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_outerarm_hand--6bc3ebdf3afa.png",
-      "sourceSha256": "8bf3b29357184a5a57b7e3d4d20334bd4efe209422dac964624c50646e4877a9",
-      "mapping": {
-        "pixelPerLogical": [
-          4.074074074074074,
-          4.038461538461538
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          0.0,
-          26.509090909090908,
-          26.0
-        ],
-        "originalLogicalCanvas": [
-          27,
-          26
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_outerarm_lower.png",
-      "file": "current/reanim/zombie_dancer_outerarm_lower.png",
-      "logicalSize": [
-        17,
-        27
-      ],
-      "physicalSize": [
-        34,
-        54
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_outerarm_lower--5d6b8b20bf8a.png",
-      "sourceSha256": "b1c655fca89bcabd5cd41735cf9ccc8dca6d59dab4fa7fc1904bc5f91e227178",
-      "mapping": {
-        "pixelPerLogical": [
-          4.117647058823529,
-          4.074074074074074
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          1.227272727272727,
-          17.0,
-          25.527272727272724
-        ],
-        "originalLogicalCanvas": [
-          17,
-          27
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_outerarm_upper.png",
-      "file": "current/reanim/zombie_dancer_outerarm_upper.png",
-      "logicalSize": [
-        23,
-        30
-      ],
-      "physicalSize": [
-        46,
-        60
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_outerarm_upper--157eb83928bb.png",
-      "sourceSha256": "509aecaf886e02bc953028e8e3cc0d4c76612f09c7996f534daa9607d66f155f",
-      "mapping": {
-        "pixelPerLogical": [
-          3.6996666666666664,
-          3.6996666666666664
-        ],
-        "sourceFrameOrigin": [
-          1.1039999999999992,
-          7.655166666666673
-        ],
-        "logicalDrawRect": [
-          4.837192539868457,
-          2.5258581854221083,
-          14.866204162537166,
-          25.94828362915578
-        ],
-        "originalLogicalCanvas": [
-          23,
-          30
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_foot.png",
-      "file": "current/reanim/zombie_dancer_outerleg_foot.png",
-      "logicalSize": [
-        37,
-        19
-      ],
-      "physicalSize": [
-        74,
-        38
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_outerleg_foot--72d3fd73e61b.png",
-      "sourceSha256": "43c9a2ba8e1da2f73433b6bf8971386cfbcbe39bf7c5a62172629659074927fe",
-      "mapping": {
-        "pixelPerLogical": [
-          4.054054054054054,
-          3.9473684210526314
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          1.7266666666666666,
-          0.0,
-          35.27333333333333,
-          19.0
-        ],
-        "originalLogicalCanvas": [
-          37,
-          19
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_lower.png",
-      "file": "current/reanim/zombie_dancer_outerleg_lower.png",
-      "logicalSize": [
-        26,
-        42
-      ],
-      "physicalSize": [
-        52,
-        84
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_outerleg_lower--ece571e0259a.png",
-      "sourceSha256": "34a17d9a3a805b4fbaab883e5734072719c1ecb8fd2c93c08271a682f10cd4fd",
-      "mapping": {
-        "pixelPerLogical": [
-          3.948,
-          3.948
-        ],
-        "sourceFrameOrigin": [
-          0.09799999999999898,
-          -10.382000000000005
-        ],
-        "logicalDrawRect": [
-          2.254812563323202,
-          2.6296859169199607,
-          18.996960486322187,
-          36.7274569402229
-        ],
-        "originalLogicalCanvas": [
-          26,
-          42
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_toe.png",
-      "file": "current/reanim/zombie_dancer_outerleg_toe.png",
-      "logicalSize": [
-        23,
-        19
-      ],
-      "physicalSize": [
-        46,
-        38
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_outerleg_toe--742039a70a35.png",
-      "sourceSha256": "75e003ccc99fade327c84b3e29ec11a7891117b8efbc62c4629a1c6dc78f99ab",
-      "mapping": {
-        "pixelPerLogical": [
-          4.0,
-          3.9473684210526314
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.0,
-          0.0,
-          23.0,
-          18.746666666666666
-        ],
-        "originalLogicalCanvas": [
-          23,
-          19
-        ]
-      }
-    },
-    {
-      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_upper.png",
-      "file": "current/reanim/zombie_dancer_outerleg_upper.png",
-      "logicalSize": [
-        19,
-        38
-      ],
-      "physicalSize": [
-        38,
-        76
-      ],
-      "source": "assets/source-art/archive/2026-11-16-pre-library/replanted/prepared-contours/Zombie_dancer_outerleg_upper--e08e8990d6f5.png",
-      "sourceSha256": "aa092ba318436abd0837a4006de6a867b838d7e547085acf31249c8224e00c31",
-      "mapping": {
-        "pixelPerLogical": [
-          3.9473684210526314,
-          3.9473684210526314
-        ],
-        "sourceFrameOrigin": [
-          0.0,
-          0.0
-        ],
-        "logicalDrawRect": [
-          0.76,
-          5.573333333333333,
-          13.68,
-          32.42666666666667
-        ],
-        "originalLogicalCanvas": [
-          19,
-          38
-        ]
-      }
-    },
-    {
       "original": "assets/runtime/reanim/Zombie_digger_body.png",
       "file": "current/reanim/zombie_digger_body.png",
       "logicalSize": [
@@ -77685,6 +77039,694 @@
       "master4x": "assets/source-art/masters/generated/reanim/coin_gold_glow-native-curves-e19f44d09033.png",
       "method": "Approved native coin edge sprites and pivot compensation, sampled to existing 21-frame reanim; no new tracks",
       "review": "User: 这个可以.应用"
+    },
+    {
+      "original": "assets/runtime/particles/ZombieBackupDancerHead.png",
+      "file": "current/particles/zombiebackupdancerhead.png",
+      "logicalSize": [
+        71,
+        78
+      ],
+      "physicalSize": [
+        284,
+        312
+      ],
+      "source": "assets/runtime/particles/ZombieBackupDancerHead.png",
+      "sourceSha256": "b09fb68e4de1c5ef3495e6b585d6a70779f48818d010591f78c39952e9e3335b",
+      "sha256": "12fded82b77bb95fcabb87a0aef5ec0416e8b20abc8fa7d3716764d8ddfd84da",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/particles/ZombieDancerHead.png",
+      "file": "current/particles/zombiedancerhead.png",
+      "logicalSize": [
+        71,
+        69
+      ],
+      "physicalSize": [
+        284,
+        276
+      ],
+      "source": "assets/runtime/particles/ZombieDancerHead.png",
+      "sourceSha256": "52985d9d0e57cd54ce53de65625dcd19898cc8c9e33303e1636320b6f88767e2",
+      "sha256": "f70de7d972f2f8b89361b8785cf0fbe190c25f579bb6f7905122e76e02b83684",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_belt.png",
+      "file": "current/reanim/zombie_dancer_belt.png",
+      "logicalSize": [
+        29,
+        16
+      ],
+      "physicalSize": [
+        116,
+        64
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_belt.png",
+      "sourceSha256": "e27c03cb9d497d70350b9e771fa4d4a177a818dbeb1dddfc48745b5ab982410c",
+      "sha256": "1fd26053a64f2918ff88cb74848ace10de854858a866b66ea1bf02ced23b831f",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_body1.png",
+      "file": "current/reanim/zombie_dancer_body1.png",
+      "logicalSize": [
+        64,
+        59
+      ],
+      "physicalSize": [
+        256,
+        236
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_body1.png",
+      "sourceSha256": "b39eb6ebd03c0df818387157b78fd802863620f44ea46888e9bf9de9a16b68b2",
+      "sha256": "7055f2be725bcbf1c1551049fdda668b0fd388ebe55214b1e0b0d81aec6899c6",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_body2.png",
+      "file": "current/reanim/zombie_dancer_body2.png",
+      "logicalSize": [
+        30,
+        26
+      ],
+      "physicalSize": [
+        120,
+        104
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_body2.png",
+      "sourceSha256": "f55f4e4b486903dd96708acfb22023a9ac497711e2c758112d74ba8e54bdaa17",
+      "sha256": "98cfc64bfe234f8e11374b6c0004a9ccee6213ed372e73c211768f6c68a41611",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_colar.png",
+      "file": "current/reanim/zombie_dancer_colar.png",
+      "logicalSize": [
+        26,
+        53
+      ],
+      "physicalSize": [
+        104,
+        212
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_colar.png",
+      "sourceSha256": "ff5f0eaadace7ab04893b534de479a400936c01f4e5d20a39200caf4dad98177",
+      "sha256": "9da31e872c50ae00bd01d291b187744eb787d9f080ce49fd7f152fec68d84503",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_earing.png",
+      "file": "current/reanim/zombie_dancer_earing.png",
+      "logicalSize": [
+        11,
+        18
+      ],
+      "physicalSize": [
+        44,
+        72
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_earing.png",
+      "sourceSha256": "2467e97c23f99bc1ecbc2162436aa23bf943394d26ca073fb20e47699f3103cb",
+      "sha256": "524423a042d448508951c6155ec3823a0edb1d781f1364cff1fc1d86f9d3e64e",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_hair.png",
+      "file": "current/reanim/zombie_dancer_hair.png",
+      "logicalSize": [
+        70,
+        50
+      ],
+      "physicalSize": [
+        280,
+        200
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_hair.png",
+      "sourceSha256": "8f6ca4ccb15d63971914309afaa043c6d27e79dc0da865ab4ae28d729181b07a",
+      "sha256": "0e7c3d052df4f397f42f3990d744242a7f4595c35bead788cf5ea41d16fb69ed",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_innerarm_hand.png",
+      "file": "current/reanim/zombie_dancer_innerarm_hand.png",
+      "logicalSize": [
+        21,
+        25
+      ],
+      "physicalSize": [
+        84,
+        100
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_innerarm_hand.png",
+      "sourceSha256": "97c31039bcb647e7277b4d5cc66315a590befa2984021e444f00049c4af8bbc6",
+      "sha256": "6318618f1aa415c236925f93f341f9c68aa5fcdb1d6da42b5b5f96c3ffc1390f",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_innerarm_lower.png",
+      "file": "current/reanim/zombie_dancer_innerarm_lower.png",
+      "logicalSize": [
+        15,
+        23
+      ],
+      "physicalSize": [
+        60,
+        92
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_innerarm_lower.png",
+      "sourceSha256": "8aff0f047e7b943d89ba6a9545b38f5d808029d838fd39077e5174841a3ec4c9",
+      "sha256": "0eb296614979d459196eec623567eb7829d189c6e1143b1bdb1fb9c7d4ea3ee2",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_innerarm_upper.png",
+      "file": "current/reanim/zombie_dancer_innerarm_upper.png",
+      "logicalSize": [
+        15,
+        22
+      ],
+      "physicalSize": [
+        60,
+        88
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_innerarm_upper.png",
+      "sourceSha256": "f81bd62079f800bca4b881ab15d698903abdf895e31f640176eb90d95a7ceeb6",
+      "sha256": "1d7a29c7195fa4b22f6b56f19958204cd0bfefc7ad593490a62972a6c6b9080a",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_innerleg_foot.png",
+      "file": "current/reanim/zombie_dancer_innerleg_foot.png",
+      "logicalSize": [
+        35,
+        19
+      ],
+      "physicalSize": [
+        140,
+        76
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_innerleg_foot.png",
+      "sourceSha256": "cef6c544429c6e1e63a51dbf4450ac1ffa4b376d75ab8e4811c009d64d05cd8e",
+      "sha256": "e9aee90710074a987bbc39f4cc5fd8a5b4a29ae6e5bfd4fd08fd88af8f514d60",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_innerleg_lower.png",
+      "file": "current/reanim/zombie_dancer_innerleg_lower.png",
+      "logicalSize": [
+        26,
+        40
+      ],
+      "physicalSize": [
+        104,
+        160
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_innerleg_lower.png",
+      "sourceSha256": "a58a3c87d4856419cb1511f1c804fd3752e0555fbbdec29609a54f33ed201984",
+      "sha256": "c0272f36269c6700d57b455e77711d8717111d92d41db06df3d7a8761cf87da2",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_innerleg_upper.png",
+      "file": "current/reanim/zombie_dancer_innerleg_upper.png",
+      "logicalSize": [
+        22,
+        47
+      ],
+      "physicalSize": [
+        88,
+        188
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_innerleg_upper.png",
+      "sourceSha256": "33830493e871e72a0f983f3d7c3077d5dc3503cdd0f7412613d524e5fe6f6344",
+      "sha256": "d77f35b09adeabd44726aff64e55e6a1e6326a65c8ceb6361895bd6dede1d822",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_outerarm_hand.png",
+      "file": "current/reanim/zombie_dancer_outerarm_hand.png",
+      "logicalSize": [
+        27,
+        26
+      ],
+      "physicalSize": [
+        108,
+        104
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_outerarm_hand.png",
+      "sourceSha256": "51f0cf43e83b919ca7bd074b1fdb511257488f6f565cc517e46da435a3a61419",
+      "sha256": "28882e0fc1528c4bb87bd58f0fe9fe39b50d3132f3eaaeb6aa75232efe18089d",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_outerarm_lower.png",
+      "file": "current/reanim/zombie_dancer_outerarm_lower.png",
+      "logicalSize": [
+        17,
+        27
+      ],
+      "physicalSize": [
+        68,
+        108
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_outerarm_lower.png",
+      "sourceSha256": "99e2c71330f72c76225d8ac38baf16edd013ae5c9ae33744a6b23186b0643653",
+      "sha256": "268696870fa39151965ce16e81f0518d355d207c44d886a19bc575e220541d4e",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_outerarm_upper.png",
+      "file": "current/reanim/zombie_dancer_outerarm_upper.png",
+      "logicalSize": [
+        23,
+        30
+      ],
+      "physicalSize": [
+        92,
+        120
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_outerarm_upper.png",
+      "sourceSha256": "660e012638b2cc84ef4e066a526ac795e095dd70d141c18765f66b1a6b476dfa",
+      "sha256": "78071148978f0ad3a1314bf0b09f55d5e69f410cc62c04ced41220fe5c6f6202",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_foot.png",
+      "file": "current/reanim/zombie_dancer_outerleg_foot.png",
+      "logicalSize": [
+        37,
+        19
+      ],
+      "physicalSize": [
+        148,
+        76
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_outerleg_foot.png",
+      "sourceSha256": "41c3125e5e046f6ad0d1cd5a43a950f5905fd24c89f47d10d8c467bff071c3b1",
+      "sha256": "8749fa071ea735dcb050eccbaa8a5e225d2bbca4d9f82ec502eff5320d4105df",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_lower.png",
+      "file": "current/reanim/zombie_dancer_outerleg_lower.png",
+      "logicalSize": [
+        26,
+        42
+      ],
+      "physicalSize": [
+        104,
+        168
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_outerleg_lower.png",
+      "sourceSha256": "e3014d8dd26a7c626aa1d3786ed7336a35e2bc66b454914b4559ccb87bd57fb7",
+      "sha256": "ba79c14ba5d7e016e37a4882cfadeffe32fd225687d955d47d54a77bc928be5a",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_toe.png",
+      "file": "current/reanim/zombie_dancer_outerleg_toe.png",
+      "logicalSize": [
+        23,
+        19
+      ],
+      "physicalSize": [
+        92,
+        76
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_outerleg_toe.png",
+      "sourceSha256": "21a5eb7e49e66c9245033f70e3422768d07363338d9554d59e25624ee1f901d4",
+      "sha256": "81c45902ce73a6384354516429e155b1bf50da60ad9c1207f903b9b563e48b2f",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer_outerleg_upper.png",
+      "file": "current/reanim/zombie_dancer_outerleg_upper.png",
+      "logicalSize": [
+        19,
+        38
+      ],
+      "physicalSize": [
+        76,
+        152
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer_outerleg_upper.png",
+      "sourceSha256": "d27dd1dd15962e913345e5045be1d95840387e2fef8fcbf3e1d4e93204cac61e",
+      "sha256": "b40c3c4867c01980dd3d4c5d665c2377f350e776dad16477a7e1c6ceb0b159cf",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_dancer__head.png",
+      "file": "current/reanim/zombie_dancer__head.png",
+      "logicalSize": [
+        53,
+        48
+      ],
+      "physicalSize": [
+        212,
+        192
+      ],
+      "source": "assets/runtime/reanim/Zombie_dancer__head.png",
+      "sourceSha256": "9c380c71c6aebd4fab6d139a6d3c97d36e772749af6c44c966876fbe30b1b13a",
+      "sha256": "4bddcf1ef0dbb5faa7a8ce286b2c8f6d54d32a573ba0c8e2e8857f9b8cc8ba5b",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_body1.png",
+      "file": "current/reanim/zombie_jackson_body1.png",
+      "logicalSize": [
+        64,
+        59
+      ],
+      "physicalSize": [
+        256,
+        236
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_body1.png",
+      "sourceSha256": "715fdfafd7e633c97cebfeb652c03da5c926ec17abe5c337b369cd80d346975f",
+      "sha256": "d4f75e6adaeaa769160b1a440c64abb0a3b21dc3b2b620fbfaf578059caedf5a",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_body2.png",
+      "file": "current/reanim/zombie_jackson_body2.png",
+      "logicalSize": [
+        30,
+        26
+      ],
+      "physicalSize": [
+        120,
+        104
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_body2.png",
+      "sourceSha256": "a23cba38e545b3e43ffcabc83bd5aaaf114cc9b89dc6d374823e2bf4d1303617",
+      "sha256": "0b0598ed0b27e48289ecd015fbc8e9149124b603aa91c29c2c7ddfb72e0e5a60",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_colar.png",
+      "file": "current/reanim/zombie_jackson_colar.png",
+      "logicalSize": [
+        26,
+        53
+      ],
+      "physicalSize": [
+        104,
+        212
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_colar.png",
+      "sourceSha256": "a83682190133f3fd1bb9f84cd4e3e2a1804ccc579123395092ab2998ca22e388",
+      "sha256": "d9a7a006bd788b78187a02b2b2f0d764fc1c1f1d2d9f1774bfc31d6fd086ab91",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_hair.png",
+      "file": "current/reanim/zombie_jackson_hair.png",
+      "logicalSize": [
+        70,
+        47
+      ],
+      "physicalSize": [
+        280,
+        188
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_hair.png",
+      "sourceSha256": "7bb6f867d47d15822c56b9c08221113139565e9a9baae4b5bea63bfb876e8e1b",
+      "sha256": "d39577a475ab7596f84f74f6c8311982b8b029c7c159ad3b4c101bf428906d8a",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_jackson_head.png",
+      "file": "current/reanim/zombie_jackson_head.png",
+      "logicalSize": [
+        53,
+        48
+      ],
+      "physicalSize": [
+        212,
+        192
+      ],
+      "source": "assets/runtime/reanim/Zombie_jackson_head.png",
+      "sourceSha256": "4cd8029923d282145af5ddc83867c600e5e4c70011d4416643ea9fb0df3c63f0",
+      "sha256": "2d6be7f492d4306511c32f1845875e40f2b35b7a0ae92d7eeafef6c1a0256342",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand.png",
+      "file": "current/reanim/zombie_jackson_innerarm_hand.png",
+      "logicalSize": [
+        19,
+        23
+      ],
+      "physicalSize": [
+        76,
+        92
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand.png",
+      "sourceSha256": "f30ce82cc003438e268d0f37f7a8e2d6c75d8797ab911a6a1712aac59b52f25a",
+      "sha256": "3a59a945673e882ab0ecc9dbfa0c5d3511012f583a90196fd5bc50eed8c91936",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand2.png",
+      "file": "current/reanim/zombie_jackson_innerarm_hand2.png",
+      "logicalSize": [
+        21,
+        31
+      ],
+      "physicalSize": [
+        84,
+        124
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerarm_hand2.png",
+      "sourceSha256": "33d98fbda32e117b640c9c302f0807abd343b61599d855303cca57cd0e4c3637",
+      "sha256": "a84bf342bb7b46d5a468d6a62ff51480624a114be2073b645e08bd5542be3426",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_lower.png",
+      "file": "current/reanim/zombie_jackson_innerarm_lower.png",
+      "logicalSize": [
+        15,
+        23
+      ],
+      "physicalSize": [
+        60,
+        92
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerarm_lower.png",
+      "sourceSha256": "c4f3b572bb8f39e541e846aaeac642735b44d3d44b58ea71d14786d496603685",
+      "sha256": "c3706995aa1fa3b0cb9cf5c5f19f4d3086e13514f66bd8d7078dff0a6bfbd2f7",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerarm_upper.png",
+      "file": "current/reanim/zombie_jackson_innerarm_upper.png",
+      "logicalSize": [
+        15,
+        22
+      ],
+      "physicalSize": [
+        60,
+        88
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerarm_upper.png",
+      "sourceSha256": "fb0ede873a4480e854d0eae227fba14f22a260153c2098fac7bf7904605ac3d1",
+      "sha256": "f22c89346e6190f02e782bf76c4b8195278266147f74d2e8a9f31bfbd4c66d1c",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_foot.png",
+      "file": "current/reanim/zombie_jackson_innerleg_foot.png",
+      "logicalSize": [
+        32,
+        16
+      ],
+      "physicalSize": [
+        128,
+        64
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerleg_foot.png",
+      "sourceSha256": "a97879ba5d89dc5e007e9d239d0cb96d712c68f2897cbfc039cce01bbf695e32",
+      "sha256": "6f07541f59245ca0b771898cdd4c0871fdeaa1d15be66be2d4c4927ab5d0df39",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_lower.png",
+      "file": "current/reanim/zombie_jackson_innerleg_lower.png",
+      "logicalSize": [
+        26,
+        40
+      ],
+      "physicalSize": [
+        104,
+        160
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerleg_lower.png",
+      "sourceSha256": "78c036d3cd3e9167ad824bc769655def62c77d1095cd864e63c9278f654254e4",
+      "sha256": "adefbe6e4bc429962bdbd20a89d613d7a7364c14ef15289467b136926561b9a3",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_toe.png",
+      "file": "current/reanim/zombie_jackson_innerleg_toe.png",
+      "logicalSize": [
+        18,
+        15
+      ],
+      "physicalSize": [
+        72,
+        60
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerleg_toe.png",
+      "sourceSha256": "43d46a3ae4a74881af1bcb4f8ce0996341ff9a7a84fecd0126a17384c9532d15",
+      "sha256": "32e0f18c9b6da4fb6ab1e52d8cdb24cc11fb0f18771dbb323a76d46908a9f043",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_innerleg_upper.png",
+      "file": "current/reanim/zombie_jackson_innerleg_upper.png",
+      "logicalSize": [
+        22,
+        47
+      ],
+      "physicalSize": [
+        88,
+        188
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_innerleg_upper.png",
+      "sourceSha256": "3b5342f348ebb3637d962c5fec22a9d9f2dd9971ddaf2411f6057c569f6cdcdd",
+      "sha256": "79b0713c1a4c8cb62cdab04d0ec479cf78ce0e403d2516849a6819b98eca42f2",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_hand.png",
+      "file": "current/reanim/zombie_jackson_outerarm_hand.png",
+      "logicalSize": [
+        27,
+        26
+      ],
+      "physicalSize": [
+        108,
+        104
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerarm_hand.png",
+      "sourceSha256": "b03432c326943dfc87ce31fca6f8cf01caa06c15597ef6f4c0cc8e4ce8b55f8c",
+      "sha256": "ab64b5651616b082875799a8a688b26a03af5277ca5f5202198e254003a48820",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_lower.png",
+      "file": "current/reanim/zombie_jackson_outerarm_lower.png",
+      "logicalSize": [
+        17,
+        27
+      ],
+      "physicalSize": [
+        68,
+        108
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerarm_lower.png",
+      "sourceSha256": "abe52225218420e78f04419a559ef714cdbda67ccd4c5a2c8b59338b0c25df4c",
+      "sha256": "bb9e524e48ab2c37e3e54686184b0d3830d685bbc45297dfb3169074b7ffe056",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper.png",
+      "file": "current/reanim/zombie_jackson_outerarm_upper.png",
+      "logicalSize": [
+        23,
+        30
+      ],
+      "physicalSize": [
+        92,
+        120
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper.png",
+      "sourceSha256": "3fb56da20c2a0928a3bc8c676abf75d090fba41a1707187a2d11c917f281a160",
+      "sha256": "39ab2f8b3b350ca742bcd3faedeb027479ff657cfb759a02039f0deac53a42ef",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper2.png",
+      "file": "current/reanim/zombie_jackson_outerarm_upper2.png",
+      "logicalSize": [
+        23,
+        30
+      ],
+      "physicalSize": [
+        92,
+        120
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerarm_upper2.png",
+      "sourceSha256": "3c171e02a21a90d232cfb3c4d2733222876da1619fee2f0f78bab37e802c0500",
+      "sha256": "0ceaa1a45d260e9319887b7216f93fb41a58c40dde58b660e97ba15300fbc4a9",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_foot.png",
+      "file": "current/reanim/zombie_jackson_outerleg_foot.png",
+      "logicalSize": [
+        37,
+        19
+      ],
+      "physicalSize": [
+        148,
+        76
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerleg_foot.png",
+      "sourceSha256": "097717dfb00fdbaa24907bbf8e051b612f4d51f3be122254e26402140f1bff55",
+      "sha256": "604487f49721c1b9e6af26b99796c2818b7910d68fab693d312f8bd92b0dfabf",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_lower.png",
+      "file": "current/reanim/zombie_jackson_outerleg_lower.png",
+      "logicalSize": [
+        26,
+        42
+      ],
+      "physicalSize": [
+        104,
+        168
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerleg_lower.png",
+      "sourceSha256": "c66cfae27b67660799c51ea86678a54383497783fb8d9e6cb07298847ac7608d",
+      "sha256": "2d58e7e854dd098f4b455f10bad1e612f18acad8e2e885994aaa67ad85eda0c9",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_toe.png",
+      "file": "current/reanim/zombie_jackson_outerleg_toe.png",
+      "logicalSize": [
+        20,
+        18
+      ],
+      "physicalSize": [
+        80,
+        72
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerleg_toe.png",
+      "sourceSha256": "2e3305ab7541c1e96d9eb37a6cd9a060715c338e4cc2751e9b8ff754e00a699d",
+      "sha256": "0eb7ebae8da03a8bbad408b27d25d0c6d606b07945bfaa77d47828a29056255e",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
+    },
+    {
+      "original": "assets/runtime/reanim/Zombie_Jackson_outerleg_upper.png",
+      "file": "current/reanim/zombie_jackson_outerleg_upper.png",
+      "logicalSize": [
+        19,
+        38
+      ],
+      "physicalSize": [
+        76,
+        152
+      ],
+      "source": "assets/runtime/reanim/Zombie_Jackson_outerleg_upper.png",
+      "sourceSha256": "0c17683c8cd2fcc75211935cf7ceae257a92a8c7b61b69bbbaaa35f7b0dfb41e",
+      "sha256": "d680b93f254dc18c18ad34718b21a47aedee5fdc3b7b4a353f33a78d119db4a5",
+      "method": "Original 95 PNG, nearest opaque colour under zero alpha, two Anime4K Upscale Denoise UL RGB passes with separately resampled original alpha."
     }
   ],
   "skipped": [],

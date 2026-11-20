@@ -89,9 +89,7 @@ The build configuration declares `definition_order(reanim ENUM:Definition ...)`
 and `definition_order(particle ENUM:Definition ...)`. These drive the reanimation
 type map and generated `GeneratedDefinitions.h/.cpp`; the build checks the
 runtime catalogs and emits a `static_assert` for every numeric enum value.
-There are 144 runtime reanimation IDs and 106 particle IDs. The two additional
-authored reanimation roots `Zombie_dancer` and `Zombie_Jackson` have no runtime slots
-and their exclusive atlases are omitted from the runtime package.
+There are 144 runtime reanimation IDs and 106 particle IDs. The dancer and backup dancer slots use the original Zombie_Jackson and Zombie_dancer tracks.
 
 Each definition's sampling rows are one dense `TextureRegion[]`, indexed as
 `variant * slots + imageSlot`. Reanimation roots and eight `ReanimData*.cpp`
