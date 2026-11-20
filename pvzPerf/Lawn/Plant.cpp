@@ -6323,7 +6323,7 @@ constexpr AttackRectCaseFn kAttackRectCases[(int)SeedType::NUM_SEED_TYPES] = {
     // 原 case SEED_CHOMPER
     [](const Plant& p)
     {
-        return Rect(p.mX + 80, p.mY, 150, p.mHeight);
+        return Rect(static_cast<int>(p.mX) + 80, p.mY, 150, p.mHeight);
     },  // 6 SEED_CHOMPER
     &AttackRectDefault,  // 7 SEED_REPEATER（原 default）
     &AttackRectPuffshroom,  // 8 SEED_PUFFSHROOM（共体）
@@ -6331,7 +6331,7 @@ constexpr AttackRectCaseFn kAttackRectCases[(int)SeedType::NUM_SEED_TYPES] = {
     // 原 case SEED_FUMESHROOM
     [](const Plant& p)
     {
-        const int left = p.mX + 60;
+        const int left = static_cast<int>(p.mX) + 60;
         // Keep the effectively unlimited reach representable when GetRectOverlap adds x and width.
         return Rect(left, p.mY, std::numeric_limits<int>::max() - std::max(left, 0), p.mHeight);
     },  // 10 SEED_FUMESHROOM
@@ -6344,7 +6344,7 @@ constexpr AttackRectCaseFn kAttackRectCases[(int)SeedType::NUM_SEED_TYPES] = {
     // 原 case SEED_SQUASH
     [](const Plant& p)
     {
-        return Rect(p.mX - 16, p.mY, p.mWidth + 48, p.mHeight);
+        return Rect(static_cast<int>(p.mX) - 16, p.mY, p.mWidth + 48, p.mHeight);
     },  // 17 SEED_SQUASH
     &AttackRectDefault,  // 18 SEED_THREEPEATER（原 default）
     // 原 case SEED_TANGLEKELP
