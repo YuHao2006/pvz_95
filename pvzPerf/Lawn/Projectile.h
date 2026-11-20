@@ -117,7 +117,7 @@ public:
     void                    ConvertToSnowPea(int theGridX);
     bool                    IsSplashDamage(Zombie* theZombie/* = nullptr*/);
     void                    PlayImpactSound(Zombie* theZombie);
-    bool                    IsZombieHitBySplash(Zombie* theZombie);
+    bool                    IsZombieHitBySplash(Zombie* theZombie, const Rect& theSplashRect);
     bool                    PeaAboutToHitTorchwood();
 
 };
