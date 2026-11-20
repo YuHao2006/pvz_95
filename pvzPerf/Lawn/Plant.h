@@ -233,7 +233,7 @@ public:
         Rect aRect;
         if (mSeedType == SeedType::SEED_TALLNUT)
         {
-            aRect = Rect(mX + 10, mY, mWidth, mHeight);
+            aRect = Rect(static_cast<int>(mX) + 10, mY, mWidth, mHeight);
         }
         else if (mSeedType == SeedType::SEED_PUMPKINSHELL)
         {
@@ -245,7 +245,7 @@ public:
         }
         else
         {
-            aRect = Rect(mX + 10, mY, mWidth - 20, mHeight);
+            aRect = Rect(static_cast<int>(mX) + 10, mY, mWidth - 20, mHeight);
         }
 
         return aRect;
