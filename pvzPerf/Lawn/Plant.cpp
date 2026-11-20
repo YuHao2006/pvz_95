@@ -917,8 +917,6 @@ bool Plant::FindTargetAndFire(std::int64_t ownerNowNs, std::int64_t visualNowNs,
         return false;
 
     EndBlink();
-    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-
     Reanimation* aHeadReanim = mApp->ReanimationTryToGet(mHeadReanimID);
 
 
@@ -966,7 +964,8 @@ bool Plant::FindTargetAndFire(std::int64_t ownerNowNs, std::int64_t visualNowNs,
         PlayBodyReanim(ownerNowNs, ReanimTrackId::anim_shooting, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 30.0f);
         mShootingEndTimeNs = ReanimClock::Add(ownerNowNs, 50 * PlantLaunchClock::Tick);
     }
-    else if (aBodyReanim && aBodyReanim->TrackExists(ReanimTrackId::anim_shooting))
+    else if (Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+             aBodyReanim && aBodyReanim->TrackExists(ReanimTrackId::anim_shooting))
     {
         PlayBodyReanim(ownerNowNs, ReanimTrackId::anim_shooting, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 35.0f);
 
@@ -974,7 +973,6 @@ bool Plant::FindTargetAndFire(std::int64_t ownerNowNs, std::int64_t visualNowNs,
         // 玉米粒炮 1/4 概率黄油弹道特判保留在表外。
         if (mSeedType == SeedType::SEED_KERNELPULT && Sexy::Rand(4) == 0)
         {
-            aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
             aBodyReanim->AssignRenderGroupToRange(ReanimTrackRanges::Cornpult_butter, RENDER_GROUP_NORMAL);
             aBodyReanim->AssignRenderGroupToRange(ReanimTrackRanges::Cornpult_kernal, RENDER_GROUP_HIDDEN);
             mState = PlantState::STATE_KERNELPULT_BUTTER;
