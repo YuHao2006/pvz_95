@@ -617,6 +617,9 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
             aInitialLaunchDelay = PlantLaunchClock::RollInterval(0, mLaunchPeriodNs,
                 [] { return Sexy::Rand(); });
     }
+    // The first shooter update decrements even a zero starting counter.
+    if (mSubclass == PlantSubClass::SUBCLASS_SHOOTER)
+        aInitialLaunchDelay = std::max(aInitialLaunchDelay, PlantLaunchClock::Tick);
     mNextLaunchTimeNs = PlantLaunchClock::Add(aLaunchStartNs, aInitialLaunchDelay);
 
     // C 形态 -> 匿名 lambda 函数指针表：行序 = SeedType 枚举序（0..52），
