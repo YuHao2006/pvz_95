@@ -1273,10 +1273,14 @@ void Projectile::Die()
 	else
 		mDead = true;
 
+	if (mAttachmentID == AttachmentID::ATTACHMENTID_NULL)
+		return;
+
 	if (mProjectileType == ProjectileType::PROJECTILE_PUFF || mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
 	{
-		AttachmentCrossFade(mAttachmentID, ParticleEmitterName::fadeout, mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
-		AttachmentDetach(mAttachmentID, std::max(mCreationTimeNs, static_cast<std::int64_t>(mBoard->mLevelTimeNs) - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs)), static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+		const auto now = mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
+		AttachmentCrossFade(mAttachmentID, ParticleEmitterName::fadeout, now);
+		AttachmentDetach(mAttachmentID, std::max(mCreationTimeNs, now - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs)), now);
 	}
 	else
 	{
