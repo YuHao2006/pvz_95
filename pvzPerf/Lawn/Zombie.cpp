@@ -7626,7 +7626,11 @@ void Zombie::CheckForPool(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
 // GOTY @Patoke: 0x540350
 bool Zombie::IsOnHighGround()
 {
-    return IsOnBoard() && mBoard->mGridSquareType[mBoard->PixelToGridXKeepOnBoard((mX) + 75, (mY))][mRow] == GridSquareType::GRIDSQUARE_HIGH_GROUND;
+    if (!IsOnBoard())
+        return false;
+
+    const int gridX = mBoard->PixelToGridXKeepOnBoard(static_cast<int>(mX) + 75, static_cast<int>(mY));
+    return mBoard->mGridSquareType[gridX][mRow] == GridSquareType::GRIDSQUARE_HIGH_GROUND;
 }
 
 //0x52FA20
