@@ -1,6 +1,6 @@
 # pvz_95 · 普通版
 
-本项目基于 pvz_perf，在 C++ 业务函数中复刻《植物大战僵尸》95 版。玩法以 95 版可执行文件为准，并与同包原版 1051、英文年度版 1073 交叉核对。[95 版改动与验证记录](docs/95-version-changes.md)
+本项目基于 pvz_perf，在 C++ 业务函数中复刻《植物大战僵尸》95 版。玩法以 95 版可执行文件为准，并与同包原版 1051、英文年度版 1073 交叉核对。[95 版玩法改动总览](docs/95-gameplay.md) · [逐项验证记录](docs/95-version-changes.md)
 
 [普通版源码（main）](https://github.com/YuHao2006/pvz_95/tree/main) · [高清版源码（high-resolution-v4.0.3）](https://github.com/YuHao2006/pvz_95/tree/high-resolution-v4.0.3) · [项目许可](LICENSING.md)
 
