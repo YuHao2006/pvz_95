@@ -1084,13 +1084,13 @@ void Projectile::Update()
 	if (mCreationTimeNs == now)
 		mCreationTimeNs = ReanimClock::Subtract(now, static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 	const auto ageNs = ReanimClock::Subtract(now, mCreationTimeNs);
-	const double ageTicks = static_cast<double>(ageNs) / tickNs;
-	if (kImmediateRender[mProjectileType] || ageNs >= 21 * tickNs)
+	const auto advance = [&](float ticks, double ageTicks)
 	{
-		mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
-	}
-
-	mRotation += Sexy::UpdateDelta(mRotationSpeed);
+		if (kImmediateRender[mProjectileType] || ageTicks >= 21.0)
+			mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
+		mRotation += mRotationSpeed * ticks;
+		UpdateMotion(ticks, ageTicks);
+	};
 
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED ||
 		(mProjectileType == ProjectileType::PROJECTILE_STAR &&
@@ -1101,11 +1101,11 @@ void Projectile::Update()
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 		const auto firstTick = previousAgeNs / tickNs + 1;
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
-			UpdateMotion(1.0f, static_cast<double>(tick));
+			advance(1.0f, static_cast<double>(tick));
 	}
 	else
 	{
-		UpdateMotion(static_cast<float>(Sexy::gUpdateTicks), ageTicks);
+		advance(static_cast<float>(Sexy::gUpdateTicks), static_cast<double>(ageNs) / tickNs);
 	}
 	AttachmentUpdateAndMoveAt(mAttachmentID, mPosX, mPosY + mPosZ,
 		static_cast<std::int64_t>(mBoard->mLevelTimeNs), Sexy::gUpdateIntervalNs);
