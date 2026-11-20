@@ -6038,10 +6038,15 @@ void Board::UpdateGameObjects(std::uint64_t theLevelDeltaNs)
 			holder.BindAnimationTime(*animation, animation->mIsAttachment ? domain : ReanimTimeDomain::Visual,
 				animation->mIsAttachment ? nowNs : visualNowNs);
 	};
+	const auto updateProjectiles = [this]() {
+		Projectile* projectile = nullptr;
+		while (IterateProjectiles(projectile))
+			projectile->Update();
+	};
 	Plant* aPlant = nullptr;
 	if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
 	{
-		// Battle time and every other world actor remain frozen. The sole
+		// Battle movement remains frozen except for the winner. The sole
 		// intruder is now a cutscene actor; both its movement and animation
 		// need the advancing visual timestamp, supplied by this owner.
 		Zombie* winner = nullptr;
@@ -6056,6 +6061,7 @@ void Board::UpdateGameObjects(std::uint64_t theLevelDeltaNs)
 			}
 			winner->Update(visualNowNs,visualNowNs,visualNowNs,Sexy::gUpdateIntervalNs);
 		}
+		updateProjectiles();
 		return;
 	}
 	while (IteratePlants(aPlant))
@@ -6085,11 +6091,7 @@ void Board::UpdateGameObjects(std::uint64_t theLevelDeltaNs)
 			nowNs, onBoard ? theLevelDeltaNs : Sexy::gUpdateIntervalNs);
 	}
 
-	Projectile* aProjectile = nullptr;
-	while (!survivalRepick && IterateProjectiles(aProjectile))
-	{
-		aProjectile->Update();
-	}
+	updateProjectiles();
 
 	Coin* aCoin = nullptr;
 	while (IterateCoins(aCoin))
