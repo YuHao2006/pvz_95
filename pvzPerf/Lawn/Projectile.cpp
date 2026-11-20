@@ -561,7 +561,7 @@ void Projectile::DoSplashDamage(Zombie* theZombie, std::int64_t impactTimeNs)
 
 //0x46D490
 // GOTY @Patoke: 0x471B41
-void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
+void Projectile::UpdateLobMotion(float motionTicks, std::int64_t ageNs)
 {
 	if (mProjectileType == ProjectileType::PROJECTILE_COBBIG && mPosZ < -700.0f)
 	{
@@ -586,7 +586,7 @@ void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 	{
 		return;
 	}
-	if (ageTicks > 20)
+	if (ageNs > 200'000'000)
 	{
 		if (isRising)
 		{
@@ -639,7 +639,7 @@ void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 	}
 	else
 	{
-		aZombie = FindCollisionTarget(ageTicks);
+		aZombie = FindCollisionTarget(static_cast<double>(ageNs) / 10'000'000);
 	}
 
 	float aGroundZ = 80.0f;
@@ -653,6 +653,7 @@ void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 		return;
 	}
 
+	const auto impactTimeNs = ReanimClock::Add(mCreationTimeNs, ageNs);
 	if (aPlant)
 	{
 		Plant* aUmbrellaPlant = mBoard->FindUmbrellaPlant(aPlant->mPlantCol, aPlant->mRow);
@@ -662,19 +663,19 @@ void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 			{
 				mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 				int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
-				mApp->AddTodParticle(mPosX + 20.0f, mPosY + 20.0f, aRenderPosition, ParticleEffect::PARTICLE_UMBRELLA_REFLECT, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+				mApp->AddTodParticle(mPosX + 20.0f, mPosY + 20.0f, aRenderPosition, ParticleEffect::PARTICLE_UMBRELLA_REFLECT, impactTimeNs);
 				Die();
 			}
 			else if (aUmbrellaPlant->mState != PlantState::STATE_UMBRELLA_TRIGGERED)
 			{
 				mApp->PlayFoley(FoleyType::FOLEY_UMBRELLA);
-				aUmbrellaPlant->DoSpecial(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+				aUmbrellaPlant->DoSpecial(impactTimeNs, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? impactTimeNs : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
 			}
 		}
 		else
 		{
 			aPlant->mPlantHealth -= GetProjectileDef().mDamage;
-			aPlant->mEatenFlashEndTimeNs = std::max(aPlant->mEatenFlashEndTimeNs, static_cast<std::int64_t>(aPlant->mBoard->mLevelTimeNs) + 250'000'000);
+			aPlant->mEatenFlashEndTimeNs = std::max(aPlant->mEatenFlashEndTimeNs, impactTimeNs + 250'000'000);
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
 			Die();
 		}
@@ -682,11 +683,11 @@ void Projectile::UpdateLobMotion(float motionTicks, double ageTicks)
 	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 	{
 		mBoard->KillAllZombiesInRadius(mRow, mPosX + 80, mPosY + 40, 115, 1, true, mDamageRangeFlags);
-		DoImpact(nullptr);
+		DoImpact(nullptr, impactTimeNs);
 	}
 	else
 	{
-		DoImpact(aZombie);
+		DoImpact(aZombie, impactTimeNs);
 	}
 }
 
@@ -853,7 +854,7 @@ void Projectile::UpdateMotion(float motionTicks, std::int64_t ageNs)
 	const float oldRoofY = mBoard->GetPosYBasedOnRow(mPosX, oldRow);
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED)
 	{
-		UpdateLobMotion(motionTicks, static_cast<double>(ageNs) / 10'000'000);
+		UpdateLobMotion(motionTicks, ageNs);
 	}
 	else
 	{

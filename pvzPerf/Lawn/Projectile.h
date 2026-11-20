@@ -61,7 +61,7 @@ public:
     void                    UpdateMotion(float motionTicks, std::int64_t ageNs);
     void                    CheckForCollision(std::int64_t ageNs);
     [[nodiscard]] Zombie*                 FindCollisionTarget(double ageTicks);
-    void                    UpdateLobMotion(float motionTicks, double ageTicks);
+    void                    UpdateLobMotion(float motionTicks, std::int64_t ageNs);
     void                    CheckForHighGround();
     bool                    CantHitHighGround();
     void                    DoSplashDamage(Zombie* theZombie, std::int64_t impactTimeNs);
