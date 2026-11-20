@@ -3987,7 +3987,6 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		aPlant->mHighlighted = false;
 	}
 
-	SeedType aCursorSeedType = GetSeedTypeInCursor();
 	// 原版模式号 0～60 均可高亮场上的花瓶。
 	if (mGridItems.mSize != 0 && !mApp->IsIZombieLevel() && mApp->mGameMode != GAMEMODE_INTRO)
 	{
@@ -4003,7 +4002,8 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		}
 
 		HitResult aHitResult;
-		if (hasPot && MouseHitTest(aMouseX, aMouseY, &aHitResult) &&
+		if (hasPot && mCursorObject->mCursorType == CursorType::CURSOR_TYPE_NORMAL &&
+			MouseHitTest(aMouseX, aMouseY, &aHitResult) &&
 			aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_SCARY_POT)
 		{
 			GridItem* aScaryPot = (GridItem*)aHitResult.mObject;
@@ -4040,6 +4040,7 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 	}
 
 	// 咖啡豆及坚果包扎术
+	const SeedType aCursorSeedType = GetSeedTypeInCursor();
 	if (aCursorSeedType == SeedType::SEED_INSTANT_COFFEE)
 	{
 		int aGridX = PlantingPixelToGridX(aMouseX, aMouseY, aCursorSeedType);
