@@ -570,9 +570,18 @@ void Coin::UpdateFall()
                 disappearActive=true;
                 if(mDisappearStartTimeNs==INT64_MAX)
                     mDisappearStartTimeNs=ReanimClock::Subtract(nowNs,static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
-                if (ReanimClock::Subtract(nowNs,mDisappearStartTimeNs) >= static_cast<std::int64_t>(GetDisappearTime())*10'000'000)
+                constexpr std::int64_t tickNs = 10'000'000;
+                const auto elapsed = ReanimClock::Subtract(nowNs, mDisappearStartTimeNs);
+                const auto lifetime = GetDisappearTime() * tickNs;
+                if (elapsed >= lifetime)
                 {
-                    mFadeEndTimeNs = ReanimClock::Add(nowNs,150'000'000);
+                    const auto step = static_cast<std::int64_t>(Sexy::gUpdateIntervalNs);
+                    const auto pastExpiry = elapsed - lifetime;
+                    // Returning an already expired card starts its fade on the next native tick.
+                    const auto fadeStart = ReanimClock::Subtract(nowNs, pastExpiry < step ? pastExpiry : step - tickNs);
+                    mFadeEndTimeNs = ReanimClock::Add(fadeStart, 15 * tickNs);
+                    if (nowNs >= mFadeEndTimeNs)
+                        Die();
                 }
             }
         }
@@ -1568,22 +1577,14 @@ bool Coin::CoinGetsBouncyArrow()
 //0x433050
 int Coin::GetDisappearTime()
 {
-    int aTime = 750;
-
-    if (mType == CoinType::COIN_DIAMOND || mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_CHOCOLATE || mHasBouncyArrow)
-    {
-        aTime = 1500;
-    }
-
-    if ((mApp->IsScaryPotterLevel() || mApp->IsSlotMachineLevel()) && mType == CoinType::COIN_USABLE_SEED_PACKET)
-    {
-        aTime = 1500;
-    }
-
     if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN)
-    {
-        aTime = 6000;
-    }
+        return 6000;
 
-    return aTime;
+    if (mHasBouncyArrow || mType == CoinType::COIN_DIAMOND || mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_CHOCOLATE)
+        return 1500;
+
+    if (mType == CoinType::COIN_USABLE_SEED_PACKET && (mApp->IsScaryPotterLevel() || mApp->IsSlotMachineLevel()))
+        return 1500;
+
+    return 750;
 }
