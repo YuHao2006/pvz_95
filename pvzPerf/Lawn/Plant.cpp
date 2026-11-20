@@ -3177,8 +3177,8 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
         Zombie* aZombie = FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY);
         if (aZombie)
         {
-            int aPosX = (mX) + mWidth / 2;
-            int aPosY = (mY) + mHeight / 2;
+            const int aPosX = static_cast<int>(mX) + mWidth / 2;
+            const int aPosY = static_cast<int>(mY) + mHeight / 2;
 
             if (mSeedType == SeedType::SEED_EXPLODE_O_NUT)
             {
@@ -5325,8 +5325,7 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
     // 原 case SEED_POTATOMINE
     [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant& p, PlantSpecialLocals& lc)
     {
-            lc.mPosX = (p.mX) + p.mWidth / 2 - 20;
-            lc.mPosY = (p.mY) + p.mHeight / 2;
+            lc.mPosX -= 20;
 
             p.mApp->PlaySample(SOUND_POTATO_MINE);
             p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 115, 1, true, lc.mDamageRangeFlags);
@@ -5464,8 +5463,8 @@ static_assert(sizeof(kPlantSpecialCases) / sizeof(kPlantSpecialCases[0]) ==
 // GOTY @Patoke: 0x46A110
 void Plant::DoSpecial(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs)
 {
-    int aPosX = (mX) + mWidth / 2;
-    int aPosY = (mY) + mHeight / 2;
+    const int aPosX = static_cast<int>(mX) + mWidth / 2;
+    const int aPosY = static_cast<int>(mY) + mHeight / 2;
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
 
     // C 形态 -> 匿名 lambda 函数指针表：行序 = SeedType 枚举序（0..52）。
