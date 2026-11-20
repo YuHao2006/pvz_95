@@ -2115,10 +2115,10 @@ void Plant::UpdateSquash(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
         if (aZombie)
         {
             mTargetZombieID = mBoard->ZombieGetID(aZombie);
-            mTargetX = aZombie->ZombieTargetLeadX(ownerNowNs, 0.0f) - mWidth / 2;
+            mTargetX = static_cast<int>(aZombie->ZombieTargetLeadX(ownerNowNs, 0.0f)) - mWidth / 2;
             mState = PlantState::STATE_SQUASH_LOOK;
             mStateCountdown = 80;
-            PlayBodyReanim(ownerNowNs, mTargetX < (mX) ? ReanimTrackId::anim_lookleft : ReanimTrackId::anim_lookright, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+            PlayBodyReanim(ownerNowNs, mTargetX < static_cast<int>(mX) ? ReanimTrackId::anim_lookleft : ReanimTrackId::anim_lookright, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
             mApp->PlayFoley(FoleyType::FOLEY_SQUASH_HMM);
         }
     }
@@ -2138,7 +2138,7 @@ void Plant::UpdateSquash(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
             Zombie* aZombie = FindSquashTarget();
             if (aZombie)
             {
-                mTargetX = aZombie->ZombieTargetLeadX(ownerNowNs, 30.0f) - mWidth / 2;
+                mTargetX = static_cast<int>(aZombie->ZombieTargetLeadX(ownerNowNs, 30.0f)) - mWidth / 2;
             }
 
             mState = PlantState::STATE_SQUASH_RISING;
