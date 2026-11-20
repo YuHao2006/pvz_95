@@ -1092,6 +1092,18 @@ void Projectile::Update()
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
 			advance(1.0f, static_cast<double>(tick));
 	}
+	else if (mProjectileType == ProjectileType::PROJECTILE_PEA && mMotionType == ProjectileMotion::MOTION_STRAIGHT &&
+		Sexy::gUpdateIntervalNs > tickNs)
+	{
+		// A burst can create multiple peas inside this interval. Start each at its own age.
+		auto cursor = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
+		while (cursor < ageNs && !mDead)
+		{
+			const auto step = std::min(tickNs, ageNs - cursor);
+			cursor += step;
+			advance(static_cast<float>(step) / tickNs, static_cast<double>(cursor) / tickNs);
+		}
+	}
 	else
 	{
 		advance(static_cast<float>(Sexy::gUpdateTicks), static_cast<double>(ageNs) / tickNs);

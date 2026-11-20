@@ -4277,9 +4277,11 @@ void Plant::UpdateShooting(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
     }
     else if (mSeedType == SeedType::SEED_GATLINGPEA)
     {
-        for (const auto offset : {68, 51, 35, 18}) if (crossed(offset))
+        for (const int offset : {68, 51, 35, 18})
         {
-            Fire(ownerNowNs, visualNowNs, animationNowNs, nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+            const auto shotTime = mShootingEndTimeNs - offset * PlantLaunchClock::Tick;
+            if (beforeNs < shotTime && shotTime <= ownerNowNs)
+                Fire(shotTime, visualNowNs, animationNowNs, nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
         }
     }
     else if (mSeedType == SeedType::SEED_CATTAIL)
@@ -5794,6 +5796,12 @@ void Plant::Fire(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t
     }
 
     Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
+    if (mSeedType == SeedType::SEED_GATLINGPEA)
+    {
+        // Board updates projectiles after plants, including on the shot's own tick.
+        const auto firstStep = std::min<std::int64_t>(PlantLaunchClock::Tick, Sexy::gUpdateIntervalNs);
+        aProjectile->mCreationTimeNs = ReanimClock::Subtract(ownerNowNs, firstStep);
+    }
     aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 
     // 运动型列随 kFireOrigin 表分派（纯赋值三支已入表退役：PUFFSHROOM/
