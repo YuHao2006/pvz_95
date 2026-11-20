@@ -2707,7 +2707,8 @@ void Board::RemoveCellChain(int theRow, int theCol, int theLayer, unsigned int t
 
 void Board::RegisterPlantCellBucket(Plant* thePlant)
 {
-	if (thePlant == nullptr || (unsigned)thePlant->mPlantCol >= MAX_GRID_SIZE_X ||
+	// 锚列为 -1 的玉米炮仍覆盖第 0 列。
+	if (thePlant == nullptr || thePlant->mPlantCol < -1 || thePlant->mPlantCol >= MAX_GRID_SIZE_X ||
 		(unsigned)thePlant->mRow >= MAX_GRID_SIZE_Y)
 		return;
 	const unsigned int aSlot = PlantSlotOf(thePlant);
@@ -2726,7 +2727,7 @@ void Board::RegisterPlantCellBucket(Plant* thePlant)
 // 死亡/铲除/移动三路共用——消灭三处手抄重复（重复是漏摘/不对称的温床）
 void Board::UnregisterPlantCellBucket(Plant* thePlant, int theRow, int theOldCol)
 {
-	if (thePlant == nullptr)
+	if (thePlant == nullptr || theOldCol < -1 || theOldCol >= MAX_GRID_SIZE_X)
 		return;
 	const unsigned int aSlot = PlantSlotOf(thePlant);
 	const int aLayer = ResolvePlantCellLayer(ResolvePlantSeedType(thePlant), mApp->mGameMode);
