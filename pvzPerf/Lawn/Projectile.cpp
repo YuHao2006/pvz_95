@@ -444,7 +444,7 @@ void Projectile::CheckForHighGround()
 
 	if (CantHitHighGround())
 	{
-		int aGridX = mBoard->PixelToGridXKeepOnBoard(mPosX + 30, mPosY);
+		const int aGridX = mBoard->PixelToGridXKeepOnBoard(static_cast<int>(mPosX) + 30, mPosY);
 		if (mBoard->mGridSquareType[aGridX][mRow] == GridSquareType::GRIDSQUARE_HIGH_GROUND)
 		{
 			DoImpact(nullptr);
@@ -548,13 +548,15 @@ void Projectile::DoSplashDamage(Zombie* theZombie, std::int64_t impactTimeNs)
 	const auto visualTimeNs = mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
 	const auto animationTimeNs = mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? impactTimeNs : visualTimeNs;
 	aZombie = nullptr;
+	// Fire-resistant zombies are excluded by IsZombieHitBySplash.
+	const unsigned int splashFlags = GetDamageFlags(nullptr);
 	// Damage and its side effects follow pool slot order across all affected rows.
 	while (isFireball ? mBoard->IterateZombiesInRow(mRow, aZombie) : mBoard->IterateZombies(aZombie))
 	{
 		if (IsZombieHitBySplash(aZombie, aSplashRect))
 		{
 			const int damage = aZombie == theZombie ? aOriginalDamage : aSplashDamage;
-			aZombie->TakeDamage(impactTimeNs, visualTimeNs, animationTimeNs, damage, GetDamageFlags(aZombie));
+			aZombie->TakeDamage(impactTimeNs, visualTimeNs, animationTimeNs, damage, splashFlags);
 		}
 	}
 }
