@@ -1129,8 +1129,17 @@ void Projectile::Update()
 		// Gravity, vertical damping and steering feed the next native step.
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 		const auto firstTick = previousAgeNs / tickNs + 1;
-		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
+		const auto lastTick = ageNs / tickNs;
+		const bool crossesTorchwoods = mMotionType == ProjectileMotion::MOTION_THREEPEATER &&
+			firstTick < lastTick && !mApp->IsWallnutBowlingLevel();
+		int nextTorchX = INT_MIN;
+		for (auto tick = firstTick; tick <= lastTick && !mDead; ++tick)
+		{
+			if (crossesTorchwoods && tick != firstTick && mX >= nextTorchX &&
+				mProjectileType != ProjectileType::PROJECTILE_FIREBALL)
+				nextTorchX = CheckIntermediateTorchwoods(*this, mCreationTimeNs + (tick - 1) * tickNs);
 			advance(1.0f, tick * tickNs);
+		}
 	}
 	else if (mMotionType == ProjectileMotion::MOTION_STRAIGHT &&
 		(mPendingGatlingLaunch || (Sexy::gUpdateIntervalNs > tickNs &&
