@@ -1781,13 +1781,15 @@ void Plant::UpdateTanglekelp(std::int64_t ownerNowNs, std::int64_t visualNowNs, 
 
         if (mStateCountdown == 20)
         {
+            const int plantX = static_cast<int>(mX);
+            const int plantY = static_cast<int>(mY);
             int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
-            Reanimation* aSplashReanim = mApp->AddReanimation((mX) - 23, (mY) + 7, aRenderPosition, ReanimationType::REANIM_SPLASH, visualNowNs);
+            Reanimation* aSplashReanim = mApp->AddReanimation(plantX - 23, plantY + 7, aRenderPosition, ReanimationType::REANIM_SPLASH, visualNowNs);
 
             aSplashReanim->mOverlayMatrix.m00 = 1.3f;
             aSplashReanim->mOverlayMatrix.m11 = 1.3f;
 
-            mApp->AddTodParticle((mX) + 31, (mY) + 64, aRenderPosition, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
+            mApp->AddTodParticle(plantX + 31, plantY + 64, aRenderPosition, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
             mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
         }
 
