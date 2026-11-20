@@ -4262,14 +4262,17 @@ void Plant::UpdateShooting(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
 
     if (mSeedType == SeedType::SEED_GLOOMSHROOM)
     {
-        for (const auto offset : {136, 108, 80, 52}) if (crossed(offset))
+        for (const int cloudOffset : {136, 108, 80, 52})
         {
-            int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
-            AddAttachedParticle(ownerNowNs, (mX) + 40, (mY) + 40, aRenderPosition, ParticleEffect::PARTICLE_GLOOMCLOUD);
-        }
-        for (const auto offset : {126, 98, 70, 42}) if (crossed(offset))
-        {
-            Fire(ownerNowNs, visualNowNs, animationNowNs, nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+            const auto cloudTime = mShootingEndTimeNs - cloudOffset * PlantLaunchClock::Tick;
+            const auto hitTime = cloudTime + 10 * PlantLaunchClock::Tick;
+            if (beforeNs < cloudTime && cloudTime <= ownerNowNs)
+            {
+                const int renderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
+                AddAttachedParticle(cloudTime, mX + 40, mY + 40, renderOrder, ParticleEffect::PARTICLE_GLOOMCLOUD);
+            }
+            if (beforeNs < hitTime && hitTime <= ownerNowNs)
+                Fire(hitTime, visualNowNs, animationNowNs, nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
         }
     }
     else if (mSeedType == SeedType::SEED_GATLINGPEA)
