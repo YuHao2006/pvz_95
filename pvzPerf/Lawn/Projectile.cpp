@@ -1056,8 +1056,7 @@ void Projectile::Update()
 	if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard->mCutScene->ShouldRunUpsellBoard())
 		return;
 
-	// 直飞弹种（出生即入弹道渲染层，无 20cs 延迟）：按 ProjectileType 槽位直查。
-	// 行序 = 枚举序 0..13；原 10 连比较 OR 链退役。
+	// Delayed types retain their launch render order through native age 20.
 	static constexpr bool kImmediateRender[] = {
 		true,   // PROJECTILE_PEA          豌豆
 		true,   // PROJECTILE_SNOWPEA      冰豌豆
@@ -1067,7 +1066,7 @@ void Projectile::Update()
 		true,   // PROJECTILE_WINTERMELON  冰瓜
 		false,  // PROJECTILE_FIREBALL     火豌豆
 		false,  // PROJECTILE_STAR         星星
-		true,   // PROJECTILE_SPIKE        尖刺
+		false,  // PROJECTILE_SPIKE        尖刺
 		false,  // PROJECTILE_BASKETBALL   篮球
 		true,   // PROJECTILE_KERNEL       玉米粒
 		true,   // PROJECTILE_COBBIG       玉米加农炮
@@ -1076,11 +1075,14 @@ void Projectile::Update()
 	};
 	static_assert(sizeof(kImmediateRender) / sizeof(kImmediateRender[0]) == (int)ProjectileType::NUM_PROJECTILES,
 		"直飞槽位须与 ProjectileType 枚举同步");
-	int aTime = kImmediateRender[mProjectileType] ? 0 : 20;
 	constexpr std::int64_t tickNs = 10'000'000;
-	const auto ageNs = ReanimClock::Subtract(ProjectileNow(*this), mCreationTimeNs);
+	const auto now = ProjectileNow(*this);
+	// A projectile updated on its creation frame has already entered its first native tick.
+	if (mCreationTimeNs == now)
+		mCreationTimeNs = ReanimClock::Subtract(now, tickNs);
+	const auto ageNs = ReanimClock::Subtract(now, mCreationTimeNs);
 	const double ageTicks = static_cast<double>(ageNs) / tickNs;
-	if (ageTicks > aTime)
+	if (kImmediateRender[mProjectileType] || ageNs >= 21 * tickNs)
 	{
 		mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
 	}
@@ -1091,7 +1093,7 @@ void Projectile::Update()
 	{
 		// Advance gravity, position, roof adjustment and collision in native 10 ms order.
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
-		const auto firstTick = ageNs == 0 ? 0 : previousAgeNs / tickNs + 1;
+		const auto firstTick = previousAgeNs / tickNs + 1;
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
 			UpdateMotion(1.0f, static_cast<double>(tick));
 	}
