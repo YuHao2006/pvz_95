@@ -8997,7 +8997,7 @@ void Board::ClearFogAroundPlant(Plant* thePlant, int theSize)
 	}
 
 	int aLeft = LeftFogColumn();
-	int aFogOffsetX = (mFogOffset + 50) / 100;
+	const int aFogOffsetX = (static_cast<int>(mFogOffset) + 50) / 100;
 	int aStartX = thePlant->mPlantCol - theSize - aFogOffsetX;
 	int aEndX = thePlant->mPlantCol + theSize - aFogOffsetX;
 	aStartX = std::max(aStartX, aLeft);
