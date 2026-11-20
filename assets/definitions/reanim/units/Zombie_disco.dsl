@@ -35,8 +35,8 @@ export component Zombie_disco {
         frame 1 { cel: -10000; }
         frame 67 { y: -16.9; cel: 0; }
         frame 68 { y: -10000; cel: -10000; }
-        frame 89 { cel: -1; }
-        frame 90 { cel: -10000; }
+        frame 78 { cel: -1; }
+        frame 79 { cel: -10000; }
     }
     Track {
         source-name: "anim_eat";

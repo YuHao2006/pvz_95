@@ -5745,28 +5745,17 @@ void Zombie::UpdateReanim(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
         anOffsetY += 20.0f - mScaleZombie * 20.0f;
     }
 
-    bool anOpposite = false;
-    if (IsWalkingBackwards())
-    {
-        anOpposite = true;
-    }
+    bool anOpposite;
     if (mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
     {
-        anOpposite = false;
-
-        // 1073 0053CC00 mirrors only the entry dance, not the retained 2F/31 phases.
-        if (mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN)
-        {
-            if (!mIsEating)
-            {
-                anOpposite = true;
-            }
-        }
-
-        if (mMindControlled)
-        {
-            anOpposite = !anOpposite;
-        }
+        const bool mirroredPhase = mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN ||
+            mZombiePhase == ZombiePhase::PHASE_DANCER_RAISE_RIGHT_1 ||
+            mZombiePhase == ZombiePhase::PHASE_DANCER_RAISE_RIGHT_2;
+        anOpposite = (mirroredPhase && !mIsEating) != mMindControlled;
+    }
+    else
+    {
+        anOpposite = IsWalkingBackwards();
     }
     if (anOpposite)
     {

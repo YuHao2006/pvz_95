@@ -15,8 +15,8 @@ export component Zombie_backup {
         frame 1 { cel: -10000; }
         frame 21 { y: -16.9; cel: 0; }
         frame 22 { y: -10000; cel: -10000; }
-        frame 43 { cel: -1; }
-        frame 44 { cel: -10000; }
+        frame 32 { cel: -1; }
+        frame 33 { cel: -10000; }
     }
     Track {
         source-name: "anim_eat";
