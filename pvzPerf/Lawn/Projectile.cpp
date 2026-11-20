@@ -821,7 +821,7 @@ void Projectile::UpdateNormalMotion()
 			CheckForHighGround();
 		// The hit box advances after collision tests at each 10 ms boundary.
 		mX = static_cast<int>(mPosX);
-		mY = static_cast<int>(mPosY + mPosZ);
+		mY = static_cast<int>(static_cast<double>(mPosY) + mPosZ);
 	}
 	mPosX = endX;
 	mPosY = endY;
@@ -857,7 +857,7 @@ void Projectile::UpdateMotion(float motionTicks, double ageTicks)
 	if (mProjectileType != PROJECTILE_SPIKE || mMotionType == MOTION_LOBBED)
 	{
 		mX = static_cast<int>(mPosX);
-		mY = static_cast<int>(mPosY + mPosZ);
+		mY = static_cast<int>(static_cast<double>(mPosY) + mPosZ);
 	}
 }
 
@@ -1134,7 +1134,7 @@ void Projectile::Draw(Graphics* g)
 			if (mProjectileType == PROJECTILE_SPIKE)
 			{
 				drawX += static_cast<int>(mPosX) - mX;
-				drawY += static_cast<int>(mPosY + mPosZ) - mY;
+				drawY += static_cast<int>(static_cast<double>(mPosY) + mPosZ) - mY;
 			}
 			SexyTransform2D aTransform;
 			TodScaleRotateTransformMatrix(aTransform,
