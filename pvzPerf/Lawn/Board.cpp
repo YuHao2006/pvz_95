@@ -2538,6 +2538,14 @@ void RowSegRemove(uint16_t* theArr, uint16_t& theCount, uint16_t theSlot, uint16
 }
 
 
+Plant* GetGroundedPlantInLayer(Board& board, int col, int row, int layer)
+{
+	Plant* plant = board.GetCellPlant(row, col, layer);
+	while (plant && plant->NotOnGround())
+		plant = board.NextCellPlant(plant);
+	return plant;
+}
+
 }  // namespace
 
 void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOnLawn)
@@ -2556,16 +2564,9 @@ void Board::GetPlantsOnLawn(int theGridX, int theGridY, PlantsOnLawn* thePlantOn
 	// 桶链读（2026-10-03）：每层沿槽位号降序链找**第一个落地**的株
 	// （=原池扫在该层的可见者——腾空株池扫亦跳过；链头腾空时顺位下移，
 	// shadow 于 Beghouled 腾空窗口抓获此差后修正）。正常玩法链长 1。
-	PlantCellBucket& aBucket = ThePlantCellBucket();
 	for (int aLayer = 0; aLayer < PLANT_CELL_COUNT; aLayer++)
 	{
-		uint16_t aIdx = aBucket.mCells[theGridY][theGridX][aLayer];
-		Plant* aPlant = PlantAtSlot(aIdx);
-		while (aPlant != nullptr && aPlant->NotOnGround())
-		{
-			aIdx = aBucket.mNext[aIdx];
-			aPlant = PlantAtSlot(aIdx);
-		}
+		Plant* aPlant = GetGroundedPlantInLayer(*this, theGridX, theGridY, aLayer);
 		if (aPlant == nullptr)
 			continue;
 		switch (aLayer)
@@ -2962,18 +2963,6 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
 	if (mApp->IsWallnutBowlingLevel() && !mCutScene->IsInShovelTutorial())
 		return nullptr;
 
-	PlantsOnLawn aPlantOnLawn;
-	GetPlantsOnLawn(theGridX, theGridY, &aPlantOnLawn);
-
-	// 层序表：每个优先级 = 4 个植物层的选取顺序（层号经成员指针直取）。
-	// 层号（2026-10-03 桶特化序）：0=底座 1=普通 2=南瓜壳 3=飞行；
-	// -1 = 序列终止（短于 4 层的优先级）。
-	static constexpr Plant* PlantsOnLawn::* kPlantLayers[] = {
-		&PlantsOnLawn::mUnderPlant,                                                                    // 0 底座
-		&PlantsOnLawn::mNormalPlant,                                                                  // 1 普通
-		&PlantsOnLawn::mPumpkinPlant,                                                                 // 2 南瓜壳
-		&PlantsOnLawn::mFlyingPlant,                                                                  // 3 飞行
-	};
 	static constexpr int8_t kTopPlantLayerOrder[][4] = {
 		/* TOPPLANT_EATING_ORDER         */ { 2, 1, 0, -1 },  // 南瓜壳→普通→底座
 		/* TOPPLANT_DIGGING_ORDER        */ { 1, 0, -1, -1 }, // 普通→底座
@@ -2994,7 +2983,7 @@ Plant* Board::GetTopPlantAt(int theGridX, int theGridY, PlantPriority thePriorit
 		{
 			if (aLayer < 0)
 				break;
-			Plant* aPlant = aPlantOnLawn.*kPlantLayers[aLayer];
+			Plant* aPlant = GetGroundedPlantInLayer(*this, theGridX, theGridY, aLayer);
 			if (aPlant)
 				return aPlant;
 		}
