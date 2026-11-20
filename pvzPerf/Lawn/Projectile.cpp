@@ -457,38 +457,22 @@ unsigned int Projectile::GetDamageFlags(Zombie* theZombie)
 }
 
 //0x46D2B0
-bool Projectile::IsZombieHitBySplash(Zombie* theZombie)
+bool Projectile::IsZombieHitBySplash(Zombie* theZombie, const Rect& theSplashRect)
 {
-	Rect aProjectileRect = GetProjectileRect();
-	if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL)
-	{
-		aProjectileRect.mWidth = 100;
-	}
-
-	int aRowDeviation = theZombie->mRow - mRow;
-	Rect aZombieRect = theZombie->GetZombieRect();
-	if (theZombie->IsFireResistant() && mProjectileType == ProjectileType::PROJECTILE_FIREBALL)
-	{
+	if (theZombie->mDead)
 		return false;
-	}
 
-	if (((ZombieFlagsOf(theZombie->mZombieType) & ZombieFlags::Boss) != 0))
-	{
-		aRowDeviation = 0;
-	}
-	if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL)
-	{
-		if (aRowDeviation != 0)
-		{
-			return false;
-		}
-	}
-	else if (aRowDeviation > 1 || aRowDeviation < -1)
-	{
+	const bool isFireball = mProjectileType == ProjectileType::PROJECTILE_FIREBALL;
+	const int aRowRadius = isFireball ? 0 : 1;
+	if (!(ZombieFlagsOf(theZombie->mZombieType) & ZombieFlags::Boss) &&
+		(theZombie->mRow < mRow - aRowRadius || theZombie->mRow > mRow + aRowRadius))
 		return false;
-	}
 
-	return theZombie->EffectedByDamage((unsigned int)mDamageRangeFlags) && GetRectOverlap(aProjectileRect, aZombieRect) >= 0;
+	if (isFireball && theZombie->IsFireResistant())
+		return false;
+
+	return theZombie->EffectedByDamage((unsigned int)mDamageRangeFlags) &&
+		GetRectOverlap(theSplashRect, theZombie->GetZombieRect()) >= 0;
 }
 
 //0x46D390
@@ -499,10 +483,14 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 	int aZombiesGetSplashed = 0;
 	Zombie* aZombie = nullptr;
 	// Fireballs splash their own row. The row iterator also visits the boss.
-	const int rowRadius = mProjectileType == ProjectileType::PROJECTILE_FIREBALL ? 0 : 1;
+	const bool isFireball = mProjectileType == ProjectileType::PROJECTILE_FIREBALL;
+	Rect aSplashRect = GetProjectileRect();
+	if (isFireball)
+		aSplashRect.mWidth = 100;
+	const int rowRadius = isFireball ? 0 : 1;
 	while (mBoard->IterateZombiesInRowRange(mRow - rowRadius, mRow + rowRadius, aZombie))
 	{
-		if (aZombie != theZombie && IsZombieHitBySplash(aZombie))
+		if (aZombie != theZombie && IsZombieHitBySplash(aZombie, aSplashRect))
 		{
 			aZombiesGetSplashed++;
 		}
@@ -524,9 +512,10 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 	}
 
 	aZombie = nullptr;
-	while (mBoard->IterateZombiesInRowRange(mRow - rowRadius, mRow + rowRadius, aZombie))
+	// Damage and its side effects follow pool slot order across all affected rows.
+	while (isFireball ? mBoard->IterateZombiesInRow(mRow, aZombie) : mBoard->IterateZombies(aZombie))
 	{
-		if (IsZombieHitBySplash(aZombie))
+		if (IsZombieHitBySplash(aZombie, aSplashRect))
 		{
 			unsigned int aDamageFlags = GetDamageFlags(aZombie);
 			if (aZombie == theZombie)
