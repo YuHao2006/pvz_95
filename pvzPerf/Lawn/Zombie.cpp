@@ -4631,6 +4631,12 @@ void Zombie::UpdateZombieWalking(std::int64_t ownerNowNs)
         return;
     }
 
+    const auto linearWalkSpeed = [&] {
+        // The 95 executable also treats an enraged newspaper's speed code as nonzero here.
+        return mZombiePhase == ZombiePhase::PHASE_NEWSPAPER_MAD || IsMovingAtChilledSpeed(ownerNowNs)
+            ? mVelX * CHILLED_SPEED_FACTOR : mVelX;
+    };
+
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
     if (aBodyReanim)
     {
@@ -4639,11 +4645,7 @@ void Zombie::UpdateZombieWalking(std::int64_t ownerNowNs)
         if (IsBouncingPogo() || mZombiePhase == ZombiePhase::PHASE_BALLOON_FLYING || mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING ||
             mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL || mZombieType == ZombieType::ZOMBIE_CATAPULT)
         {
-            aSpeed = mVelX;
-            if (IsMovingAtChilledSpeed(ownerNowNs))
-            {
-                aSpeed *= CHILLED_SPEED_FACTOR;
-            }
+            aSpeed = linearWalkSpeed();
         }
         else if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING || mZombiePhase == ZombiePhase::PHASE_DOLPHIN_IN_JUMP ||
             IsBobsledTeamWithSled() || mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT || mZombiePhase == ZombiePhase::PHASE_SNORKEL_INTO_POOL)
@@ -4656,11 +4658,7 @@ void Zombie::UpdateZombieWalking(std::int64_t ownerNowNs)
         }
         else
         {
-            aSpeed = mVelX;
-            if (IsMovingAtChilledSpeed(ownerNowNs))
-            {
-                aSpeed *= CHILLED_SPEED_FACTOR;
-            }
+            aSpeed = linearWalkSpeed();
         }
 
         const int aDirection = IsWalkingBackwards() || mZombiePhase == ZombiePhase::PHASE_DANCER_DANCING_IN ? 1 : -1;
@@ -4746,11 +4744,7 @@ void Zombie::UpdateZombieWalking(std::int64_t ownerNowNs)
 
         if (doWalk || aAdditionalSpeed != 0)
         {
-            float aSpeed = mVelX;
-            if (IsMovingAtChilledSpeed(ownerNowNs))
-            {
-                aSpeed *= CHILLED_SPEED_FACTOR;
-            }
+            float aSpeed = linearWalkSpeed();
 
             mRootBindingGeneration = 0;
             AdvanceVelocity(mX, (doWalk ? (IsWalkingBackwards() ? 1 : -1) * aSpeed : 0.0f) + aAdditionalSpeed,
