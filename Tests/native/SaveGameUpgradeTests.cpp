@@ -325,7 +325,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     // Real live shots exercise both timestamp anchors and the original float
     // trajectory parameters, rather than merely roundtripping an empty pool.
     std::vector<unsigned int> projectileProbeIds;
-    for (const auto type : {ProjectileType::PROJECTILE_PEA, ProjectileType::PROJECTILE_KERNEL})
+    for (const auto type : {ProjectileType::PROJECTILE_PEA, ProjectileType::PROJECTILE_KERNEL, ProjectileType::PROJECTILE_STAR})
     {
         auto* shot = board.AddProjectile(121, 151, 0, 1, type);
         const auto now = static_cast<std::int64_t>(board.mLevelTimeNs);
@@ -333,6 +333,16 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
         shot->mRotationSpeed = 0.013372819f;
         shot->mVelX = 2.7137289f;
         shot->mVelY = 0.031372819f;
+        if (type == ProjectileType::PROJECTILE_STAR)
+        {
+            const bool pool = board.mBackground == BackgroundType::BACKGROUND_3_POOL ||
+                              board.mBackground == BackgroundType::BACKGROUND_4_FOG;
+            shot->mCreationTimeNs = now - (pool ? 555'000'000 : 635'000'000);
+            shot->mMotionType = ProjectileMotion::MOTION_STAR;
+            shot->mVelX = -2.0f;
+            shot->mVelY = 0.0f;
+            shot->mShadowY = shot->mPosY + 100.0f;
+        }
         if (type == ProjectileType::PROJECTILE_KERNEL)
         {
             shot->mMotionType = ProjectileMotion::MOTION_LOBBED;
@@ -340,7 +350,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
             shot->mAccZ = 0.115f;
         }
         shot->mDamageRangeFlags = 1 << int(DamageRangeFlags::DAMAGES_GROUND);
-        shot->UpdateMotion();
+        shot->Update();
         Require(!shot->mDead, "Projectile save probe unexpectedly impacted during setup");
         projectileProbeIds.push_back(board.mProjectiles.DataArrayGetID(shot));
     }
@@ -351,7 +361,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
             bits(shot.mPosX), bits(shot.mPosY), bits(shot.mPosZ),
             bits(shot.mVelX), bits(shot.mVelY), bits(shot.mVelZ), bits(shot.mAccZ),
             bits(shot.mRotation), bits(shot.mRotationSpeed), bits(shot.mShadowY),
-            bits(shot.mX), bits(shot.mY), shot.mRow, shot.mDead};
+            bits(shot.mX), bits(shot.mY), shot.mRow, shot.mDead, static_cast<int>(shot.mMotionType)};
     };
     // A real rooted definition keeps this probe saveable by the normal loader.
     // The ordinary discrete state must survive save/load and continue identically.
@@ -643,8 +653,10 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     {
         Projectile shot = *board.mProjectiles.DataArrayGet(id);
         shot.mAttachmentID = AttachmentID::ATTACHMENTID_NULL;
-        shot.UpdateMotion();
+        shot.Update();
         Require(!shot.mDead, "Projectile continuation probe unexpectedly impacted");
+        if (shot.mProjectileType == ProjectileType::PROJECTILE_STAR)
+            Require(shot.mMotionType == ProjectileMotion::MOTION_STRAIGHT, "Saved star did not turn during the continuation");
         continuedProjectiles.push_back(projectileState(shot));
     }
     board.mLevelTimeNs = savedBoardTime;
@@ -695,7 +707,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     for (std::size_t i = 0; i < projectileProbeIds.size(); ++i)
     {
         auto* shot = board.mProjectiles.DataArrayGet(projectileProbeIds[i]);
-        shot->UpdateMotion();
+        shot->Update();
         Require(projectileState(*shot) == continuedProjectiles[i],
             "Native reload changed the continued projectile trajectory");
     }
