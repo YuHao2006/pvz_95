@@ -2,7 +2,7 @@
   "format": "pvz-hd-package4x-validation-v1",
   "imagesManifestSha256": "ce6834396795b7d8c1c940534c5507092f4524e01351208c2afdf665f55ca469",
   "fontsManifestSha256": "11c3a3eb811425f75a66db6039ebe1a331cad3c91327f5c045a98b6ae3f1aab0",
-  "libraryCatalogSha256": "6893ea2866ca616989f11a6329e90395582b197b2428ab1af0f37ed8eab1ce58",
+  "libraryCatalogSha256": "55c311f6cc895ebc241888b3ea67097607d0a81e22249b7a37208b6669514136",
   "pixelScale": 4,
   "atlasMaxSide": 8192,
   "solver": "maxrects",
