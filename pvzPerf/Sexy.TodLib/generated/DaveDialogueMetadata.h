@@ -25,6 +25,7 @@ struct DaveDialogueMetadata
     int delay = 100;
     int time = 100;
     bool noClick = false;
+    std::uint8_t fixedTalkLength = 255; // 255 measures the supplied text at runtime.
 };
 
 inline constexpr int gDaveDialogueMessageLimit = 4005;
