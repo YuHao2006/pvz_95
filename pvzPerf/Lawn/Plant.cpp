@@ -6294,7 +6294,7 @@ Rect AttackRectPuffshroom(const Plant& p)
 // 原 default（无 case 的 40 型与表外哨兵共用）
 Rect AttackRectDefault(const Plant& p)
 {
-    return Rect((p.mX) + 60,       (p.mY),             BOARD_WIDTH,        p.mHeight);
+    return Rect(static_cast<int>(p.mX) + 60,       (p.mY),             BOARD_WIDTH,        p.mHeight);
 }
 
 // 匿名 lambda 函数指针表，行序 = SeedType 枚举值序（0..52）。
@@ -6405,7 +6405,7 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
     }
     else if (thePlantWeapon == PlantWeapon::WEAPON_SECONDARY && mSeedType == SeedType::SEED_SPLITPEA)
     {
-        aRect = Rect(0, (mY), (mX) + 16, mHeight);
+        aRect = Rect(0, (mY), static_cast<int>(mX) + 16, mHeight);
     }
     else
     {
