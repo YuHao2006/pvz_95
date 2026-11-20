@@ -2371,32 +2371,40 @@ Plant* Board::AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedTyp
 	return aPlant;
 }
 
+namespace
+{
+Plant* FindGroundedPlantOfType(Board& board, int col, int row, PlantCellLayerIdx layer, SeedType type)
+{
+	if (static_cast<unsigned>(col) >= MAX_GRID_SIZE_X || static_cast<unsigned>(row) >= MAX_GRID_SIZE_Y)
+	{
+		// Off-grid actors have no cell index. The native lookup still compares their coordinates.
+		Plant* plant = nullptr;
+		while (board.IteratePlants(plant))
+			if (plant->mPlantCol == col && plant->mRow == row && plant->mSeedType == type && !plant->NotOnGround())
+				return plant;
+		return nullptr;
+	}
+
+	// Cell chains are in descending slot order. The native type lookup picks the lowest slot.
+	Plant* first = nullptr;
+	for (Plant* plant = board.GetCellPlant(row, col, layer); plant; plant = board.NextCellPlant(plant))
+		if (plant->mSeedType == type && !plant->NotOnGround())
+			first = plant;
+	return first;
+}
+}
+
 //0x40D1A0
 // GOTY @Patoke: 0x40FBA0
 Plant* Board::GetPumpkinAt(int theGridX, int theGridY)
 {
-	// O(1) 桶读（南瓜层）：mSeedType==SEED_PUMPKINSHELL 判定保留——
-	// 模仿者南瓜解析进南瓜层，但原全池扫按裸类型不认它，语义逐字保持。
-	Plant* aPlant = GetCellPlant(theGridY, theGridX, 2 /* PLANT_CELL_PUMPKIN */);
-	if (aPlant != nullptr && !aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
-	{
-		return aPlant;
-	}
-	return nullptr;
+	return FindGroundedPlantOfType(*this, theGridX, theGridY, PLANT_CELL_PUMPKIN, SeedType::SEED_PUMPKINSHELL);
 }
 
 //0x40D220
 Plant* Board::GetFlowerPotAt(int theGridX, int theGridY)
 {
-	Plant* aPlant = nullptr;
-	while (IteratePlants(aPlant))
-	{
-		if (aPlant->mPlantCol == theGridX && aPlant->mRow == theGridY && !aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_FLOWERPOT)
-		{
-			return aPlant;
-		}
-	}
-	return nullptr;
+	return FindGroundedPlantOfType(*this, theGridX, theGridY, PLANT_CELL_UNDER, SeedType::SEED_FLOWERPOT);
 }
 
 //0x40D2A0
