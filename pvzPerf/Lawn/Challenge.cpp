@@ -267,7 +267,7 @@ ZombieAllowedLevels gZombieAllowedLevels[NUM_ZOMBIE_TYPES] = {  //0x6A35B0
 	{ ZOMBIE_ZOMBATAR, {0} },
 };
 
-static SeedType gArtChallengeWallnut[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //0x6A3260
+static constexpr SeedType gArtChallengeWallnut[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //0x6A3260
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_WALLNUT,   SEED_WALLNUT,   SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_WALLNUT,   SEED_NONE},
@@ -276,7 +276,7 @@ static SeedType gArtChallengeWallnut[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //0x
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE}
 };
 
-static SeedType gArtChallengeSunFlower[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //0x6A3338
+static constexpr SeedType gArtChallengeSunFlower[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //0x6A3338
 	{SEED_NONE,     SEED_NONE,      SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_STARFRUIT, SEED_WALLNUT,   SEED_WALLNUT,   SEED_WALLNUT,   SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
@@ -285,7 +285,7 @@ static SeedType gArtChallengeSunFlower[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE}
 };
 
-static SeedType gArtChallengeStarFruit[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //0x6A3410
+static constexpr SeedType gArtChallengeStarFruit[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X] = {  //0x6A3410
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_NONE,      SEED_NONE,      SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE,      SEED_NONE,      SEED_NONE},
 	{SEED_NONE,     SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_STARFRUIT, SEED_NONE,      SEED_NONE},
@@ -2476,19 +2476,27 @@ void Challenge::Update(std::uint64_t theLevelDeltaNs)
 	}
 }
 
+using ArtChallengeRow = SeedType[MAX_GRID_SIZE_X];
+
+static const ArtChallengeRow* GetArtChallengeLayout(GameMode mode)
+{
+	switch (mode)
+	{
+	case GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT: return gArtChallengeWallnut;
+	case GAMEMODE_LIMBO_ART_CHALLENGE_SUNFLOWER: return gArtChallengeSunFlower;
+	case GAMEMODE_MINIGAME_SEEING_STARS: return gArtChallengeStarFruit;
+	default: return nullptr;
+	}
+}
+
 //0x4249F0
 SeedType Challenge::GetArtChallengeSeed(int theGridX, int theGridY)
 {
-	if (theGridY < 6)
-	{
-		TOD_ASSERT(theGridX >= 0 && theGridX < ART_CHALLEGE_SIZE_X && theGridY >= 0);
-
-		GameMode aGameMode = mApp->mGameMode;
-		if (aGameMode == GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT)		return gArtChallengeWallnut[theGridY][theGridX];
-		if (aGameMode == GAMEMODE_LIMBO_ART_CHALLENGE_SUNFLOWER)	return gArtChallengeSunFlower[theGridY][theGridX];
-		if (aGameMode == GAMEMODE_MINIGAME_SEEING_STARS)				return gArtChallengeStarFruit[theGridY][theGridX];
-	}
-	return SEED_NONE;
+	if (theGridY >= MAX_GRID_SIZE_Y)
+		return SEED_NONE;
+	TOD_ASSERT(theGridX >= 0 && theGridX < MAX_GRID_SIZE_X && theGridY >= 0);
+	const auto* layout = GetArtChallengeLayout(mApp->mGameMode);
+	return layout ? layout[theGridY][theGridX] : SEED_NONE;
 }
 
 //0x424A40
@@ -2532,11 +2540,12 @@ void Challenge::CheckForCompleteArtChallenge(int theGridX, int theGridY)
 	if (mBoard->HasLevelAwardDropped())
 		return;
 
-	for (int aGridY = 0; aGridY < MAX_GRID_SIZE_Y; aGridY++)
+	const auto* layout = GetArtChallengeLayout(mApp->mGameMode);
+	for (int aGridY = 0; layout && aGridY < MAX_GRID_SIZE_Y; aGridY++)
 	{
 		for (int aGridX = 0; aGridX < MAX_GRID_SIZE_X; aGridX++)
 		{
-			SeedType aSeedType = GetArtChallengeSeed(aGridX, aGridY);
+			SeedType aSeedType = layout[aGridY][aGridX];
 			if (aSeedType != SEED_NONE)
 			{
 				Plant* aPlant = mBoard->GetTopPlantAt(aGridX, aGridY, TOPPLANT_ONLY_NORMAL_POSITION);
@@ -2556,23 +2565,17 @@ void Challenge::DrawArtChallenge(Graphics* g)
 	g->mColorizeImages = true;
 	g->mColor = Color(255, 255, 255, 100);
 
-	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
+	const auto* layout = GetArtChallengeLayout(mApp->mGameMode);
+	for (int aRow = 0; layout && aRow < MAX_GRID_SIZE_Y; aRow++)
 	{
 		for (int aCol = 0; aCol < MAX_GRID_SIZE_X; aCol++)
 		{
-			SeedType aSeedType = GetArtChallengeSeed(aCol, aRow);
+			SeedType aSeedType = layout[aRow][aCol];
 			if (aSeedType != SEED_NONE && mBoard->GetTopPlantAt(aCol, aRow, TOPPLANT_ONLY_NORMAL_POSITION) == nullptr)
 			{
 				Plant::DrawSeedType(g, aSeedType, SEED_NONE, VARIATION_NORMAL, mBoard->GridToPixelX(aCol, aRow), mBoard->GridToPixelY(aCol, aRow));
 			}
 		}
-	}
-
-	if (mApp->mGameMode == GAMEMODE_LIMBO_ART_CHALLENGE_WALLNUT)
-	{
-		// @Patoke: assets, removed, perhaps add back?
-		//g->DrawImage(Sexy::IMAGE_GOOGLYEYE, 357, 174);
-		//g->DrawImage(Sexy::IMAGE_GOOGLYEYE, 516, 174);
 	}
 
 	g->mColorizeImages = false;
