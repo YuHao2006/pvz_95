@@ -1385,16 +1385,12 @@ void Zombie::BungeeStealTarget(std::int64_t ownerNowNs)
     PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_grab, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
 
     Plant* aPlant = mBoard->GetTopPlantAt(mTargetCol, mRow, PlantPriority::TOPPLANT_BUNGEE_ORDER);
-    if (aPlant && !aPlant->NotOnGround())
+    // Target selection skips Grave Busters, but the plant can change during the dive.
+    if (aPlant && aPlant->mSeedType != SeedType::SEED_COBCANNON)
     {
-        TOD_ASSERT(aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER);
-
-        if (aPlant->mSeedType != SeedType::SEED_COBCANNON && aPlant->mSeedType != SeedType::SEED_GRAVEBUSTER)
-        {
-            mTargetPlantID = (PlantID)mBoard->mPlants.DataArrayGetID(aPlant);
-            aPlant->mOnBungeeState = PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
-            mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
-        }
+        mTargetPlantID = static_cast<PlantID>(mBoard->mPlants.DataArrayGetID(aPlant));
+        aPlant->mOnBungeeState = PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
+        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
     }
 }
 
