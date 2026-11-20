@@ -11170,27 +11170,20 @@ void Board::KillAllZombiesInRadius(int theRow, int theX, int theY, int theRadius
 	Zombie* aZombie = nullptr;
 	while (IterateZombies(aZombie))
 	{
-		if (aZombie->EffectedByDamage(theDamageRangeFlags))
-		{
-			Rect aZombieRect = aZombie->GetZombieRect();
-			int aRowDist = aZombie->mRow - theRow;
-			if (((ZombieFlagsOf(aZombie->mZombieType) & ZombieFlags::Boss) != 0))
-			{
-				aRowDist = 0;
-			}
+		const int rowDistance = aZombie->mZombieType == ZombieType::ZOMBIE_BOSS ? 0 : aZombie->mRow - theRow;
+		if (rowDistance > theRowRange || rowDistance < -theRowRange)
+			continue;
+		if (!aZombie->EffectedByDamage(theDamageRangeFlags) ||
+			!GetCircleRectOverlap(theX, theY, theRadius, aZombie->GetZombieRect()))
+			continue;
 
-			if (aRowDist <= theRowRange && aRowDist >= -theRowRange && GetCircleRectOverlap(theX, theY, theRadius, aZombieRect))
-			{
-				if (theBurn)
-				{
-					aZombie->ApplyBurn(static_cast<std::int64_t>(mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
-				}
-				else
-				{
-					aZombie->TakeDamage(static_cast<std::int64_t>(mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), 2400, 18U);
-				}
-			}
-		}
+		const auto battleNow = static_cast<std::int64_t>(mLevelTimeNs);
+		const auto visualNow = mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
+		const auto animationNow = AnimationTimeDomain() == ReanimTimeDomain::Battle ? battleNow : visualNow;
+		if (theBurn)
+			aZombie->ApplyBurn(battleNow, visualNow, animationNow);
+		else
+			aZombie->TakeDamage(battleNow, visualNow, animationNow, 2400, 18U);
 	}
 
 	int aGridX = PixelToGridXKeepOnBoard(theX, theY);
