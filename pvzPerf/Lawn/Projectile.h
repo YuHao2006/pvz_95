@@ -114,7 +114,7 @@ public:
     }
     void                    UpdateNormalMotion(float motionTicks, double ageTicks);
     [[nodiscard]] Plant*                  FindCollisionTargetPlant();
-    void                    ConvertToFireball(int theGridX);
+    void                    ConvertToFireball(int theGridX, std::int64_t ownerNowNs);
     void                    ConvertToSnowPea(int theGridX);
     bool                    IsSplashDamage(Zombie* theZombie/* = nullptr*/);
     void                    PlayImpactSound(Zombie* theZombie);

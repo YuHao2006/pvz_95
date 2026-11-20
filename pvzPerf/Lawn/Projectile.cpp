@@ -1,3 +1,4 @@
+#include <climits>
 #include "Board.h"
 #include "Plant.h"
 #include "Zombie.h"
@@ -31,6 +32,38 @@ std::int64_t ProjectileNow(const Projectile& projectile)
 	if (now > INT64_MAX) throw std::overflow_error("projectile timestamp exceeds clock range");
 	return static_cast<std::int64_t>(now);
 }
+// Between movement steps the native board updates torchwoods in plant slot order.
+// Return the earliest projectile X at which another scan could convert this pea.
+int CheckIntermediateTorchwoods(Projectile& pea, std::int64_t stepEndNs)
+{
+	int nextX = INT_MAX;
+	const Rect hitBox = pea.GetProjectileRect();
+	Plant* plant = nullptr;
+	while (pea.mBoard->IteratePlants(plant))
+	{
+		if (plant->mSeedType != SeedType::SEED_TORCHWOOD || plant->mRow != pea.mRow ||
+			plant->mPlantCol == pea.mHitTorchwoodGridX || !plant->IsInPlay() ||
+			plant->mIsAsleep || plant->mSquished || plant->mOnBungeeState != PlantOnBungeeState::NOT_ON_BUNGEE)
+			continue;
+
+		const Rect torch = plant->GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
+		const int gap = torch.mX + 10 - (hitBox.mX + hitBox.mWidth);
+		if (gap > 0)
+			nextX = std::min(nextX, static_cast<int>(pea.mX) + gap);
+		else if (GetRectOverlap(torch, hitBox) >= 10)
+		{
+			if (pea.mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
+			{
+				pea.ConvertToFireball(plant->mPlantCol, stepEndNs);
+				return INT_MAX;
+			}
+			pea.ConvertToSnowPea(plant->mPlantCol);
+			nextX = pea.mX;
+		}
+	}
+	return nextX;
+}
+
 int StarTurnAge(const Board& board)
 {
 	return board.mBackground == BackgroundType::BACKGROUND_3_POOL || board.mBackground == BackgroundType::BACKGROUND_4_FOG ? 56 : 64;
@@ -1093,14 +1126,21 @@ void Projectile::Update()
 			advance(1.0f, static_cast<double>(tick));
 	}
 	else if (mMotionType == ProjectileMotion::MOTION_STRAIGHT &&
-		(mPendingGatlingLaunch || (mProjectileType == ProjectileType::PROJECTILE_PEA && Sexy::gUpdateIntervalNs > tickNs)))
+		(mPendingGatlingLaunch || (Sexy::gUpdateIntervalNs > tickNs &&
+		 (mProjectileType == ProjectileType::PROJECTILE_PEA || mProjectileType == ProjectileType::PROJECTILE_SNOWPEA ||
+		  mProjectileType == ProjectileType::PROJECTILE_FIREBALL))))
 	{
 		// The firing tick advances a new pea once, even if the host split that tick.
 		auto cursor = mPendingGatlingLaunch ? 0 : std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 		mPendingGatlingLaunch = false;
+		const auto firstAge = cursor;
+		int nextTorchX = INT_MIN;
 		while (cursor < ageNs && !mDead)
 		{
 			const auto step = std::min(tickNs, ageNs - cursor);
+			if (cursor != firstAge && mX >= nextTorchX && mProjectileType != ProjectileType::PROJECTILE_FIREBALL &&
+				!mApp->IsWallnutBowlingLevel())
+				nextTorchX = CheckIntermediateTorchwoods(*this, now - (ageNs - cursor - step));
 			cursor += step;
 			advance(static_cast<float>(step) / tickNs, static_cast<double>(cursor) / tickNs);
 		}
@@ -1291,7 +1331,7 @@ void Projectile::Die()
 //0x46EBC0
 
 //0x46ECB0
-void Projectile::ConvertToFireball(int theGridX)
+void Projectile::ConvertToFireball(int theGridX, std::int64_t ownerNowNs)
 {
 	if (mHitTorchwoodGridX == theGridX)
 		return;
@@ -1302,7 +1342,7 @@ void Projectile::ConvertToFireball(int theGridX)
 
 	float aOffsetX = -25.0f;
 	float aOffsetY = -25.0f;
-	Reanimation* aFirePeaReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_FIRE_PEA, static_cast<std::int64_t>(mBoard->mLevelTimeNs), ReanimTimeDomain::Battle);
+	Reanimation* aFirePeaReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_FIRE_PEA, ownerNowNs, ReanimTimeDomain::Battle);
 	if (mMotionType == ProjectileMotion::MOTION_BACKWARDS)
 	{
 		aFirePeaReanim->mOverlayMatrix.m00 = -1.0f;

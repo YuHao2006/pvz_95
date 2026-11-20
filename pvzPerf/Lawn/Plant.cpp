@@ -2015,7 +2015,7 @@ void Plant::UpdateTorchwood()
         if (type == ProjectileType::PROJECTILE_PEA)
             aProjectile->ConvertToSnowPea(mPlantCol);
         else
-            aProjectile->ConvertToFireball(mPlantCol);
+            aProjectile->ConvertToFireball(mPlantCol, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
     }
 }
 
