@@ -492,9 +492,9 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 
 	int aZombiesGetSplashed = 0;
 	Zombie* aZombie = nullptr;
-	// 行段区间路径（2026-10-04 全量转换）：±1 行+Boss 归零候选集（超集，
-	// IsZombieHitBySplash 内部行门照旧收窄）；计数与 apply-all 均与序无关
-	while (mBoard->IterateZombiesInRowRange(mRow - 1, mRow + 1, aZombie))
+	// Fireballs splash their own row. The row iterator also visits the boss.
+	const int rowRadius = mProjectileType == ProjectileType::PROJECTILE_FIREBALL ? 0 : 1;
+	while (mBoard->IterateZombiesInRowRange(mRow - rowRadius, mRow + rowRadius, aZombie))
 	{
 		if (aZombie != theZombie && IsZombieHitBySplash(aZombie))
 		{
@@ -518,7 +518,7 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 	}
 
 	aZombie = nullptr;
-	while (mBoard->IterateZombiesInRowRange(mRow - 1, mRow + 1, aZombie))
+	while (mBoard->IterateZombiesInRowRange(mRow - rowRadius, mRow + rowRadius, aZombie))
 	{
 		if (IsZombieHitBySplash(aZombie))
 		{
