@@ -21,6 +21,7 @@
 
 namespace
 {
+constexpr float kStraightProjectileSpeed = 3.33f;
 auto& gProjectileResources = GeneratedDefinitions::Projectiles;
 static_assert((int)ProjectileType::NUM_PROJECTILES == 14);
 
@@ -81,7 +82,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	mPosX = theX;
 	mPosY = theY;
 	mPosZ = 0.0f;
-	mVelX = 3.33f;
+	mVelX = kStraightProjectileSpeed;
 	mVelY = 0.0f;
 	mVelZ = 0.0f;
 	mAccZ = 0.0f;
@@ -675,7 +676,7 @@ using ProjMotionFn = void (*)(Projectile&);
 // 原 else（无 case 的 0/1/5 型与表外值共用）
 void ProjMotionDefault(Projectile& p)
 {
-	p.mPosX += Sexy::UpdateDelta(p.mVelX);
+	p.mPosX += Sexy::UpdateDelta(kStraightProjectileSpeed);
 }
 
 // 匿名 lambda 函数指针表，行序 = ProjectileMotion 枚举值序（0..9）。
@@ -728,9 +729,7 @@ constexpr ProjMotionFn kProjMotionCases[(int)ProjectileMotion::MOTION_HOMING + 1
         if (straightTicks > 0.0)
         {
             p.mMotionType = ProjectileMotion::MOTION_STRAIGHT;
-            p.mVelX = 3.33f;
-            p.mVelY = 0.0f;
-            p.mPosX += p.mVelX * static_cast<float>(straightTicks);
+            p.mPosX += kStraightProjectileSpeed * static_cast<float>(straightTicks);
         }
     },  // 7 MOTION_STAR
     // 原 case MOTION_FLOAT_OVER
