@@ -1085,9 +1085,9 @@ void Projectile::Update()
 		"直飞槽位须与 ProjectileType 枚举同步");
 	constexpr std::int64_t tickNs = 10'000'000;
 	const auto now = ProjectileNow(*this);
-	// A projectile updated on its creation frame has already entered its first native tick.
+	// When spawned after the board clock advances, this update covers the creation step.
 	if (mCreationTimeNs == now)
-		mCreationTimeNs = ReanimClock::Subtract(now, tickNs);
+		mCreationTimeNs = ReanimClock::Subtract(now, static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 	const auto ageNs = ReanimClock::Subtract(now, mCreationTimeNs);
 	const double ageTicks = static_cast<double>(ageNs) / tickNs;
 	if (kImmediateRender[mProjectileType] || ageNs >= 21 * tickNs)
