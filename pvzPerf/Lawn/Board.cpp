@@ -6963,6 +6963,31 @@ void Board::SetTutorialState(TutorialState theTutorialState)
 	mTutorialState = theTutorialState;
 }
 
+static float BattleFogOffset(float offset, float maxOffset, std::int64_t remainingNs, std::uint64_t deltaNs)
+{
+	constexpr std::int64_t tickNs = 10'000'000;
+	const auto elapsedNs = std::min<std::uint64_t>(remainingNs, deltaNs);
+	const auto afterNs = remainingNs - static_cast<std::int64_t>(elapsedNs);
+	// The original samples the counter before decrementing it on each tick.
+	const auto first = 1 + (remainingNs - 1) / tickNs;
+	const auto last = 1 + afterNs / tickNs + (afterNs % tickNs != 0);
+	if (first < last)
+		return offset;
+	if (last < 2000)
+	{
+		const float phase = static_cast<float>(2000 - last) / 2000.0f;
+		const float eased = (phase + phase) - phase * phase;
+		return maxOffset - maxOffset * eased;
+	}
+	for (auto tick = first; tick >= last && offset < maxOffset; --tick)
+	{
+		const int position = static_cast<int>(offset * 1.1f);
+		const float phase = std::clamp((position + 5.0f) / (maxOffset + 5.0f), 0.0f, 1.0f);
+		offset = maxOffset * phase;
+	}
+	return offset;
+}
+
 //0x415920
 void Board::UpdateGame(std::uint64_t theDeltaNs)
 {
@@ -6974,13 +6999,9 @@ void Board::UpdateGame(std::uint64_t theDeltaNs)
 		{
 			mFogOffset = TodAnimateCurveNs(2'000'000'000, 0, mFogBlownCountDown.mNanoseconds, aMaxFogOffset, 0.0f, Curves::EaseOut);
 		}
-		else if (mFogBlownCountDown < 2000)
+		else
 		{
-			mFogOffset = TodAnimateCurveNs(20'000'000'000LL, 0, mFogBlownCountDown.mNanoseconds, aMaxFogOffset, 0.0f, Curves::EaseOut);
-		}
-		else if (mFogOffset < aMaxFogOffset)
-		{
-			mFogOffset = TodAnimateCurveFloat(-5, aMaxFogOffset, mFogOffset * (1.0f + static_cast<float>(Sexy::gUpdateIntervalNs * 1.0e-8)), 0, aMaxFogOffset, Curves::Linear);
+			mFogOffset = BattleFogOffset(mFogOffset, aMaxFogOffset, mFogBlownCountDown.mNanoseconds, theDeltaNs);
 		}
 	}
 
@@ -7005,7 +7026,8 @@ void Board::UpdateGame(std::uint64_t theDeltaNs)
 
 	if (mFogBlownCountDown > 0)
 	{
-		mFogBlownCountDown--;
+		const auto elapsedNs = std::min<std::uint64_t>(theDeltaNs, mFogBlownCountDown.mNanoseconds);
+		mFogBlownCountDown.AddNanoseconds(-static_cast<std::int64_t>(elapsedNs));
 	}
 
 	// Start on the first positive battle time, independent of update length.
