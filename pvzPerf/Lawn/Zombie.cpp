@@ -8980,24 +8980,13 @@ bool Zombie::EffectedByDamage(unsigned int theDamageRangeFlags)
         return false;  // 被空投的过程中不会受到攻击
     }
 
-    if (((ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0))
+    // The boss is vulnerable during the spit and the two head-down idle phases.
+    if ((ZombieFlagsOf(mZombieType) & ZombieFlags::Boss) != 0 &&
+        mZombiePhase != ZombiePhase::PHASE_BOSS_HEAD_IDLE_BEFORE_SPIT &&
+        mZombiePhase != ZombiePhase::PHASE_BOSS_HEAD_IDLE_AFTER_SPIT &&
+        mZombiePhase != ZombiePhase::PHASE_BOSS_HEAD_SPIT)
     {
-        Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-        if (mZombiePhase == ZombiePhase::PHASE_BOSS_HEAD_ENTER && (static_cast<double>(aBodyReanim->SamplePlayback().phaseNs) / aBodyReanim->mPeriodNs) < 0.5f)
-        {
-            return false;
-        }
-        if (mZombiePhase == ZombiePhase::PHASE_BOSS_HEAD_LEAVE && (static_cast<double>(aBodyReanim->SamplePlayback().phaseNs) / aBodyReanim->mPeriodNs) > 0.5f)
-        {
-            return false;
-        }
-
-        if (mZombiePhase != ZombiePhase::PHASE_BOSS_HEAD_IDLE_BEFORE_SPIT &&
-            mZombiePhase != ZombiePhase::PHASE_BOSS_HEAD_IDLE_AFTER_SPIT &&
-            mZombiePhase != ZombiePhase::PHASE_BOSS_HEAD_SPIT)
-        {
-            return false;  // 僵王博士只有在低头状态下才会受到攻击
-        }
+        return false;
     }
 
     if (mZombieType == ZombieType::ZOMBIE_BOBSLED && GetBobsledPosition() > 0)
