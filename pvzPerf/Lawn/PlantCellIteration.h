@@ -12,7 +12,7 @@ inline void ForEachLivePlantPlantedAt(Board& board, int col, int row, Action&& a
     std::uint64_t slots[(PLANT_POOL_CAPACITY + bitsPerWord - 1) / bitsPerWord]{};
     for (int layer = 0; layer < PLANT_CELL_COUNT; ++layer)
     {
-        for (Plant* plant = board.GetCellPlant(row, col, layer); plant; plant = board.NextCellPlant(plant))
+        for (Plant* plant = board.GetCellPlant(row, col, layer); plant; plant = board.NextCellPlant(plant, col))
         {
             if (plant->mPlantCol != col || plant->mDead)
                 continue;

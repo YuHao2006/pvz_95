@@ -2387,7 +2387,7 @@ Plant* FindGroundedPlantOfType(Board& board, int col, int row, PlantCellLayerIdx
 
 	// Cell chains are in descending slot order. The native type lookup picks the lowest slot.
 	Plant* first = nullptr;
-	for (Plant* plant = board.GetCellPlant(row, col, layer); plant; plant = board.NextCellPlant(plant))
+	for (Plant* plant = board.GetCellPlant(row, col, layer); plant; plant = board.NextCellPlant(plant, col))
 		if (plant->mSeedType == type && !plant->NotOnGround())
 			first = plant;
 	return first;
@@ -2414,9 +2414,7 @@ namespace
 // 2=南瓜壳 3=飞行(咖啡豆)。sizeof(Board) 受 dat64 整块镜像硬校验不可加
 // 成员（Board.h 注），桶体放函数域 static——条目3/4 缓存先例；单 Board
 // 存活期约定下安全，Board 构造/Dispose/池 FreeAll 后必须 Clear 或 Rebuild。
-// 槽位号链（2026-10-03 用户方案）：next[槽号] = 同格同层链的下一株槽号
-// （降序排列=原池扫可见序；0xFFFF=链尾）。桶头即链头，头死 O(1) 顶替，
-// 全事件零重扫；改版可用链遍历叠种名册。uint16 槽号 2KB。
+// 链按槽号降序排列。玉米炮覆盖相邻两列，按列的奇偶分别保存两格的后继。
 constexpr uint16_t PLANT_CELL_NEXT_NONE = 0xFFFF;
 // 桶表尺寸统一走 Board.h 的 PLANT_POOL_CAPACITY（改版扩容单点改）
 constexpr int PLANT_POOL_SLOTS = PLANT_POOL_CAPACITY;
@@ -2426,7 +2424,7 @@ struct PlantCellBucket
 	// 全结构纯索引域，无指针；槽位号经 PlantAtSlot 换 Plant*（纪律保证
 	// 结构内索引恒为活槽：摘链先于 free）
 	uint16_t mCells[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X][PLANT_CELL_COUNT];
-	uint16_t mNext[PLANT_POOL_SLOTS];
+	uint16_t mNext[2][PLANT_POOL_SLOTS];
 	PlantCellBucket() { Clear(); }
 	void Clear()
 	{
@@ -2550,7 +2548,7 @@ Plant* GetGroundedPlantInLayer(Board& board, int col, int row, int layer)
 {
 	Plant* plant = board.GetCellPlant(row, col, layer);
 	while (plant && plant->NotOnGround())
-		plant = board.NextCellPlant(plant);
+		plant = board.NextCellPlant(plant, col);
 	return plant;
 }
 
@@ -2612,10 +2610,10 @@ unsigned int Board::PlantSlotOf(const Plant* thePlant)
 	return mPlants.DataArrayIndexOf(thePlant);
 }
 
-Plant* Board::NextCellPlant(const Plant* thePlant)
+Plant* Board::NextCellPlant(const Plant* thePlant, int theCol)
 {
 	// 同格同层链的下一株（槽位号降序）；链尾返回 nullptr
-	const uint16_t aNext = ThePlantCellBucket().mNext[PlantSlotOf(thePlant)];
+	const uint16_t aNext = ThePlantCellBucket().mNext[theCol & 1][PlantSlotOf(thePlant)];
 	return aNext == PLANT_CELL_NEXT_NONE ? nullptr : PlantAtSlot(aNext);
 }
 
@@ -2629,10 +2627,11 @@ void Board::InsertCellChain(int theRow, int theCol, int theLayer, unsigned int t
 		(unsigned)theLayer >= PLANT_CELL_COUNT || theSlot >= PLANT_POOL_SLOTS)
 		return;
 	PlantCellBucket& aBucket = ThePlantCellBucket();
+	auto& next = aBucket.mNext[theCol & 1];
 	uint16_t* aHead = &aBucket.mCells[theRow][theCol][theLayer];
 	if (*aHead == PLANT_CELL_NEXT_NONE || theSlot > *aHead)
 	{
-		aBucket.mNext[theSlot] = *aHead;  // 空槽写入 NONE 亦正确
+		next[theSlot] = *aHead;  // 空槽写入 NONE 亦正确
 		*aHead = (uint16_t)theSlot;
 		return;
 	}
@@ -2640,11 +2639,11 @@ void Board::InsertCellChain(int theRow, int theCol, int theLayer, unsigned int t
 	unsigned int aCur = *aHead;
 	for (;;)
 	{
-		const uint16_t aNext = aBucket.mNext[aCur];
+		const uint16_t aNext = next[aCur];
 		if (aNext == PLANT_CELL_NEXT_NONE || aNext < theSlot)
 		{
-			aBucket.mNext[theSlot] = aNext;
-			aBucket.mNext[aCur] = (uint16_t)theSlot;
+			next[theSlot] = aNext;
+			next[aCur] = (uint16_t)theSlot;
 			return;
 		}
 		aCur = aNext;
@@ -2658,21 +2657,22 @@ void Board::RemoveCellChain(int theRow, int theCol, int theLayer, unsigned int t
 		(unsigned)theLayer >= PLANT_CELL_COUNT || theSlot >= PLANT_POOL_SLOTS)
 		return;
 	PlantCellBucket& aBucket = ThePlantCellBucket();
+	auto& next = aBucket.mNext[theCol & 1];
 	uint16_t* aHead = &aBucket.mCells[theRow][theCol][theLayer];
 	if (*aHead == theSlot)
 	{
-		*aHead = aBucket.mNext[theSlot];
-		aBucket.mNext[theSlot] = PLANT_CELL_NEXT_NONE;
+		*aHead = next[theSlot];
+		next[theSlot] = PLANT_CELL_NEXT_NONE;
 		return;
 	}
 	unsigned int aCur = *aHead;
 	while (aCur != PLANT_CELL_NEXT_NONE)
 	{
-		const uint16_t aNext = aBucket.mNext[aCur];
+		const uint16_t aNext = next[aCur];
 		if (aNext == theSlot)
 		{
-			aBucket.mNext[aCur] = aBucket.mNext[theSlot];
-			aBucket.mNext[theSlot] = PLANT_CELL_NEXT_NONE;
+			next[aCur] = next[theSlot];
+			next[theSlot] = PLANT_CELL_NEXT_NONE;
 			return;
 		}
 		aCur = aNext;
