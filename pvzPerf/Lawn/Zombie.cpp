@@ -336,12 +336,9 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     // 原 case ZOMBIE_DANCER
     [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie& z, ZombieInitLocals& lc)
     {
-    // @Patoke: add scaling for new assets
-    z.mScaleZombie = 0.8f;
     if (!z.IsOnBoard())
     {
-    // @Patoke: oops
-    z.PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_armraise, ReanimLoopType::REANIM_LOOP, 0, 12.0f);
+    z.PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_moonwalk, ReanimLoopType::REANIM_LOOP, 0, 12.0f);
     }
     else
     {
@@ -357,8 +354,6 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     // 原 case ZOMBIE_BACKUP_DANCER
     [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie& z, ZombieInitLocals& lc)
     {
-    // @Patoke: add scaling for new assets
-    z.mScaleZombie = 0.8f;
     if (!z.IsOnBoard())
     {
     z.PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_armraise, ReanimLoopType::REANIM_LOOP, 0, 12.0f);
@@ -9696,14 +9691,6 @@ void Zombie::ApplyBurn(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::i
         {
             aCharredReanim->SetVariantOption(ReanimTrackId::impblink, ReanimOptions::Zombie_charred_gargantuar::impblink::BLANK);
             aCharredReanim->SetVariantOption(ReanimTrackId::imphead, ReanimOptions::Zombie_charred_gargantuar::imphead::BLANK);
-        }
-
-        // GOTY 1073 resets both dancer variants to the unscaled charred-body
-        // size.  Their live reanimations use a special preview/body scale that
-        // must not be inherited by the generic burn silhouette.
-        if (mZombieType == ZombieType::ZOMBIE_DANCER || mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
-        {
-            mScaleZombie = 1.0f;
         }
 
         if (mScaleZombie != 1.0f)
