@@ -1086,7 +1086,7 @@ void Projectile::Update()
 	const auto ageNs = ReanimClock::Subtract(now, mCreationTimeNs);
 	const auto advance = [&](float ticks, double ageTicks)
 	{
-		if (kImmediateRender[mProjectileType] || ageTicks >= 21.0)
+		if (ageTicks >= (kImmediateRender[mProjectileType] ? 1 : 21))
 			mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
 		mRotation += mRotationSpeed * ticks;
 		UpdateMotion(ticks, ageTicks);
