@@ -6297,7 +6297,7 @@ Rect AttackRectSpikeweed(const Plant& p)
 // 原 case SEED_PUFFSHROOM, SEED_SEASHROOM
 Rect AttackRectPuffshroom(const Plant& p)
 {
-    return Rect((p.mX) + 60,       (p.mY),             230,                p.mHeight);
+    return Rect(static_cast<int>(p.mX) + 60,       (p.mY),             230,                p.mHeight);
 }
 
 // 原 default（无 case 的 40 型与表外哨兵共用）
