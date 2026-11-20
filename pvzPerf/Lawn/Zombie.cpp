@@ -7313,16 +7313,18 @@ Reanimation* Zombie::UpdateAnimSpeed(std::int64_t ownerNowNs)
         }
         else if (aBodyReanim->TrackExists(ReanimTrackId::_ground))
         {
-            ReanimatorTrack* aTrack = &aBodyReanim->mDefinition->mTracks.tracks[aBodyReanim->FindTrackIndex(ReanimTrackId::_ground)];
-            if (!aTrack->mTransforms.mTransforms)
+            const int groundIndex = gReanimGroundTrackIndices[static_cast<unsigned int>(aBodyReanim->mReanimationType)];
+            const auto& track = aBodyReanim->mDefinition->mTracks.tracks[groundIndex];
+            const auto* frames = track.mTransforms.mTransforms;
+            if (!frames)
                 throw std::logic_error("Zombie::UpdateAnimSpeed requires CPU _ground keyframes");
-            const double aDistance = static_cast<double>(
-                aTrack->mTransforms.mTransforms[aBodyReanim->mFrameStart + aBodyReanim->mFrameCount - 1].mTransX) -
-                static_cast<double>(aTrack->mTransforms.mTransforms[aBodyReanim->mFrameStart].mTransX);
-            if (aDistance >= 1e-6f)
+            const int first = aBodyReanim->mFrameStart;
+            const int count = aBodyReanim->mFrameCount;
+            const float distance = frames[first + count - 1].mTransX - frames[first].mTransX;
+            if (distance >= 1e-6f)
             {
-                float aOneOverSpeed = static_cast<float>(aBodyReanim->mFrameCount / aDistance);
-                float aAnimRate = mVelX * aOneOverSpeed * 47.0f / mScaleZombie;
+                const float framesPerPixel = static_cast<float>(count) / distance;
+                const float aAnimRate = static_cast<float>(static_cast<double>(framesPerPixel) * mVelX * 47.0 / mScaleZombie);
                 ApplyAnimRate(ownerNowNs, aAnimRate);
             }
         }
