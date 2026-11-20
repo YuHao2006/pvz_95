@@ -338,8 +338,9 @@ Zombie* Projectile::FindCollisionTarget(double ageTicks)
 }
 
 //0x46CE80
-void Projectile::CheckForCollision(double ageTicks)
+void Projectile::CheckForCollision(std::int64_t ageNs)
 {
+	const double ageTicks = static_cast<double>(ageNs) / 10'000'000;
 	if (mMotionType == ProjectileMotion::MOTION_PUFF && ageTicks >= 75)
 	{
 		Die();
@@ -392,7 +393,7 @@ void Projectile::CheckForCollision(double ageTicks)
 			return;
 		}
 
-		DoImpact(aZombie);
+		DoImpact(aZombie, ReanimClock::Add(mCreationTimeNs, ageNs));
 	}
 }
 
@@ -509,7 +510,7 @@ bool Projectile::IsZombieHitBySplash(Zombie* theZombie, const Rect& theSplashRec
 }
 
 //0x46D390
-void Projectile::DoSplashDamage(Zombie* theZombie)
+void Projectile::DoSplashDamage(Zombie* theZombie, std::int64_t impactTimeNs)
 {
 	const ProjectileDefinition& aProjectileDef = GetProjectileDef();
 
@@ -544,21 +545,16 @@ void Projectile::DoSplashDamage(Zombie* theZombie)
 		aSplashDamage = std::max(aSplashDamage, 1);
 	}
 
+	const auto visualTimeNs = mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
+	const auto animationTimeNs = mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? impactTimeNs : visualTimeNs;
 	aZombie = nullptr;
 	// Damage and its side effects follow pool slot order across all affected rows.
 	while (isFireball ? mBoard->IterateZombiesInRow(mRow, aZombie) : mBoard->IterateZombies(aZombie))
 	{
 		if (IsZombieHitBySplash(aZombie, aSplashRect))
 		{
-			unsigned int aDamageFlags = GetDamageFlags(aZombie);
-			if (aZombie == theZombie)
-			{
-				aZombie->TakeDamage(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), aOriginalDamage, aDamageFlags);
-			}
-			else
-			{
-				aZombie->TakeDamage(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), aSplashDamage, aDamageFlags);
-			}
+			const int damage = aZombie == theZombie ? aOriginalDamage : aSplashDamage;
+			aZombie->TakeDamage(impactTimeNs, visualTimeNs, animationTimeNs, damage, GetDamageFlags(aZombie));
 		}
 	}
 }
@@ -800,8 +796,9 @@ static_assert(sizeof(kProjMotionCases) / sizeof(kProjMotionCases[0]) ==
 }  // namespace
 
 //0x46D890
-void Projectile::UpdateNormalMotion(float motionTicks, double ageTicks)
+void Projectile::UpdateNormalMotion(float motionTicks, std::int64_t ageNs)
 {
+    const double ageTicks = static_cast<double>(ageNs) / 10'000'000;
     const float startX = mPosX, startY = mPosY, startShadowY = mShadowY;
     const unsigned aMotionIndex = static_cast<unsigned>(mMotionType);
     if (aMotionIndex <= static_cast<unsigned>(ProjectileMotion::MOTION_HOMING))
@@ -821,7 +818,7 @@ void Projectile::UpdateNormalMotion(float motionTicks, double ageTicks)
 
 	if (mProjectileType != ProjectileType::PROJECTILE_SPIKE || mMotionType == ProjectileMotion::MOTION_HOMING)
 	{
-		CheckForCollision(ageTicks);
+		CheckForCollision(ageNs);
 		CheckForHighGround();
 		return;
 	}
@@ -837,7 +834,7 @@ void Projectile::UpdateNormalMotion(float motionTicks, double ageTicks)
 		mPosX = std::lerp(startX, endX, t);
 		mPosY = std::lerp(startY, endY, t);
 		mShadowY = std::lerp(startShadowY, endShadowY, t);
-		CheckForCollision(ageTicks);
+		CheckForCollision(i * tick);
 		if (!mDead)
 			CheckForHighGround();
 		// The hit box advances after collision tests at each 10 ms boundary.
@@ -850,17 +847,17 @@ void Projectile::UpdateNormalMotion(float motionTicks, double ageTicks)
 }
 
 //0x46DC70
-void Projectile::UpdateMotion(float motionTicks, double ageTicks)
+void Projectile::UpdateMotion(float motionTicks, std::int64_t ageNs)
 {
 	const int oldRow = mRow;
 	const float oldRoofY = mBoard->GetPosYBasedOnRow(mPosX, oldRow);
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED)
 	{
-		UpdateLobMotion(motionTicks, ageTicks);
+		UpdateLobMotion(motionTicks, static_cast<double>(ageNs) / 10'000'000);
 	}
 	else
 	{
-		UpdateNormalMotion(motionTicks, ageTicks);
+		UpdateNormalMotion(motionTicks, ageNs);
 	}
 
 	const float roofDelta = mBoard->GetPosYBasedOnRow(mPosX, oldRow) - oldRoofY;
@@ -930,25 +927,29 @@ void Projectile::PlayImpactSound(Zombie* theZombie)
 //0x46E000
 void Projectile::DoImpact(Zombie* theZombie)
 {
+	DoImpact(theZombie, ProjectileNow(*this));
+}
+
+void Projectile::DoImpact(Zombie* theZombie, std::int64_t impactTimeNs)
+{
 	PlayImpactSound(theZombie);
 
 	if (IsSplashDamage(theZombie))
 	{
 		if (mProjectileType == ProjectileType::PROJECTILE_FIREBALL && theZombie)
 		{
-			const auto now = static_cast<std::int64_t>(mBoard->mLevelTimeNs);
-			if (theZombie->mIceTrapEndTimeNs > now)
-				theZombie->RemoveIceTrap(now);
-			theZombie->mChilledEndTimeNs = ReanimClock::Add(now, 10'000'000'000LL);
-			theZombie->UpdateAnimSpeed(now);
+			if (theZombie->mIceTrapEndTimeNs > impactTimeNs)
+				theZombie->RemoveIceTrap(impactTimeNs);
+			theZombie->mChilledEndTimeNs = ReanimClock::Add(impactTimeNs, 10'000'000'000LL);
+			theZombie->UpdateAnimSpeed(impactTimeNs);
 		}
 
-		DoSplashDamage(theZombie);
+		DoSplashDamage(theZombie, impactTimeNs);
 	}
 	else if (theZombie)
 	{
 		unsigned int aDamageFlags = GetDamageFlags(theZombie);
-		theZombie->TakeDamage(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), GetProjectileDef().mDamage, aDamageFlags);
+		theZombie->TakeDamage(impactTimeNs, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? impactTimeNs : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), GetProjectileDef().mDamage, aDamageFlags);
 	}
 
 	const float motionTicks = mMotionType == ProjectileMotion::MOTION_LOBBED ? 1.0f : static_cast<float>(Sexy::gUpdateTicks);
@@ -1005,17 +1006,17 @@ void Projectile::DoImpact(Zombie* theZombie)
 	// 震屏；FIREBALL 溅射命中时加火苗 reanim；BUTTER 命中僵尸上黄油。
 	if (mProjectileType == ProjectileType::PROJECTILE_MELON)
 	{
-		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MELONSPLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MELONSPLASH, impactTimeNs);
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
 	{
-		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_WINTERMELON, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_WINTERMELON, impactTimeNs);
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 	{
 		int aRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, mCobTargetRow, 2);
-		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, aRenderOrder, ParticleEffect::PARTICLE_BLASTMARK, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
-		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_POPCORNSPLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, aRenderOrder, ParticleEffect::PARTICLE_BLASTMARK, impactTimeNs);
+		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_POPCORNSPLASH, impactTimeNs);
 		mApp->PlaySample(SOUND_DOOMSHROOM);
 		mBoard->mShakeCounter = 12;
 		mBoard->mShakeAmountX = 3;
@@ -1025,7 +1026,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 	{
 		if (IsSplashDamage(theZombie))
 		{
-			Reanimation* aFireReanim = mApp->AddReanimation(mPosX + 38.0f, mPosY - 20.0f, mRenderOrder + 1, ReanimationType::REANIM_JALAPENO_FIRE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+			Reanimation* aFireReanim = mApp->AddReanimation(mPosX + 38.0f, mPosY - 20.0f, mRenderOrder + 1, ReanimationType::REANIM_JALAPENO_FIRE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? impactTimeNs : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 			aFireReanim->Seek(250);
 			aFireReanim->ApplyRate(24.0f);
 			aFireReanim->mOverlayMatrix.m00 = 0.7f;
@@ -1035,7 +1036,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 
 	if (mProjectileType == ProjectileType::PROJECTILE_BUTTER && theZombie)
 	{
-		theZombie->ApplyButter(static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+		theZombie->ApplyButter(impactTimeNs);
 	}
 
 	if (aEffect != ParticleEffect::PARTICLE_NONE)
@@ -1058,11 +1059,11 @@ void Projectile::DoImpact(Zombie* theZombie)
 			}
 
 			aPosY = ClampFloat(aPosY, 20.0f, 100.0f);
-			theZombie->AddAttachedParticle(static_cast<std::int64_t>(mBoard->mLevelTimeNs), aPosX, aPosY, aEffect);
+			theZombie->AddAttachedParticle(impactTimeNs, aPosX, aPosY, aEffect);
 		}
 		else
 		{
-			mApp->AddTodParticle(aSplatPosX, aSplatPosY, mRenderOrder + 1, aEffect, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+			mApp->AddTodParticle(aSplatPosX, aSplatPosY, mRenderOrder + 1, aEffect, impactTimeNs);
 		}
 	}
 
@@ -1106,12 +1107,12 @@ void Projectile::Update()
 	if (mCreationTimeNs == now)
 		mCreationTimeNs = ReanimClock::Subtract(now, static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 	const auto ageNs = ReanimClock::Subtract(now, mCreationTimeNs);
-	const auto advance = [&](float ticks, double ageTicks)
+	const auto advance = [&](float ticks, std::int64_t stepAgeNs)
 	{
-		if (ageTicks >= (kImmediateRender[mProjectileType] ? 1 : 21))
+		if (stepAgeNs >= (kImmediateRender[mProjectileType] ? 1 : 21) * tickNs)
 			mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
 		mRotation += mRotationSpeed * ticks;
-		UpdateMotion(ticks, ageTicks);
+		UpdateMotion(ticks, stepAgeNs);
 	};
 
 	if (mMotionType == ProjectileMotion::MOTION_LOBBED ||
@@ -1123,7 +1124,7 @@ void Projectile::Update()
 		const auto previousAgeNs = std::max<std::int64_t>(0, ageNs - static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
 		const auto firstTick = previousAgeNs / tickNs + 1;
 		for (auto tick = firstTick; tick <= ageNs / tickNs && !mDead; ++tick)
-			advance(1.0f, static_cast<double>(tick));
+			advance(1.0f, tick * tickNs);
 	}
 	else if (mMotionType == ProjectileMotion::MOTION_STRAIGHT &&
 		(mPendingGatlingLaunch || (Sexy::gUpdateIntervalNs > tickNs &&
@@ -1142,12 +1143,12 @@ void Projectile::Update()
 				!mApp->IsWallnutBowlingLevel())
 				nextTorchX = CheckIntermediateTorchwoods(*this, now - (ageNs - cursor - step));
 			cursor += step;
-			advance(static_cast<float>(step) / tickNs, static_cast<double>(cursor) / tickNs);
+			advance(static_cast<float>(step) / tickNs, cursor);
 		}
 	}
 	else
 	{
-		advance(static_cast<float>(Sexy::gUpdateTicks), static_cast<double>(ageNs) / tickNs);
+		advance(static_cast<float>(Sexy::gUpdateTicks), ageNs);
 	}
 	AttachmentUpdateAndMoveAt(mAttachmentID, mPosX, mPosY + mPosZ,
 		static_cast<std::int64_t>(mBoard->mLevelTimeNs), Sexy::gUpdateIntervalNs);

@@ -57,13 +57,14 @@ public:
     void                    DrawShadow(Graphics* g);
     void                    Die();
     void                    DoImpact(Zombie* theZombie);
-    void                    UpdateMotion(float motionTicks, double ageTicks);
-    void                    CheckForCollision(double ageTicks);
+    void                    DoImpact(Zombie* theZombie, std::int64_t impactTimeNs);
+    void                    UpdateMotion(float motionTicks, std::int64_t ageNs);
+    void                    CheckForCollision(std::int64_t ageNs);
     [[nodiscard]] Zombie*                 FindCollisionTarget(double ageTicks);
     void                    UpdateLobMotion(float motionTicks, double ageTicks);
     void                    CheckForHighGround();
     bool                    CantHitHighGround();
-    void                    DoSplashDamage(Zombie* theZombie);
+    void                    DoSplashDamage(Zombie* theZombie, std::int64_t impactTimeNs);
     ProjectileDefinition&   GetProjectileDef();
     unsigned int            GetDamageFlags(Zombie* theZombie/* = nullptr*/);
     inline Rect                    GetProjectileRect()
@@ -112,7 +113,7 @@ public:
         const int aHeight = aRow.mH > 0 ? aRow.mH : mHeight - aRow.mH;
         return Rect(mX + aRow.mDX, mY + aRow.mDY, aWidth, aHeight);
     }
-    void                    UpdateNormalMotion(float motionTicks, double ageTicks);
+    void                    UpdateNormalMotion(float motionTicks, std::int64_t ageNs);
     [[nodiscard]] Plant*                  FindCollisionTargetPlant();
     void                    ConvertToFireball(int theGridX, std::int64_t ownerNowNs);
     void                    ConvertToSnowPea(int theGridX);
