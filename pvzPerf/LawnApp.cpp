@@ -2818,8 +2818,6 @@ void LawnApp::CrazyDaveTalkMessage(const SexyString& theMessage, const DaveDialo
 		CrazyDaveStopSound();
 	}
 
-	const auto aWordsCount = UiTextVisibleLength(theMessage);
-
 	aCrazyDaveReanim->SetVariantOption(ReanimTrackId::Dave_mouths, 0);
 
 	if (mCrazyDaveState != CrazyDaveState::CRAZY_DAVE_TALKING || doSound)
@@ -2986,6 +2984,7 @@ void LawnApp::CrazyDaveTalkMessage(const SexyString& theMessage, const DaveDialo
 		}
 		else
 		{
+			const auto aWordsCount = theMetadata.fixedTalkLength == 255 ? UiTextVisibleLength(theMessage) : theMetadata.fixedTalkLength;
 			if (aWordsCount < 23)
 			{
 				aCrazyDaveReanim->PlayReanim(ReanimTrackId::anim_smalltalk, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 50, 12.0f);

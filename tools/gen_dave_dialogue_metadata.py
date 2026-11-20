@@ -109,6 +109,30 @@ def strip_dave_string_entries(strings: dict[str, str]) -> dict[str, str]:
             for key, value in strings.items()}
 
 
+# Visible GBK bytes in fixed automatic lines from the 95 edition.
+# Dynamic lines are measured after placeholder substitution.
+FIXED_95_TALK_LENGTHS = {
+    202: 24, 203: 43, 204: 28, 205: 33, 206: 31, 207: 41, 301: 24, 302: 18,
+    303: 38, 304: 40, 401: 26, 402: 18, 403: 47, 404: 37, 501: 33, 502: 24,
+    503: 35, 504: 22, 505: 28, 604: 35, 606: 39, 701: 55, 702: 14, 801: 31,
+    802: 39, 803: 23, 1101: 24, 1102: 26, 1103: 28, 1201: 39, 1202: 20, 1203: 43,
+    1204: 26, 1301: 24, 1302: 39, 1303: 33, 1304: 18, 1305: 18, 1306: 44, 1308: 12,
+    1309: 22, 1310: 16, 1311: 31, 1501: 31, 1503: 15, 1511: 8, 1520: 19, 1551: 28,
+    1553: 15, 1560: 6, 1570: 19, 1601: 37, 1602: 24, 1603: 16, 2000: 73, 2001: 83,
+    2002: 74, 2003: 82, 2004: 95, 2005: 70, 2006: 75, 2007: 84, 2008: 49, 2009: 74,
+    2010: 72, 2011: 40, 2012: 40, 2013: 40, 2014: 41, 2015: 31, 2017: 28, 2018: 16,
+    2019: 35, 2020: 28, 2021: 68, 2022: 68, 2023: 22, 2024: 43, 2025: 41, 2026: 44,
+    2027: 37, 2028: 28, 2029: 22, 2030: 57, 2031: 47, 2032: 28, 2033: 64, 2034: 66,
+    2100: 35, 2101: 49, 2102: 35, 2103: 37, 2104: 14, 2200: 31, 2201: 41, 2202: 35,
+    2203: 14, 2300: 17, 2301: 16, 2302: 20, 2303: 31, 2304: 20, 2305: 26, 2306: 26,
+    2307: 6, 2308: 25, 2309: 6, 2310: 26, 2400: 16, 2401: 22, 2402: 26, 2403: 24,
+    2404: 33, 2405: 24, 2410: 35, 2411: 16, 2413: 22, 2500: 63, 2501: 49, 2600: 49,
+    2602: 35, 2700: 39, 2701: 47, 2702: 24, 2703: 22, 2704: 45, 2800: 6, 2801: 22,
+    2802: 35, 3000: 14, 3001: 18, 3002: 10, 3100: 37, 3300: 16, 3301: 26, 3302: 42,
+    3303: 37, 3304: 43, 3310: 10, 3311: 14, 3315: 14, 3317: 18, 3400: 59,
+}
+
+
 def render(strings: dict[str, str]) -> tuple[str, str]:
     messages = {int(key.removeprefix("CRAZY_DAVE_")): parse_dave_dialogue(value)[1]
                 for key, value in strings.items() if re.fullmatch(r"CRAZY_DAVE_\d+", key)}
@@ -141,6 +165,7 @@ struct DaveDialogueMetadata
     int delay = 100;
     int time = 100;
     bool noClick = false;
+    std::uint8_t fixedTalkLength = 255; // 255 measures the supplied text at runtime.
 };
 
 inline constexpr int gDaveDialogueMessageLimit = 4005;
@@ -157,9 +182,10 @@ const DaveDialogueMetadata& GetDaveDialogueMetadata(int theMessageIndex);
               "constexpr DaveDialogueMetadata kMessages[gDaveDialogueMessageCount + 1] =", "{", "    {},"]
     for message_id in sorted(messages):
         m = messages[message_id]
+        fixed_length = f", {FIXED_95_TALK_LENGTHS[message_id]}" if message_id in FIXED_95_TALK_LENGTHS else ""
         source.append(f"    {{{m.flags}, DaveTalkAction::{actions[m.talk_action]}, DaveSoundChoice::{sounds[m.sound_choice]}, "
                       f"DaveShowItem::{items[m.show_item]}, DaveMouth::{mouths[m.mouth]}, {m.delay}, {m.time}, "
-                      f"{'true' if m.no_click else 'false'}}}, // {message_id}")
+                      f"{'true' if m.no_click else 'false'}{fixed_length}}}, // {message_id}")
     source += ["};", "", "constexpr std::uint8_t kMessageRows[gDaveDialogueMessageLimit] =", "{"]
     indices = [str(rows.get(i, 0)) for i in range(4005)]
     source += ["    " + ", ".join(indices[i:i + 32]) + "," for i in range(0, len(indices), 32)]

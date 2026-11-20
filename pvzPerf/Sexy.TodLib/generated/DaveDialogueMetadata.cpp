@@ -7,180 +7,180 @@ constexpr DaveDialogueMetadata kMessages[gDaveDialogueMessageCount + 1] =
 {
     {},
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 201
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 202
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 203
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 204
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 205
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 206
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 207
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 301
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 302
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false}, // 303
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false}, // 304
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 401
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 402
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 403
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 404
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 202
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 43}, // 203
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 28}, // 204
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 33}, // 205
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 31}, // 206
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 41}, // 207
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 301
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 18}, // 302
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false, 38}, // 303
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false, 40}, // 304
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 26}, // 401
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 18}, // 402
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 47}, // 403
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 37}, // 404
     {0, DaveTalkAction::ShowItem, DaveSoundChoice::Long, DaveShowItem::Hammer, DaveMouth::None, 100, 100, false}, // 405
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::BigSmile, 100, 100, false}, // 406
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 501
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 502
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 503
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 504
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 505
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 33}, // 501
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 502
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 503
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 22}, // 504
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 28}, // 505
     {0, DaveTalkAction::Scream2, DaveSoundChoice::Scream2, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 601
     {0, DaveTalkAction::ShowItem, DaveSoundChoice::Long, DaveShowItem::Moneybag, DaveMouth::None, 100, 100, false}, // 602
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 603
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 604
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 604
     {2, DaveTalkAction::Shake, DaveSoundChoice::Crazy, DaveShowItem::None, DaveMouth::BigSmile, 100, 100, false}, // 605
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 606
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 701
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 702
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 39}, // 606
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 55}, // 701
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 14}, // 702
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 703
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 801
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::BigSmile, 100, 100, false}, // 802
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false}, // 803
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1101
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1102
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1103
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1201
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1202
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1203
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1204
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1301
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1302
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1303
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1304
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1305
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1306
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 31}, // 801
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::BigSmile, 100, 100, false, 39}, // 802
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false, 23}, // 803
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 1101
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 26}, // 1102
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 28}, // 1103
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 39}, // 1201
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 20}, // 1202
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 43}, // 1203
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 26}, // 1204
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 1301
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 39}, // 1302
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 33}, // 1303
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 18}, // 1304
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 18}, // 1305
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 44}, // 1306
     {0, DaveTalkAction::Scream2, DaveSoundChoice::Scream2, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1307
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1308
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1309
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1310
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1311
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 12}, // 1308
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 22}, // 1309
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 16}, // 1310
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 31}, // 1311
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1401
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1402
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1501
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 31}, // 1501
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1502
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 1503
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true, 15}, // 1503
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1510
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1511
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1520
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1551
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 8}, // 1511
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 19}, // 1520
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 28}, // 1551
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1552
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 1553
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1560
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1570
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1601
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1602
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 1603
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true, 15}, // 1553
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 6}, // 1560
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 19}, // 1570
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 37}, // 1601
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 1602
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 16}, // 1603
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 1700
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2000
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2001
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2002
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2003
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2004
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2005
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2006
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2007
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2008
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2009
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2010
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2011
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2012
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2013
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2014
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2015
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 73}, // 2000
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 83}, // 2001
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 74}, // 2002
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 82}, // 2003
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 95}, // 2004
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 70}, // 2005
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 75}, // 2006
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 84}, // 2007
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 49}, // 2008
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 74}, // 2009
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 72}, // 2010
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 40}, // 2011
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 40}, // 2012
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 40}, // 2013
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 41}, // 2014
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true, 31}, // 2015
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2016
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2017
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2018
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2019
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2020
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2021
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2022
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2023
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2024
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2025
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2026
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2027
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2028
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2029
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2030
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2031
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2032
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2033
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 2034
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2100
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2101
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2102
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2103
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2104
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2200
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2201
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2202
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2203
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2300
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2301
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2302
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2303
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2304
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2305
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2306
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2307
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2308
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2309
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallOh, 100, 100, false}, // 2310
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2400
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2401
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2402
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2403
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2404
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2405
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true, 28}, // 2017
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true, 16}, // 2018
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 35}, // 2019
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 28}, // 2020
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 68}, // 2021
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 68}, // 2022
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 22}, // 2023
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 43}, // 2024
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 41}, // 2025
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 44}, // 2026
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 37}, // 2027
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 28}, // 2028
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 22}, // 2029
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 57}, // 2030
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 47}, // 2031
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 28}, // 2032
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 64}, // 2033
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::None, DaveShowItem::None, DaveMouth::None, 100, 100, true, 66}, // 2034
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 2100
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 49}, // 2101
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 2102
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 37}, // 2103
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 14}, // 2104
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 31}, // 2200
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 41}, // 2201
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 2202
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 14}, // 2203
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 17}, // 2300
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 16}, // 2301
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 20}, // 2302
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 31}, // 2303
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 20}, // 2304
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 26}, // 2305
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 26}, // 2306
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 6}, // 2307
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 25}, // 2308
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 6}, // 2309
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallOh, 100, 100, false, 26}, // 2310
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 16}, // 2400
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 22}, // 2401
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 26}, // 2402
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 2403
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 33}, // 2404
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 2405
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::SmallOh, 100, 100, false}, // 2406
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2410
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false}, // 2411
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 2410
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallSmile, 100, 100, false, 16}, // 2411
     {0, DaveTalkAction::ShowItem, DaveSoundChoice::Scream2, DaveShowItem::Wallnut, DaveMouth::None, 100, 100, false}, // 2412
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallOh, 100, 100, false}, // 2413
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::SmallOh, 100, 100, false, 22}, // 2413
     {2, DaveTalkAction::Shake, DaveSoundChoice::Crazy, DaveShowItem::None, DaveMouth::BigSmile, 100, 100, false}, // 2414
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::BigSmile, 100, 100, false}, // 2415
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2500
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2501
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 63}, // 2500
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 49}, // 2501
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2502
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2600
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 49}, // 2600
     {0, DaveTalkAction::ShowItem, DaveSoundChoice::Long, DaveShowItem::Fertilizer, DaveMouth::None, 100, 100, false}, // 2601
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2602
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2700
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2701
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2702
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2703
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2704
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2800
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2801
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 2802
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 3000
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 3001
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 3002
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false}, // 3100
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 2602
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 39}, // 2700
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 47}, // 2701
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 24}, // 2702
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 22}, // 2703
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 45}, // 2704
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 6}, // 2800
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 22}, // 2801
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 35}, // 2802
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 14}, // 3000
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 18}, // 3001
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 10}, // 3002
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, false, 37}, // 3100
     {0, DaveTalkAction::ShowItem, DaveSoundChoice::Long, DaveShowItem::TreeFood, DaveMouth::None, 100, 100, false}, // 3200
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 275, false}, // 3300
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 275, false}, // 3301
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 325, false}, // 3302
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 275, false}, // 3303
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 25, 325, false}, // 3304
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 275, false, 16}, // 3300
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 275, false, 26}, // 3301
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 325, false, 42}, // 3302
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 275, false, 37}, // 3303
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 25, 325, false, 43}, // 3304
     {13, DaveTalkAction::Handing, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 50, 175, false}, // 3305
     {13, DaveTalkAction::Handing, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 50, 175, false}, // 3306
     {13, DaveTalkAction::Handing, DaveSoundChoice::Long, DaveShowItem::None, DaveMouth::None, 50, 275, false}, // 3307
     {13, DaveTalkAction::Handing, DaveSoundChoice::Short, DaveShowItem::None, DaveMouth::None, 50, 125, false}, // 3308
     {14, DaveTalkAction::Shake, DaveSoundChoice::Crazy, DaveShowItem::None, DaveMouth::BigSmile, 150, 225, false}, // 3309
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 150, false}, // 3310
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 175, false}, // 3311
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 150, false, 10}, // 3310
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 50, 175, false, 14}, // 3311
     {12, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 300, 200, false}, // 3312
     {12, DaveTalkAction::Scream2, DaveSoundChoice::Scream2, DaveShowItem::None, DaveMouth::None, 300, 300, false}, // 3313
     {12, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 50, 300, false}, // 3314
-    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 200, false}, // 3315
+    {12, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 200, false, 14}, // 3315
     {12, DaveTalkAction::Scream2, DaveSoundChoice::Scream2, DaveShowItem::None, DaveMouth::None, 300, 300, false}, // 3316
-    {8, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 150, false}, // 3317
-    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 3400
+    {8, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 150, false, 18}, // 3317
+    {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true, 59}, // 3400
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::BigOh, 100, 100, true}, // 4000
     {0, DaveTalkAction::Scream, DaveSoundChoice::Scream, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 4001
     {0, DaveTalkAction::Automatic, DaveSoundChoice::Automatic, DaveShowItem::None, DaveMouth::None, 100, 100, true}, // 4002
