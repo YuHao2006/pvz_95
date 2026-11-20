@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Compare 95 plant, projectile and zombie definitions with both retail baselines and this checkout."""
+from typing import NamedTuple
+
 import argparse
 import hashlib
 from pathlib import Path
@@ -12,6 +14,13 @@ SAMPLES = (
     ("95", "85f6b14d5e02eacc8ed661a2952151a5f151809aa41599db2b659d1486d0252c", 0x29DA80, 0x2A1340, 33),
     ("1073", "5f650f52d12751e08b63e590edb0d9b9f09d087cea900baa0eb39e4af8eda251", 0x319B90, 0x31EA80, 34),
 )
+
+
+class NativeDefinitions(NamedTuple):
+    zombies: list
+    plants: list
+    damage: list
+    allowed_levels: list
 
 
 def read_sample(path, spec):
@@ -59,7 +68,15 @@ def read_sample(path, spec):
         if kind != index:
             raise ValueError(f"{label}: invalid projectile definition {index}")
         damage.append(value)
-    return result, plants, damage
+    allowed_table = 0x320D98 if label == "1073" else 0x2A35B0
+    allowed_levels = []
+    row = struct.Struct("<51I")  # Zombie type followed by the 50 adventure levels.
+    for index in range(33):
+        kind, *flags = row.unpack_from(data, allowed_table + index * row.size)
+        if kind != index or any(flag not in (0, 1) for flag in flags):
+            raise ValueError(f"{label}: invalid adventure spawn row {index}")
+        allowed_levels.append(flags)
+    return NativeDefinitions(result, plants, damage, allowed_levels)
 
 
 def reanimation_resources(root):
@@ -68,10 +85,15 @@ def reanimation_resources(root):
     return dict(re.findall(r"^\s*(REANIM_\w+):(\w+)", order, re.M))
 
 
-def check_checkout(root, mod, goty):
+def zombie_kinds(root):
     enums = (root / "pvzPerf/ConstEnums.h").read_text(encoding="utf-8")
-    enum_body = re.search(r"enum ZombieType\s*\{([^}]+)\}", enums).group(1)
-    kinds = re.findall(r"^\s*(ZOMBIE_\w+),", enum_body, re.M)
+    body = re.sub(r"/\*.*?\*/", "", enums, flags=re.S)
+    body = body.split("enum ZombieType", 1)[1].split("NUM_ZOMBIE_TYPES", 1)[0]
+    return re.findall(r"^\s*(ZOMBIE_\w+),", body, re.M)
+
+
+def check_checkout(root, mod, goty):
+    kinds = zombie_kinds(root)
     source = (root / "pvzPerf/Lawn/Zombie.cpp").read_text(encoding="utf-8")
     table = source.split("gZombieDefs[NUM_ZOMBIE_TYPES]", 1)[1].split("};", 1)[0]
     rows = re.findall(r"\{\s*(ZOMBIE_\w+),\s*(REANIM_\w+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\s*\}", table)
@@ -109,7 +131,7 @@ def enum_names(source, enum, end):
 
 def check_plants_and_projectiles(root, samples):
     original, mod, goty = samples
-    if original[1:] != goty[1:]:
+    if original.plants != goty.plants or original.damage != goty.damage:
         raise ValueError("Retail plant or projectile definitions differ after resolving animation paths")
     lawn = root / "pvzPerf/Lawn"
     enums = (root / "pvzPerf/ConstEnums.h").read_text(encoding="utf-8")
@@ -119,7 +141,7 @@ def check_plants_and_projectiles(root, samples):
     classes = dict(re.findall(r"\b(SUBCLASS_\w+)\s*=\s*(\d+)", (lawn / "Plant.h").read_text(encoding="utf-8")))
     fields = ("animation", "card", "cost", "refresh", "subclass", "interval")
     rows = definition_rows(lawn / "Plant.cpp", "gPlantDefs")
-    for name, row, expected, retail in zip(seeds, rows, mod[1], original[1], strict=True):
+    for name, row, expected, retail in zip(seeds, rows, mod.plants, original.plants, strict=True):
         seed, anim, card, cost, refresh, subclass, period = row
         if seed != "SeedType::" + name:
             raise ValueError(f"{name}: unexpected table entry {seed}")
@@ -135,12 +157,43 @@ def check_plants_and_projectiles(root, samples):
             if want != baseline:
                 print(f"{name} {field}: {baseline} -> {want}")
     rows = definition_rows(lawn / "Projectile.cpp", "gProjectileDefinition")
-    for name, (kind, damage), want, baseline in zip(shots, rows, mod[2], original[2], strict=True):
+    for name, (kind, damage), want, baseline in zip(shots, rows, mod.damage, original.damage, strict=True):
         if kind != "ProjectileType::" + name or int(damage) != want:
             raise ValueError(f"{name}: checkout {kind} damage {damage}, expected {want}")
         if want != baseline:
             print(f"{name} damage: {baseline} -> {want}")
     print("Checkout: 53 plant definitions and 14 projectile damage values match 95.")
+
+
+def check_adventure_levels(root, samples):
+    retail, mod, goty = samples
+    if retail.allowed_levels != goty.allowed_levels:
+        raise ValueError("1051 and 1073 adventure spawn tables differ")
+
+    source = (root / "pvzPerf/Lawn/Challenge.cpp").read_text(encoding="utf-8")
+    body = source.split("gZombieAllowedLevels[NUM_ZOMBIE_TYPES]", 1)[1].split("};", 1)[0]
+    body = re.sub(r"//[^\n]*", "", body)
+    rows = re.findall(r"\{\s*(ZOMBIE_\w+)\s*,\s*\{([^{}]*)\}\s*\}", body)
+    kinds = zombie_kinds(root)
+    if len(rows) != len(kinds):
+        raise ValueError(f"checkout: found {len(rows)} adventure spawn rows, expected {len(kinds)}")
+    for index, (kind, values) in enumerate(rows):
+        if kind != kinds[index]:
+            raise ValueError(f"checkout: adventure spawn slot {index} is {kind}, expected {kinds[index]}")
+        if index >= len(mod.allowed_levels):
+            continue
+        flags = [int(value.strip()) for value in values.split(",") if value.strip()]
+        if len(flags) > 50:
+            raise ValueError(f"checkout: too many adventure levels for {kind}")
+        flags.extend([0] * (50 - len(flags)))  # C++ zero-initializes the remainder.
+        for level, (actual, want, before) in enumerate(
+                zip(flags, mod.allowed_levels[index], retail.allowed_levels[index], strict=True)):
+            stage = f"{level // 10 + 1}-{level % 10 + 1}"
+            if actual != want:
+                raise ValueError(f"{kind} at {stage}: checkout {actual}, expected {want}")
+            if want != before:
+                print(f"{kind} at {stage}: {before} -> {want}")
+    print("Checkout: all 1,650 shared adventure spawn flags match 95.")
 
 
 def main():
@@ -151,7 +204,8 @@ def main():
     samples = [read_sample(getattr(args, "exe_" + s[0]), s) for s in SAMPLES]
     root = Path(__file__).resolve().parents[1]
     check_plants_and_projectiles(root, samples)
-    original, mod, goty = [sample[0] for sample in samples]
+    check_adventure_levels(root, samples)
+    original, mod, goty = [sample.zombies for sample in samples]
     if original != mod:
         raise ValueError("95 and 1051 zombie definitions differ")
     changed_paths = []
