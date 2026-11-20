@@ -8341,17 +8341,17 @@ int Zombie::TakeShieldDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, 
         }
     }
 
-    int aDamageIndexBeforeDamage = GetShieldDamageIndex();
-    int aDamageActual = std::min(mShieldHealth, theDamage);
-    int aDamageRemaining = theDamage - aDamageActual;
-    mShieldHealth -= aDamageActual;
-    if (mShieldHealth == 0)
+    if (theDamage >= mShieldHealth)
     {
+        const int remaining = theDamage - mShieldHealth;
+        mShieldHealth = 0;
         DropShield(ownerNowNs, visualNowNs, animationNowNs, theDamageFlags);
-        return aDamageRemaining;
+        return remaining;
     }
 
-    int aDamageIndexAfterDamage = GetShieldDamageIndex();
+    const int aDamageIndexBeforeDamage = GetShieldDamageIndex();
+    mShieldHealth -= theDamage;
+    const int aDamageIndexAfterDamage = GetShieldDamageIndex();
     if (aDamageIndexAfterDamage != aDamageIndexBeforeDamage)
     {
         Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
@@ -8386,7 +8386,7 @@ int Zombie::TakeShieldDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, 
         }
     }
 
-    return aDamageRemaining;
+    return 0;
 }
 
 namespace
