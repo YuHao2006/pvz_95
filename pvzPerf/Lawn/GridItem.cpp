@@ -575,7 +575,7 @@ void GridItem::UpdatePortal()
 void GridItem::UpdateScaryPot()
 {
     bool revealed=mApp->mTodCheatKeys && mApp->mWidgetManager->mKeyDown[(int)KeyCode::KEYCODE_SHIFT];
-    if (!revealed)
+    if (!revealed && mBoard->mPlants.mSize != 0)
     {
         Plant* plant=nullptr;
         while(mBoard->IteratePlants(plant))
