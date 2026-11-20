@@ -15,8 +15,8 @@ export component Zombie_disco {
         frame 1 { cel: -10000; }
         frame 27 { y: -17.9; cel: 0; }
         frame 28 { y: -10000; cel: -10000; }
-        frame 36 { cel: -1; }
-        frame 37 { cel: -10000; }
+        frame 37 { cel: -1; }
+        frame 38 { cel: -10000; }
     }
     Track {
         source-name: "anim_walk";

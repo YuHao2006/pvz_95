@@ -236603,7 +236603,7 @@ constinit ReanimatorSourceTransform Reanim141Frames1[164] = {
     {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, 0, 1.0f, 0u, nullptr, nullptr},
     {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, 0, 1.0f, 0u, nullptr, nullptr},
     {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, 0, 1.0f, 0u, nullptr, nullptr},
-    {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, -1, 1.0f, 0u, nullptr, nullptr},
+    {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, 0, 1.0f, 0u, nullptr, nullptr},
     {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, -1, 1.0f, 0u, nullptr, nullptr},
     {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, -1, 1.0f, 0u, nullptr, nullptr},
     {0.0f, -17.8999996f, 0.0f, 0.0f, 1.0f, 1.0f, -1, 1.0f, 0u, nullptr, nullptr},
