@@ -2929,6 +2929,8 @@ void Plant::UpdateMagnetShroom(std::int64_t ownerNowNs)
 //0x462390
 Coin* Plant::FindGoldMagnetTarget(std::int64_t visualNowNs)
 {
+    const float aCenterX = static_cast<int>(mX) + 40;
+    const float aCenterY = static_cast<int>(mY) + 40;
     Coin* aClosestCoin = nullptr;
     float aClosestDistance = 0.0f;
 
@@ -2937,7 +2939,7 @@ Coin* Plant::FindGoldMagnetTarget(std::int64_t visualNowNs)
     {
         if (aCoin->IsMoney() && aCoin->mCoinMotion != CoinMotion::COIN_MOTION_FROM_PRESENT && !aCoin->mIsBeingCollected && visualNowNs - aCoin->mBirthTimeNs >= 500'000'000)
         {
-            float aDistance = Distance2D((mX) + mWidth / 2, (mY) + mHeight / 2, aCoin->mPosX + aCoin->mWidth / 2, aCoin->mPosY + aCoin->mHeight / 2);
+            const float aDistance = Distance2D(aCenterX, aCenterY, aCoin->mPosX + aCoin->mWidth / 2, aCoin->mPosY + aCoin->mHeight / 2);
             if (aClosestCoin == nullptr || aDistance < aClosestDistance)
             {
                 aClosestCoin = aCoin;
