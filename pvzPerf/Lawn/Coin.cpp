@@ -1460,79 +1460,72 @@ void Coin::Die()
 
 namespace {
 struct CoinHitBounds {
-    float left, top, right, bottom;
+    double left, top, right, bottom;
 };
 
-CoinHitBounds HitBounds(const Coin& coin)
+CoinHitBounds HitBounds(const Coin& coin, bool whack)
 {
     const auto type = coin.mType;
     const int offsetY = type == COIN_PRESENT_PLANT || type == COIN_AWARD_PRESENT ||
         type == COIN_PRESENT_MINIGAMES || type == COIN_PRESENT_PUZZLE_MODE ||
         type == COIN_PRESENT_SURVIVAL_MODE ? -20 : 0;
-    const bool whack = coin.mApp->IsWhackAZombieLevel();
+    const double x = coin.mPosX;
+    const double y = coin.mPosY;
     const int margin = whack || type == COIN_SUN ? 15 : 0;
-    return {coin.mPosX - margin, coin.mPosY + offsetY - margin,
-        coin.mPosX + coin.mWidth + margin,
-        coin.mPosY + coin.mHeight + offsetY + margin + (whack ? 30 : 0)};
+    return {x - margin, y + offsetY - margin,
+        x + coin.mWidth + margin,
+        y + coin.mHeight + offsetY + margin + (whack ? 30 : 0)};
 }
 }
 
 //0x432E20
 bool Coin::MouseHitTest(int theX, int theY, HitResult* theHitResult)
 {
-    const auto bounds = HitBounds(*this);
-
-    bool aCanHitCoin = true;
+    theHitResult->mObject = nullptr;
+    theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_NONE;
     if (mDead || mIsBeingCollected)
-    {
-        aCanHitCoin = false;
-    }
-    if (mType == CoinType::COIN_USABLE_SEED_PACKET && mBoard)
-    {
-        if (mBoard->mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL && !mApp->IsWhackAZombieLevel())
-        {
-            aCanHitCoin = false;
-        }
-    }
+        return false;
 
-    if (aCanHitCoin &&
-        theX >= bounds.left && theX < bounds.right &&
+    const bool whack = mApp->IsWhackAZombieLevel();
+    if (mType == CoinType::COIN_USABLE_SEED_PACKET && mBoard &&
+        mBoard->mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL && !whack)
+        return false;
+
+    const auto bounds = HitBounds(*this, whack);
+    if (theX >= bounds.left && theX < bounds.right &&
         theY >= bounds.top && theY < bounds.bottom)
     {
         theHitResult->mObject = this;
         theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_COIN;
         return true;
     }
-
-    theHitResult->mObject = nullptr;
-    theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_NONE;
     return false;
 }
 
 bool Coin::TouchHitTest(int fromX, int fromY, int toX, int toY)
 {
     if (mDead || mIsBeingCollected || (!IsSun() && !IsMoney() && !IsLevelAward())) return false;
-    const auto bounds = HitBounds(*this);
+    const auto bounds = HitBounds(*this, mApp->IsWhackAZombieLevel());
     if (std::max(fromX, toX) < bounds.left || std::min(fromX, toX) >= bounds.right ||
         std::max(fromY, toY) < bounds.top || std::min(fromY, toY) >= bounds.bottom)
         return false;
 
     // Clip the reported movement segment, so a fast drag can collect an item
     // even when both sampled endpoints lie outside it. Preserve half-open edges.
-    float enter = 0, leave = 1;
-    const auto clip = [&](float origin, float delta, float low, float high) {
+    double enter = 0, leave = 1;
+    const auto clip = [&](double origin, double delta, double low, double high) {
         if (delta == 0) return origin >= low && origin < high;
-        float first = (low - origin) / delta, last = (high - origin) / delta;
+        double first = (low - origin) / delta, last = (high - origin) / delta;
         if (first > last) std::swap(first, last);
         enter = std::max(enter, first);
         leave = std::min(leave, last);
         return enter <= leave;
     };
-    const float dx = float(toX) - float(fromX), dy = float(toY) - float(fromY);
-    if (!clip(float(fromX), dx, bounds.left, bounds.right) ||
-        !clip(float(fromY), dy, bounds.top, bounds.bottom)) return false;
-    const float middle = (enter + leave) * 0.5f;
-    const float x = float(fromX) + dx * middle, y = float(fromY) + dy * middle;
+    const double dx = double(toX) - double(fromX), dy = double(toY) - double(fromY);
+    if (!clip(double(fromX), dx, bounds.left, bounds.right) ||
+        !clip(double(fromY), dy, bounds.top, bounds.bottom)) return false;
+    const double middle = (enter + leave) * 0.5f;
+    const double x = double(fromX) + dx * middle, y = double(fromY) + dy * middle;
     return x >= bounds.left && x < bounds.right && y >= bounds.top && y < bounds.bottom;
 }
 
