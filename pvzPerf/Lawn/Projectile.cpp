@@ -31,6 +31,10 @@ std::int64_t ProjectileNow(const Projectile& projectile)
 	if (now > INT64_MAX) throw std::overflow_error("projectile timestamp exceeds clock range");
 	return static_cast<std::int64_t>(now);
 }
+int StarTurnAge(const Board& board)
+{
+	return board.mBackground == BackgroundType::BACKGROUND_3_POOL || board.mBackground == BackgroundType::BACKGROUND_4_FOG ? 56 : 64;
+}
 double ProjectileAge(const Projectile& projectile)
 {
 	return static_cast<double>(ReanimClock::Subtract(ProjectileNow(projectile), projectile.mCreationTimeNs)) /
@@ -715,9 +719,7 @@ constexpr ProjMotionFn kProjMotionCases[(int)ProjectileMotion::MOTION_HOMING + 1
     // 原 case MOTION_STAR
     [](Projectile& p)
     {
-        const bool poolOrFog = p.mBoard->mBackground == BackgroundType::BACKGROUND_3_POOL ||
-                               p.mBoard->mBackground == BackgroundType::BACKGROUND_4_FOG;
-        const double turnAge = poolOrFog ? 56.0 : 64.0;
+        const double turnAge = StarTurnAge(*p.mBoard);
         const double step = Sexy::gUpdateTicks;
         const double straightTicks = std::clamp(ProjectileAge(p) - turnAge, 0.0, step);
         const float starTicks = static_cast<float>(step - straightTicks);
@@ -1054,7 +1056,13 @@ void Projectile::DoImpact(Zombie* theZombie)
 void Projectile::Update()
 {
 	if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard->mCutScene->ShouldRunUpsellBoard())
+	{
+		// The battle clock is stationary here, but native projectile updates still age.
+		mCreationTimeNs = ReanimClock::Subtract(mCreationTimeNs, static_cast<std::int64_t>(Sexy::gUpdateIntervalNs));
+		if (mMotionType == ProjectileMotion::MOTION_STAR && ProjectileAge(*this) >= StarTurnAge(*mBoard) + 1)
+			mMotionType = ProjectileMotion::MOTION_STRAIGHT;
 		return;
+	}
 
 	// Delayed types retain their launch render order through native age 20.
 	static constexpr bool kImmediateRender[] = {
