@@ -341,6 +341,7 @@ public:
     // index 直达版：theTrackIndex 由 FindTrackIndex 预解，id 版
     // SetFramesForLayer 内部共用。
     void                            SetFramesForLayerIndex(int theTrackIndex);
+    void                            SetFrameRange(int start, int count);
     static void                     MatrixFromTransform(const ReanimatorTransform& theTransform, SexyMatrix3& theMatrix);
     bool                            TrackExists(ReanimTrackId theTrackId);
     void                            StartBlend(int theBlendTime);
