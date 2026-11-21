@@ -18,6 +18,29 @@ def read_sample(path, digest):
     return data
 
 
+def audit_data_fields(changed):
+    # Raw file offsets in the hash-checked 1051 and 95 executables.
+    tables = (
+        ("plant price", 0x29F2B0 + 16, 53, 36),
+        ("plant recharge", 0x29F2B0 + 20, 53, 36),
+        ("plant action cycle", 0x29F2B0 + 28, 53, 36),
+        ("projectile damage", 0x29F1C0 + 8, 14, 12),
+        ("adventure eligibility", 0x2A35B0, 33 * 50, 4),
+    )
+    remaining = changed.copy()
+    for name, first, count, stride in tables:
+        fields = byte_count = 0
+        for offset in range(first, first + count * stride, stride):
+            matched = remaining.intersection(range(offset, offset + 4))
+            if matched:
+                fields += 1
+                byte_count += len(matched)
+                remaining.difference_update(matched)
+        print(f"  {name}: {fields} changed fields, {byte_count} changed bytes")
+    if remaining:
+        raise ValueError(f"unclassified .data bytes at {sorted(map(hex, remaining))}")
+
+
 def inspect(retail, mod, show_sites):
     pe, = struct.unpack_from("<I", mod, 0x3C)
     optional = pe + 24
@@ -40,6 +63,10 @@ def inspect(retail, mod, show_sites):
     if counts != {"headers": 1813, ".text": 872, ".rdata": 33, ".data": 36, ".rsrc": 0} or sum(counts.values()) != len(changed):
         raise ValueError(f"unexpected file differences: {counts}")
     print(f"{len(changed)} changed file bytes: {counts}")
+
+    for name, lo, hi in regions:
+        if name == ".data":
+            audit_data_fields({i for i in changed if lo <= i < hi})
 
     # Check every candidate start, including adjacent/overlapping rel32 encodings.
     decoder = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
