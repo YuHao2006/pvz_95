@@ -4211,22 +4211,15 @@ void Plant::AnimateGarlic()
 void Plant::AnimatePumpkin()
 {
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-    const auto aAppearance = aBodyReanim->VariantOption(ReanimTrackId::Pumpkin_front);
-
+    namespace Front = ReanimOptions::Pumpkin::Pumpkin_front;
+    std::uint32_t appearance = Front::Default;
     if (mPlantHealth < mPlantMaxHealth / 3)
-    {
-        if (aAppearance != ReanimOptions::Pumpkin::Pumpkin_front::PUMPKIN_DAMAGE3)
-            aBodyReanim->SetVariantOption(ReanimTrackId::Pumpkin_front, ReanimOptions::Pumpkin::Pumpkin_front::PUMPKIN_DAMAGE3);
-    }
+        appearance = Front::PUMPKIN_DAMAGE3;
     else if (mPlantHealth < mPlantMaxHealth * 2 / 3)
-    {
-        if (aAppearance != ReanimOptions::Pumpkin::Pumpkin_front::PUMPKIN_DAMAGE1)
-            aBodyReanim->SetVariantOption(ReanimTrackId::Pumpkin_front, ReanimOptions::Pumpkin::Pumpkin_front::PUMPKIN_DAMAGE1);
-    }
-    else
-    {
-        aBodyReanim->SetVariantOption(ReanimTrackId::Pumpkin_front, 0);
-    }
+        appearance = Front::PUMPKIN_DAMAGE1;
+
+    if (aBodyReanim->VariantOption(ReanimTrackId::Pumpkin_front) != appearance)
+        aBodyReanim->SetVariantOption(ReanimTrackId::Pumpkin_front, appearance);
 }
 
 //0x464820
