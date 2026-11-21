@@ -4958,12 +4958,15 @@ Plant* Board::SpecialPlantHitTest(int x, int y)
 	{
 		if (aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL)
 		{
-			float aMinDist = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION) ? 25 : 0;
-			float aDistance = Distance2D(x, y, (aPlant->mX) + 40, (aPlant->mY) + 40);
-			if (aDistance >= aMinDist && aDistance <= 50 && y > (aPlant->mY) + 25)
-			{
+			const double dx = static_cast<double>(x) - static_cast<int>(aPlant->mX) - 40;
+			const double dy = static_cast<double>(y) - static_cast<int>(aPlant->mY) - 40;
+			if (dy <= -15)
+				continue;
+
+			const double distanceSquared = dx * dx + dy * dy;
+			if (distanceSquared <= 50 * 50 &&
+				(distanceSquared >= 25 * 25 || !GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION)))
 				return aPlant;
-			}
 		}
 		else if (Plant::IsFlying(aPlant->mSeedType))
 		{
