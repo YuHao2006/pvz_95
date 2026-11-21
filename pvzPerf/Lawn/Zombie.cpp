@@ -7623,14 +7623,8 @@ void Zombie::StartMindControlled()
         mVelocityX = {};
     mLastPortalX = -1;
 
-    if (mZombieType == ZombieType::ZOMBIE_DANCER)
-    {
-        for (int i = 0; i < NUM_BACKUP_DANCERS; i++)
-        {
-            mFollowerZombieID[i] = ZombieID::ZOMBIEID_NULL;
-        }
-    }
-    else if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
+    // 95 keeps a hypnotized leader's occupied backup slots until they become vacant.
+    if (mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
     {
         Zombie* aLeader = mBoard->ZombieTryToGet(mRelatedZombieID);
         if (aLeader)
