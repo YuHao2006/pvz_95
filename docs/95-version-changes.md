@@ -3337,4 +3337,6 @@ Board::KillAllZombiesInRadius 在非燃烧路径向受伤函数传入 2400（原
 
 两条分支共享这些业务模块。植物价格与时间常量在 [Plant.cpp](../pvzPerf/Lawn/Plant.cpp)，阳光计价在 [Coin.h](../pvzPerf/Lawn/Coin.h)，生成波次与掉落对象的入口在 [Board.cpp](../pvzPerf/Lawn/Board.cpp)，防具与受击规则在 [Zombie.cpp](../pvzPerf/Lawn/Zombie.cpp)，发射物交互在 [Projectile.cpp](../pvzPerf/Lawn/Projectile.cpp)，模式逻辑在 [Challenge.cpp](../pvzPerf/Lawn/Challenge.cpp)。
 
-后续新增玩法在这些业务函数中实现。热路径复用现有 [DataArray](../pvzPerf/Sexy.TodLib/DataArray.h) 对象池和查询接口，避免为扫描、命中和状态切换反复分配临时对象。只读的大对象用 `const&`，小标量和枚举按值传递，转移资源所有权时使用移动语义。普通版和高清版的耗时和分配次数应按相同关卡、随机种子和波次核对。
+后续新增玩法在这些业务函数中实现。热路径复用现有 [DataArray](../pvzPerf/Sexy.TodLib/DataArray.h) 对象池和查询接口，避免为扫描、命中和状态切换反复分配临时对象。只读的大对象用 `const&`，小标量和枚举按值传递，转移资源所有权时使用移动语义。
+
+在两个浏览器构建的战斗棋盘上固定随机种子 95，每行放一株大喷菇，五行共放入 100 只来源波号为 0 的普通僵尸。轮流从五行调用实际索敌函数，每批 5 万次、共 8 批，每次检查返回了场上的目标。两版各 40 万次调用期间，底层 emscripten_builtin_malloc 入口计数均为零；用一次 64 字节的 C++ 分配验证了计数器。普通版每批耗时 75.7～94.9 毫秒，高清版 61.1～97.9 毫秒。两版并行运行，这组耗时仅描述本次索敌负载。
