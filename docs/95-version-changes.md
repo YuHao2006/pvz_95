@@ -60,6 +60,29 @@
 python tools/verify-95-patch-layout.py "C:/UserProgram/95版植物大战僵尸/PlantsVsZombies(原版启动).exe" "C:/UserProgram/95版植物大战僵尸/PlantsVsZombies.exe" --sites
 ```
 
+### 棋盘代码区的全部差异
+
+同包两个 EXE 在棋盘代码区共有 76 个字节不同。下表按函数和用途归类，地址为各簇首个不同字节的虚拟地址。空袭、冰面的两处背景变化位于代码节内的分派表。
+
+| 棋盘函数或位置 | 各簇首个差异字节 | 不同字节 | 对应玩法 |
+| --- | --- | ---: | --- |
+| TryToSaveGame、NeedSaveGame | `0x408C87`、`0x408DAE` | 2 | 放行隐藏冰面关的战斗存档。 |
+| PickZombieWaves | `0x4092FD`、`0x4093F2`、`0x409466`、`0x409472`、`0x409499`、`0x40988A` | 9 | 调整总波数和剩余选怪预算；列种植六倍沿用原版。 |
+| PickBackground 的模式分派表 | `0x40AAE9` | 2 | 空袭改为白天草坪，冰面改为白天泳池。 |
+| InitLevel | `0x40B058`、`0x40B285`、`0x40B7E3` | 4 | 坚不可摧开局 8000 阳光；冰面解除固定牌组；砸罐子的首槽从樱桃炸弹改为路灯花。 |
+| ChooseSeedsOnCurrentLevel、StartLevel、GetNumSeedsInBank | `0x40BD9B`、`0x40BEDC`、`0x41BF62` | 3 | 冰面恢复通常的选卡、开战音乐和卡槽数量判定。 |
+| CanZombieSpawnOnLevel、PickZombieType | `0x40D6A3`、`0x40D6AC`、`0x40D91A` | 4 | 取消部分冒险出场资格过滤；随机补怪放开最早波次及剩余点数门槛。 |
+| UpdateMousePosition、MouseHitTest | `0x40EB36`、`0x411AE5` | 2 | 放宽花瓶悬停高亮与点击命中的模式条件，两处仍各有前置判断。 |
+| MouseDownWithPlant | `0x40FDC7` | 4 | 落卡按光标原始卡号分植物或僵尸路径。 |
+| UpdateSunSpawning | `0x413AE3`、`0x413BD7`、`0x413BE0` | 3 | 冰面可进入通常的天降阳光判定；天空特殊掉落由晴天的大阳光改为空袭的可用种子。 |
+| DrawProgressMeter | `0x417AA5` | 1 | 宝石迷阵的进度显示目标由 75 分改为 100 分。 |
+| SetFutureMode、SetDanceMode、SetSuperMowerMode | `0x41AF1F`、`0x41B034`、`0x41B132` | 18 | future 额外换曲，dance 转换坚果卡，推车指令触发前六槽在场推车。 |
+| 棋盘输入、SetSukhbirMode | `0x41B344`、`0x41B494`、`0x41B5EA`、`0x41B7B8` | 9 | 战斗中放开 pinata、dance、daisies 的树高要求；sukhbir 同步切换简易种植。 |
+| AddSunMoney | `0x41B96E`、`0x41B97A` | 8 | 通用阳光入账的比较和封顶值均改为 20 亿。 |
+| StageHasGraveStones、SeedNotRecommendedForLevel | `0x41C078`、`0x41CCF1` | 2 | 跳过由关卡预设控制的开局墓碑，反转墓碑吞噬者的选卡提示条件。 |
+| DropLootPiece | `0x41CF10`、`0x41CFE6`、`0x41CFF6` | 3 | 把三枚阳光的判定扩展到其他允许普通掉落的战斗，命中时依次出小、大、普通阳光。 |
+| KillAllZombiesInRadius | `0x41D931` | 2 | 非燃烧分支的伤害参数从 1800 改为 2400；95 的七个直接调用点都选择燃烧路径。 |
+
 ### 僵尸代码区的全部差异
 
 同包 1051 与 95 从僵尸初始化至燃烧处理的代码区共改变 181 字节。下表按业务函数归属，列出每簇首个不同字节的虚拟地址。头部新增的指令、植物函数中的反应以及棋盘生成波次表的改动在各自区域另计。
