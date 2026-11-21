@@ -859,7 +859,7 @@ void Board::PickZombieWaves()
 		// 柱子关卡的特殊出怪
 		if (mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_COLUMN)
 		{
-			// 每大波的第 5 小波，固定出现 10 只扶梯僵尸
+			// 每十波中的第 6 波，固定出现 10 只扶梯僵尸
 			if (aWave % 10 == 5)
 			{
 				for (int _i = 0; _i < 10; _i++)
@@ -868,7 +868,7 @@ void Board::PickZombieWaves()
 				}
 			}
 
-			// 每大波的第 8 小波，固定出现 10 只玩偶匣僵尸
+			// 每十波中的第 9 波，固定出现 10 只玩偶匣僵尸
 			if (aWave % 10 == 8)
 			{
 				for (int _i = 0; _i < 10; _i++)
@@ -877,7 +877,7 @@ void Board::PickZombieWaves()
 				}
 			}
 
-			// 第 19/29 小波，固定出现 3/5 只伽刚特尔
+			// 第 20/30 波，固定出现 3/5 只伽刚特尔
 			if (aWave == 19)
 			{
 				for (int _i = 0; _i < 3; _i++)
