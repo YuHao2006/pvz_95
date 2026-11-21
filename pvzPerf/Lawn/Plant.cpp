@@ -6268,7 +6268,7 @@ using AttackRectCaseFn = Rect (*)(const Plant&);
 // 原 case SEED_SPIKEWEED, SEED_SPIKEROCK
 Rect AttackRectSpikeweed(const Plant& p)
 {
-    return Rect((p.mX) + 20,       (p.mY),             p.mWidth - 50,        p.mHeight);
+    return Rect(static_cast<int>(p.mX) + 20,       (p.mY),             p.mWidth - 50,        p.mHeight);
 }
 
 // 标签共体（匿名 lambda 无法跨槽复用，复用即具名）
