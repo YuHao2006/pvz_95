@@ -4417,9 +4417,8 @@ void Plant::UpdateShooting(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
             aHeadReanim2->SynchronizePhase(*aBodyReanim);
         }
 
-        if (aHeadReanim->mLoopType != ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD &&
-            aHeadReanim2->mLoopType != ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD)
-            mShootingEndTimeNs = 0;
+        // Split Pea checks both heads once when the shared shot timer expires.
+        mShootingEndTimeNs = 0;
         return;
     }
     else if (mState == PlantState::STATE_CACTUS_HIGH)
