@@ -515,8 +515,8 @@ constexpr const int kAlmanacIconOffset[(int)ZombieType::NUM_ZOMBIE_TYPES][2] = {
 		{0x7FFFFFFF, 0x7FFFFFFF},  // 5 ZOMBIE_NEWSPAPER（无 case）
 		{0x7FFFFFFF, 0x7FFFFFFF},  // 6 ZOMBIE_DOOR（无 case）
 		{-15, -1},  // 7 ZOMBIE_FOOTBALL
-		{0, 15},  // 8 ZOMBIE_DANCER
-		{-5, 20},  // 9 ZOMBIE_BACKUP_DANCER
+		{0x7FFFFFFF, 0x7FFFFFFF},  // 8 ZOMBIE_DANCER
+		{-8, 5},  // 9 ZOMBIE_BACKUP_DANCER
 		{0x7FFFFFFF, 0x7FFFFFFF},  // 10 ZOMBIE_DUCKY_TUBE（无 case）
 		{-10, 0},  // 11 ZOMBIE_SNORKEL
 		{0, 3},  // 12 ZOMBIE_ZAMBONI
@@ -632,7 +632,7 @@ void AlmanacDialog::DrawZombies(Graphics* g)
 				aZombieGraphics.Translate(aPosX + 1, aPosY - 6);
 				aZombieGraphics.mScaleX = 0.5f;
 				aZombieGraphics.mScaleY = 0.5f;
-				// GOTY 1073 icon offsets; Backup Dancer is -5, not Portable's -4.
+				// The two dancer icons use the offsets for their 1051 artwork.
 				// B 形态 -> 常量表（见上 kAlmanacIconOffset）；POLEVAULTER
 				// 特例（平移+换缓存型）表外。
 				if (aZombieType == ZombieType::ZOMBIE_POLEVAULTER)
