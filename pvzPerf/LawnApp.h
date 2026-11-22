@@ -106,6 +106,7 @@ public:
 	int								mPlayTimeInactiveSession;						//+0x884
 	BoardResult						mBoardResult;									//+0x888
 	bool							mSawYeti;										//+0x88C
+	std::uint32_t mSpikeContactDraw = ~std::uint32_t{0};
 	TypingCheck*					mKonamiCheck;									//+0x890
 	TypingCheck*					mMustacheCheck;									//+0x894
 	TypingCheck*					mMoustacheCheck;								//+0x898

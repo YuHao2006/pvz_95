@@ -52,7 +52,7 @@ public:
     ~Projectile();
 
     void                    ProjectileInitialize(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType);
-    void                    Update();
+    void                    Update(bool sampleSpikeHits = true);
     void                    Draw(Graphics* g);
     void                    DrawShadow(Graphics* g);
     void                    Die();
@@ -60,6 +60,7 @@ public:
     void                    DoImpact(Zombie* theZombie, std::int64_t impactTimeNs);
     void                    UpdateMotion(float motionTicks, std::int64_t ageNs);
     void                    CheckForCollision(std::int64_t ageNs);
+    void                    CheckZombieContact(std::int64_t ageNs);
     [[nodiscard]] Zombie*                 FindCollisionTarget(double ageTicks);
     void                    UpdateLobMotion(float motionTicks, std::int64_t ageNs);
     void                    CheckForHighGround();
