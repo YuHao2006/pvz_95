@@ -6032,9 +6032,11 @@ void Board::UpdateGameObjects(std::uint64_t theLevelDeltaNs)
 				animation->mIsAttachment ? nowNs : visualNowNs);
 	};
 	const auto updateProjectiles = [this]() {
+		const bool sampleSpikeHits = mApp->mSpikeContactDraw != mApp->mDrawCount;
+		mApp->mSpikeContactDraw = mApp->mDrawCount;
 		Projectile* projectile = nullptr;
 		while (IterateProjectiles(projectile))
-			projectile->Update();
+			projectile->Update(sampleSpikeHits);
 	};
 	Plant* aPlant = nullptr;
 	if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)

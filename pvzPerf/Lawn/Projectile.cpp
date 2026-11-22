@@ -386,7 +386,13 @@ void Projectile::CheckForCollision(std::int64_t ageNs)
 		return;
 	}
 
-	Zombie* aZombie = FindCollisionTarget(ageTicks);
+	if (mProjectileType != PROJECTILE_SPIKE)
+		CheckZombieContact(ageNs);
+}
+
+void Projectile::CheckZombieContact(std::int64_t ageNs)
+{
+	Zombie* aZombie = FindCollisionTarget(static_cast<double>(ageNs) / 10'000'000);
 	if (aZombie)
 	{
 		if (aZombie->mOnHighGround && CantHitHighGround())
@@ -1075,7 +1081,7 @@ void Projectile::DoImpact(Zombie* theZombie, std::int64_t impactTimeNs)
 }
 
 //0x46E460
-void Projectile::Update()
+void Projectile::Update(bool sampleSpikeHits)
 {
 	if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard->mCutScene->ShouldRunUpsellBoard())
 	{
@@ -1164,6 +1170,13 @@ void Projectile::Update()
 	else
 	{
 		advance(static_cast<float>(Sexy::gUpdateTicks), ageNs);
+	}
+	if (sampleSpikeHits && !mDead && mProjectileType == PROJECTILE_SPIKE &&
+		mPosX <= WIDE_BOARD_WIDTH && mPosX + mWidth >= 0.0f)
+	{
+		mX = static_cast<int>(mPosX);
+		mY = static_cast<int>(static_cast<double>(mPosY) + mPosZ);
+		CheckZombieContact(ageNs);
 	}
 	AttachmentUpdateAndMoveAt(mAttachmentID, mPosX, mPosY + mPosZ,
 		static_cast<std::int64_t>(mBoard->mLevelTimeNs), Sexy::gUpdateIntervalNs);
