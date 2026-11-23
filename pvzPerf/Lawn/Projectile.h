@@ -43,6 +43,8 @@ public:
     int                     mHitTorchwoodGridX;     //+0x78
     AttachmentID            mAttachmentID;          //+0x7C
     float                   mCobTargetX;            //+0x80
+    // 随投射物存档。玉米炮弹用它记录目标行；仙人掌和香蒲的尖刺用它记录已消耗的消亡请求次数。
+    // 尖刺从 0 开始计数，存活时最大为 63；收到第 64 次请求时消亡。
     int                     mCobTargetRow;          //+0x84
     ZombieID                mTargetZombieID;        //+0x88
     int                     mLastPortalX;           //+0x8C
