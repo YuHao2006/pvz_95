@@ -69,6 +69,80 @@ def view_lock(path):
         yield
 
 
+def trimmed_almanac_images(sources, cache):
+    """Tighten projected 600p artwork while preserving its original anchor."""
+    import hashlib
+    from PIL import Image
+
+    output = cache / 'almanac-crops'
+    output.mkdir(exist_ok=True)
+    assets = {f'{page}_border_{i}': side for page in ('index', 'plant', 'zombie')
+              for i, side in ((1, 'top'), (3, 'left'), (4, 'right'), (6, 'bottom'))}
+    assets.update(plantdecor='watermark', zombiedecor='watermark')
+    for name, side in assets.items():
+        key = f'runtime/images/almanac/{name}.png'
+        if key not in sources:
+            continue
+        source = sources[key]
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        dest = output / f'v1-{name}-{digest}.png'
+        if not dest.exists():
+            with Image.open(source) as original:
+                image = original.convert('RGBA')
+            box = image.getchannel('A').getbbox()
+            if not box:
+                yield key, source
+                continue
+            x, y, r, b = box
+            bounds = [0, 0, image.width, image.height]
+            # Edges skip one texel at draw time; keep another for filtering.
+            if side == 'top':
+                bounds[3] = min(image.height, b + 2)
+            elif side == 'left':
+                bounds[2] = min(image.width, r + 2)
+            elif side == 'right':
+                bounds[0] = max(0, x - 2)
+            elif side == 'bottom':
+                bounds[1] = max(0, y - 2)
+            else:
+                # Watermarks have a common bottom-left anchor in the 600p canvas.
+                bounds[1] = max(0, y - 1)
+                bounds[2] = min(image.width, r + 1)
+            staging = dest.with_suffix('.tmp')
+            image.crop(bounds).save(staging, format='PNG')
+            staging.replace(dest)
+        yield key, dest
+
+
+def reviewed_animation_inputs(sources, cache):
+    """Restore authored coordinates for compilers that expect full sprite canvases."""
+    manifest = sources.get('definitions/reviewed-source-crops.json')
+    if manifest is None:
+        return
+    import hashlib
+    from PIL import Image
+
+    output = cache / 'animation-canvases'
+    output.mkdir(exist_ok=True)
+    for key, record in json.loads(manifest.read_bytes())['images'].items():
+        source = sources[record.get('master', key)]
+        canvas = tuple(record['canvas'])
+        left, top, right, bottom = record['bounds']
+        st = source.stat()
+        identity = (key, canvas, left, top, right, bottom, st.st_size, st.st_mtime_ns, st.st_ino)
+        dest = output / (hashlib.sha256(repr(identity).encode()).hexdigest() + '.png')
+        if not dest.exists():
+            with Image.open(source) as part:
+                if part.size != (right-left, bottom-top):
+                    raise ValueError(f'Crop bounds disagree with {source}')
+                image = Image.new('RGBA', canvas)
+                image.paste(part.convert('RGBA'), (left, top))
+            staging = dest.with_suffix('.tmp')
+            image.save(staging, format='PNG')
+            staging.replace(dest)
+        yield key, dest
+
+
 def sync(library, edition):
     manifest = json.loads((library/'library.json').read_text(encoding='utf-8-sig'))
     if manifest['format'] != 1:
@@ -97,6 +171,15 @@ def sync(library, edition):
                     st=src.stat()
                     sources[key]=src
                     current[key]=[layer,st.st_size,st.st_mtime_ns,st.st_dev,st.st_ino]
+        if edition == 'pvz_95':
+            for key, src in reviewed_animation_inputs(sources, cache):
+                st = src.stat()
+                sources[key] = src
+                current[key] = ['animation-canvases', st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino]
+            for key, src in trimmed_almanac_images(sources, cache):
+                st = src.stat()
+                sources[key] = src
+                current[key] = ['almanac-crops', st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino]
         for key in old.keys()-current.keys():
             target=view/safe_relative(key)
             target.unlink(missing_ok=True)
