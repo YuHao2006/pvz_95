@@ -136,7 +136,7 @@ inline void CheckStepProductionEvents(LawnApp& app)
                 count+=!system->mDead&&system->mEffectType==PARTICLE_BOSS_EXPLOSION;
             return count;
         };
-        const int before=explosions();boss->UpdateDeath(delta,delta,delta);
+        const int before=explosions();boss->UpdateDeath(delta,delta,delta,delta);
         require(explosions()-before==13,"Boss death merged distinct crossed explosion events");
     }
     app.mEffectSystem->ProcessDeleteQueue();

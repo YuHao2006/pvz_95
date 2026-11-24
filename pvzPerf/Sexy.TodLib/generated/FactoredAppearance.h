@@ -48,37 +48,6 @@ inline constexpr Axis Zombie[] = {
     {126, 3}, // anim_cone
     {378, 3}, // anim_bucket
 };
-inline constexpr Axis Zombie_backup[] = {
-    {1, 1}, // anim_walk
-    {1, 1}, // anim_armraise
-    {1, 1}, // anim_eat
-    {1, 1}, // anim_death
-    {1, 1}, // _ground
-    {1, 1}, // Zombie_disco_innerarm_upper
-    {1, 1}, // Zombie_disco_innerarm_lower
-    {1, 1}, // Zombie_disco_innerhand
-    {1, 1}, // Zombie_disco_innerfoot
-    {1, 1}, // Zombie_disco_innerleg_lower
-    {1, 1}, // Zombie_disco_innerleg_upper
-    {1, 1}, // Zombie_disco_lowerbody
-    {1, 1}, // Zombie_disco_outerfoot_lower
-    {1, 1}, // Zombie_disco_outerfoot_upper
-    {1, 1}, // Zombie_disco_outerleg_lower
-    {1, 1}, // Zombie_disco_outerleg_upper
-    {1, 1}, // Zombie_disco_upperbody
-    {1, 1}, // Zombie_disco_chops
-    {1, 2}, // anim_head1
-    {1, 1}, // anim_head2
-    {1, 1}, // anim_hair
-    {1, 1}, // anim_earing
-    {1, 1}, // Zombie_backup_stash
-    {2, 2}, // Zombie_disco_outerarm_upper
-    {1, 1}, // Zombie_disco_outerarm_upper
-    {1, 1}, // Zombie_disco_outerarm_lower
-    {1, 1}, // Zombie_disco_outerhand
-    {1, 1}, // Zombie_disco_collar_overlay
-    {1, 1}, // Zombie_disco_chops
-};
 inline constexpr Axis Zombie_boss[] = {
     {1, 1}, // anim_enter
     {1, 1}, // anim_idle
@@ -241,43 +210,6 @@ inline constexpr Axis Zombie_digger[] = {
     {2, 3}, // Zombie_digger_hardhat
     {1, 1}, // Zombie_digger_dig
 };
-inline constexpr Axis Zombie_disco[] = {
-    {1, 1}, // anim_moonwalk
-    {1, 1}, // anim_point
-    {1, 1}, // anim_walk
-    {1, 1}, // anim_armraise
-    {1, 1}, // anim_eat
-    {1, 1}, // anim_death
-    {1, 1}, // _ground
-    {1, 1}, // Zombie_disco_innerarm_lowercuff
-    {1, 1}, // Zombie_disco_innerhand
-    {1, 1}, // Zombie_disco_innerarm_upper
-    {1, 1}, // Zombie_disco_innerarm_lower
-    {1, 1}, // Zombie_disco_innerfoot
-    {1, 1}, // Zombie_disco_innerleg_lower
-    {1, 1}, // Zombie_disco_innerleg_upper
-    {1, 1}, // Zombie_disco_lowerbody
-    {1, 1}, // Zombie_disco_outerfoot_lower
-    {1, 1}, // Zombie_disco_fish
-    {1, 1}, // Zombie_disco_outerfoot_lower_overlay
-    {1, 1}, // Zombie_disco_outerfoot_upper
-    {1, 1}, // Zombie_disco_outerleg_lower
-    {1, 1}, // Zombie_disco_outerleg_upper
-    {1, 1}, // Zombie_disco_upperbody
-    {1, 1}, // Zombie_disco_chops
-    {1, 1}, // Zombie_disco_medalion
-    {1, 2}, // anim_head1
-    {1, 1}, // anim_head2
-    {1, 1}, // anim_hair
-    {1, 1}, // Zombie_disco_outerhand
-    {1, 1}, // Zombie_disco_outerhand_point
-    {2, 2}, // Zombie_disco_outerarm_upper
-    {1, 1}, // Zombie_disco_outerarm_upper_bone
-    {1, 1}, // Zombie_disco_outerarm_lower
-    {1, 1}, // Zombie_disco_collar_overlay
-    {1, 1}, // Zombie_disco_chops
-    {1, 1}, // Zombie_disco_glasses
-};
 inline constexpr Axis Zombie_football[] = {
     {1, 1}, // anim_death
     {1, 1}, // anim_eat
@@ -348,6 +280,35 @@ inline constexpr Axis Zombie_gargantuar[] = {
     {72, 2}, // Zombie_gargantuar_outerarm_lower
     {1, 1}, // Zombie_gargantuar_outerarm_hand
     {1, 1}, // Zombie_gargantuar_innerarm_thumb
+};
+inline constexpr Axis Zombie_Jackson[] = {
+    {1, 1}, // anim_moonwalk
+    {1, 1}, // anim_point
+    {1, 1}, // anim_walk
+    {1, 1}, // anim_armraise
+    {1, 1}, // anim_eat
+    {1, 1}, // anim_death
+    {1, 1}, // _ground
+    {1, 1}, // Zombie_Jackson_innerarm_upper
+    {1, 1}, // Zombie_Jackson_innerarm_lower
+    {1, 1}, // Zombie_Jackson_innerarm_hand
+    {1, 1}, // Zombie_Jackson_innerleg_lower
+    {1, 1}, // Zombie_Jackson_innerleg_foot
+    {1, 1}, // Zombie_Jackson_innerleg_toe
+    {1, 1}, // Zombie_Jackson_innerleg_upper
+    {1, 1}, // Zombie_Jackson_outerleg_lower
+    {1, 1}, // Zombie_Jackson_body2
+    {1, 1}, // Zombie_Jackson_outerleg_foot
+    {1, 1}, // Zombie_Jackson_outerleg_toe
+    {1, 1}, // Zombie_Jackson_outerleg_upper
+    {1, 1}, // Zombie_Jackson_body1
+    {1, 2}, // anim_head1
+    {1, 1}, // anim_head2
+    {1, 1}, // anim_hair
+    {1, 1}, // Zombie_Jackson_colar
+    {2, 2}, // Zombie_Jackson_outerarm_upper
+    {1, 1}, // Zombie_outerarm_lower
+    {1, 1}, // Zombie_outerarm_hand
 };
 inline constexpr Axis Zombie_ladder[] = {
     {1, 1}, // anim_idle
@@ -639,8 +600,7 @@ inline constexpr Layout ByType[] = {
     {0, nullptr},
     {0, nullptr},
     {0, nullptr},
-    {4, Zombie_disco},
-    {4, Zombie_backup},
+    {4, Zombie_Jackson},
 };
 inline constexpr Layout Get(unsigned type) {
     return type < sizeof(ByType)/sizeof(ByType[0]) ? ByType[type] : Layout{};
