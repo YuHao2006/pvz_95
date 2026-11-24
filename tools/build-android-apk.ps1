@@ -100,7 +100,7 @@ if (!$gradle) { throw 'Gradle is required. The cached Gradle distribution was no
 # 缓存分发命中的是 FileInfo（无 .Source）；Get-Command 命中的是 ApplicationInfo。
 $gradle = if ($gradle.Source) { $gradle.Source } else { $gradle.FullName }
 if (!$JavaHome) {
-    $jdk = Get-ChildItem 'C:\Program Files\Java' -Directory -ErrorAction SilentlyContinue |
+    $jdk = Get-ChildItem (& "$PSScriptRoot/workspace-path.ps1" 'jdkDirectory') -Directory -ErrorAction SilentlyContinue |
         Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } |
         Sort-Object Name -Descending | Select-Object -First 1
     if ($jdk) { $JavaHome = $jdk.FullName }
@@ -139,7 +139,7 @@ try {
     New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
     $suffix = if ($apk.EndsWith('-unsigned.apk')) { '-unsigned' } else { '' }
     if ($suffix -and ($Sign -or $Install)) {
-        if (!$AndroidSdk) { $AndroidSdk = 'C:\UserProgram\DevTools\AndroidSdk' }
+        if (!$AndroidSdk) { $AndroidSdk = (& "$PSScriptRoot/workspace-path.ps1" 'androidSdk') }
         $buildTools = Get-ChildItem -LiteralPath (Join-Path $AndroidSdk 'build-tools') -Directory |
             Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'apksigner.bat') } |
             Sort-Object Name -Descending | Select-Object -First 1

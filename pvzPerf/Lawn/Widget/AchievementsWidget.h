@@ -72,3 +72,6 @@ public:
 	virtual void                MouseLeave();
 	virtual void				MouseWheel(int theDelta);
 };
+
+void LoadAchievementStrips();
+void FreeAchievementStrips();

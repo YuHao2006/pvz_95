@@ -15,7 +15,7 @@ import java.util.Map;
 public class ZombatarDeep extends GhidraScript {
 	@Override
 	public void run() throws Exception {
-		File outDir = new File("/tmp/zombatar_deep");
+		File outDir = new File("zombatar_deep");
 		outDir.mkdirs();
 		DecompInterface decomp = new DecompInterface();
 		decomp.openProgram(currentProgram);

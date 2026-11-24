@@ -12,7 +12,8 @@ public class InspectGlobalRefs extends GhidraScript {
     @Override
     public void run() throws Exception {
         long[] values = {0x00726ec4L, 0x00726e98L, 0x00726760L, 0x00727150L, 0x00726778L};
-        try (PrintWriter writer = new PrintWriter(new File("C:/tmp/global-refs.txt"), "UTF-8")) {
+        File out = new File("global-refs.txt");
+        try (PrintWriter writer = new PrintWriter(out, "UTF-8")) {
             Listing listing = currentProgram.getListing();
             for (long value : values) {
                 Address target = toAddr(value);
@@ -27,6 +28,6 @@ public class InspectGlobalRefs extends GhidraScript {
                 }
             }
         }
-        println("WROTE C:/tmp/global-refs.txt");
+        println("WROTE " + out.getAbsolutePath());
     }
 }

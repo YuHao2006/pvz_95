@@ -1,3 +1,4 @@
+import {workspacePath} from '../../../tools/workspace-path.mjs';
 import {chromium} from 'playwright-core';
 import {pathToFileURL} from 'node:url';
 import fs from 'node:fs';
@@ -5,7 +6,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {buildPage,defaultOutput} from './build_page.mjs';
 const file=path.join(defaultOutput,'pvz-perf-motion.html');fs.writeFileSync(file,buildPage());
-const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'});
+const browser=await chromium.launch({headless:true,channel:'msedge',executablePath:workspacePath('edge')});
 const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>errors.push(String(e)));

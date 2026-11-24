@@ -3,7 +3,7 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
     lint { checkReleaseBuilds false }
     buildFeatures { buildConfig true }
     defaultConfig {
-        applicationId 'com.openpvz.perf'
+        applicationId 'com.openpvz.pvz95.hd'
         minSdk providers.gradleProperty('pvzMinSdk').getOrElse('34').toInteger()
         targetSdk 35
         versionCode 33
