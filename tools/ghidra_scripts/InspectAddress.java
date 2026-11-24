@@ -13,7 +13,7 @@ public class InspectAddress extends GhidraScript {
     @Override
     public void run() throws Exception {
         long[] addresses = {0x00726ec4L, 0x00726e98L, 0x00726760L};
-        File out = new File("C:/tmp/inspect-address.txt");
+        File out = new File("inspect-address.txt");
         try (PrintWriter writer = new PrintWriter(out, "UTF-8")) {
             Listing listing = currentProgram.getListing();
             DecompInterface decomp = new DecompInterface();
@@ -36,6 +36,6 @@ public class InspectAddress extends GhidraScript {
             }
             decomp.dispose();
         }
-        println("WROTE " + out);
+        println("WROTE " + out.getAbsolutePath());
     }
 }

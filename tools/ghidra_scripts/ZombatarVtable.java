@@ -23,7 +23,7 @@ public class ZombatarVtable extends GhidraScript {
 			0x006f2dd8L
 		};
 
-		File outDir = new File("/tmp/zombatar_vtable");
+		File outDir = new File("zombatar_vtable");
 		outDir.mkdirs();
 		DecompInterface decomp = new DecompInterface();
 		decomp.openProgram(currentProgram);

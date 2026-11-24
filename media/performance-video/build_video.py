@@ -1,4 +1,8 @@
 """Render the evidence-backed Chinese lecture with editable slides and local TTS."""
+import sys as _pvz_sys
+from pathlib import Path as _PvzPath
+_pvz_sys.path.insert(0, str((_PvzPath(__file__).resolve().parent / '../../tools').resolve()))
+from workspace_paths import workspace_path
 import argparse
 import json
 import math
@@ -13,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1920, 1080
 BG, PANEL, TEXT, MUTED, GREEN, BLUE = '#101820', '#1a2934', '#edf4f7', '#a7bac7', '#c3ed6d', '#68c6ed'
-FONTS = Path('C:/Windows/Fonts')
+FONTS = workspace_path('fonts')
 
 
 def font(size, bold=False, code=False):

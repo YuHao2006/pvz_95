@@ -15,7 +15,7 @@ public class ZombatarItemsVtable extends GhidraScript {
     @Override
     public void run() throws Exception {
         long[] vtables = { 0x006f29d8L, 0x006f2a00L, 0x006f2a48L };
-        File outDir = new File("/tmp/zombatar_items_vtable");
+        File outDir = new File("zombatar_items_vtable");
         outDir.mkdirs();
         DecompInterface decomp = new DecompInterface();
         decomp.openProgram(currentProgram);

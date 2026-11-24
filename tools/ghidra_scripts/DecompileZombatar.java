@@ -25,7 +25,7 @@ public class DecompileZombatar extends GhidraScript {
 			"Zombatar"
 		};
 
-		File outDir = new File("/tmp/zombatar_decompile");
+		File outDir = new File("zombatar_decompile");
 		outDir.mkdirs();
 		PrintWriter refLog = new PrintWriter(new File(outDir, "refs.txt"));
 		Map<Long, Function> functions = new LinkedHashMap<>();

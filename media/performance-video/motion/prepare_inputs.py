@@ -3,6 +3,10 @@
 No animation rasterization, resampling, smoothing, or new performance measurement.
 All source hashes and selection rules are retained in the generated bundle.
 """
+import sys as _pvz_sys
+from pathlib import Path as _PvzPath
+_pvz_sys.path.insert(0, str((_PvzPath(__file__).resolve().parent / '../../../tools').resolve()))
+from workspace_paths import workspace_path
 from pathlib import Path
 import argparse
 import base64
@@ -152,7 +156,7 @@ def build(original):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--original-pak', type=Path,
-                        default=Path('C:/UserProgram/Plants_Vs_Zombies_V1.2.0.1073_EN/pak'))
+                        default=workspace_path('retail1073', 'pak'))
     args = parser.parse_args()
     result = build(args.original_pak)
     OUT.mkdir(parents=True, exist_ok=True)

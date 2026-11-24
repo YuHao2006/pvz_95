@@ -1,4 +1,8 @@
 """Run retail/project scene measurements from one canonical endless save."""
+import sys as _pvz_sys
+from pathlib import Path as _PvzPath
+_pvz_sys.path.insert(0, str((_PvzPath(__file__).resolve().parent / '../../tools').resolve()))
+from workspace_paths import workspace_path
 
 import argparse
 import hashlib
@@ -14,8 +18,8 @@ import winreg
 from windows_game_probe import Game, checked, kernel, user, w
 
 ROOT = Path(__file__).resolve().parents[2]
-RETAIL = Path("C:/UserProgram/Plants_Vs_Zombies_V1.2.0.1073_EN/PlantsVsZombies.exe")
-RETAIL_DATA = Path("C:/ProgramData/PopCap Games/PlantsVsZombies/userdata")
+RETAIL = workspace_path('retail1073', 'PlantsVsZombies.exe')
+RETAIL_DATA = workspace_path('retailSave')
 PROJECT = ROOT / "out/x64-win32-vulkan/Release/pvz_perf.exe"
 CONVERTER = PROJECT.parent / "data/pvz_dat64_converter.exe"
 PROFILE = 1000003

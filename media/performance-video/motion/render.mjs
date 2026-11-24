@@ -1,3 +1,4 @@
+import {workspacePath} from '../../../tools/workspace-path.mjs';
 // Render our own deterministic frontend in a private headless browser.
 // No desktop/browser UI automation, screen recording, or game interaction.
 import { chromium } from 'playwright-core';
@@ -14,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
 if(!args.includes('--preview')&&!args.includes('--export-mp4'))throw Error('Use --preview for webpage checks. MP4 export requires explicit --export-mp4.');
 const html=buildPage();
 const htmlPath=path.join(out,'pvz-perf-motion.html');fs.writeFileSync(htmlPath,html);
-const browser=await chromium.launch({executablePath:option('--browser','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'),headless:true,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--no-first-run']});
+const browser=await chromium.launch({channel:'msedge',executablePath:option('--browser',workspacePath('edge')),headless:true,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--no-first-run']});
 try{
  const page=await browser.newPage({viewport:{width:1920,height:1152},deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
