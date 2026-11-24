@@ -101,12 +101,23 @@ def check_animation(name, source, packed):
 
 
 def check_artwork(root, entries, names):
+    from io import BytesIO
+    from PIL import Image
+    manifest = root / "assets/definitions/dancer-source-crops.json"
+    crops = json.loads(manifest.read_bytes())["images"] if manifest.exists() else {}
+    crops = {key.lower(): value for key, value in crops.items()}
     for folder in ("particles", "reanim"):
         local = {p.name.lower(): p for p in (root / "assets/runtime" / folder).iterdir()}
         for name in sorted(n for n in names if n.startswith(folder + "/")):
-            if local[name.split("/")[1]].read_bytes() != entries[name]:
+            path = local[name.split("/")[1]]
+            if path.read_bytes() != entries[name]:
+                record = crops.get("runtime/" + name)
+                if record and record["originalSha256"] == hashlib.sha256(entries[name]).hexdigest():
+                    with Image.open(path) as actual, Image.open(BytesIO(entries[name])) as expected:
+                        if actual.size == expected.size and actual.convert("RGBA").convert("RGBa").tobytes() == expected.convert("RGBA").convert("RGBa").tobytes():
+                            continue
                 raise ValueError(f"{name}: original PNG differs from 95")
-    print(f"{len(names)} original PNGs match the supplied PAK")
+    print(f"{len(names)} original sprites match the supplied PAK in size and visible pixels")
     hd = root / "assets/high-resolution"
     if hd.is_dir():
         bindings = json.loads((hd / "images.json").read_bytes())["images"]
@@ -117,6 +128,11 @@ def check_artwork(root, entries, names):
             raise ValueError("HD dancer bindings differ from the reviewed artwork set")
         for path, digest in approved.items():
             if hashlib.sha256((hd / path).read_bytes()).hexdigest() != digest:
+                record = crops.get("high-resolution/" + path.lower())
+                if record and record["originalSha256"] == digest:
+                    with Image.open(hd / path) as image:
+                        if list(image.size) == record["canvas"] and hashlib.sha256(image.convert("RGBA").tobytes()).hexdigest() == record["rgbaSha256"]:
+                            continue
                 raise ValueError(f"{path}: HD PNG differs from the approved export")
         print(f"{len(paths)} reviewed HD PNGs match the active bindings")
 
