@@ -143,6 +143,37 @@ def reviewed_animation_inputs(sources, cache):
         yield key, dest
 
 
+def dancer_canvas_inputs(sources, cache):
+    """Restore the 1051 coordinate system used by animation tracks and detached heads."""
+    import hashlib
+    from PIL import Image
+
+    manifest = sources.get('definitions/dancer-source-crops.json')
+    if not manifest:
+        return
+    folder = cache / 'dancer-canvases'
+    folder.mkdir(exist_ok=True)
+    for key, record in json.loads(manifest.read_bytes())['images'].items():
+        source = sources[key]
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        if digest != record['cropSha256']:
+            raise ValueError(f'Dancer crop differs from its review: {key}')
+        output = folder / (record['rgbaSha256'] + '.png')
+        if not output.exists():
+            left, top, right, bottom = record['bounds']
+            with Image.open(source) as tile:
+                if tile.size != (right-left, bottom-top):
+                    raise ValueError(f'Dancer crop dimensions differ: {key}')
+                canvas = Image.new('RGBA', tuple(record['canvas']))
+                canvas.paste(tile.convert('RGBA'), (left, top))
+            if hashlib.sha256(canvas.tobytes()).hexdigest() != record['rgbaSha256']:
+                raise ValueError(f'Dancer canvas differs: {key}')
+            temporary = output.with_suffix('.tmp')
+            canvas.save(temporary, format='PNG')
+            temporary.replace(output)
+        yield key, output
+
+
 def sync(library, edition):
     manifest = json.loads((library/'library.json').read_text(encoding='utf-8-sig'))
     if manifest['format'] != 1:
@@ -171,6 +202,10 @@ def sync(library, edition):
                     st=src.stat()
                     sources[key]=src
                     current[key]=[layer,st.st_size,st.st_mtime_ns,st.st_dev,st.st_ino]
+        for key, src in dancer_canvas_inputs(sources, cache):
+            st = src.stat()
+            sources[key] = src
+            current[key] = ['dancer-canvases', st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino]
         if edition == 'pvz_95':
             for key, src in reviewed_animation_inputs(sources, cache):
                 st = src.stat()
