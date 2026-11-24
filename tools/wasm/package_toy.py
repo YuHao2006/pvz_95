@@ -8,11 +8,13 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
-import runpy
+import sys
 import zipfile
 import struct
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from endless_checkpoint import completed_profile
 
 
 def memory64_runtime(path):
@@ -213,7 +215,7 @@ def main():
             destination = args.output / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             # Regenerate the completed profile: older release ZIPs omitted First Aid.
-            data = (runpy.run_path(str(ROOT / 'tools/package-test-saves.py'))['completed_profile']()
+            data = (completed_profile()
                     if name == 'user1.dat64' else source.read('data/' + name))
             destination.write_bytes(data)
             files.append(relative)

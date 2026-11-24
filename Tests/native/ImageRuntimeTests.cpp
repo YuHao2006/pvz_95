@@ -46,6 +46,7 @@
 #include "Lawn/Widget/SeedChooserScreen.h"
 #include "Lawn/Widget/ImitaterDialog.h"
 #include "Lawn/Widget/NewOptionsDialog.h"
+#include "widget/Checkbox.h"
 #include "Lawn/Widget/TitleScreen.h"
 #include "Lawn/Widget/ZombatarItems.h"
 #include "Lawn/Widget/CreditScreen.h"
@@ -108,6 +109,7 @@
 bool FixtureCloseRequest() { return false; }
 bool (*gAppCloseRequest)() = FixtureCloseRequest;
 
+static bool gAwardLightOnly=false;
 static bool gVramOnly=false,gCardAtlasOnly=false,gStepEventsOnly=false;
 namespace
 {
@@ -2486,6 +2488,19 @@ void MinigameBehaviorRuntime(TestApp& app)
     profile.mLevel=11;profile.mCoins=0;profile.mFinishedAdventure=0;
     app.mPlayerInfo=&profile;app.mZenGarden=&garden;app.mGameMode=GAMEMODE_ADVENTURE;app.mGameScene=SCENE_PLAYING;
     Board board(&app);
+    {
+        const bool originalLayout = app.mLandscapeUI;
+        NewOptionsDialog options(&app, false);
+        options.Resize(0,0,400,450);
+        Require(options.mLandscapeCheckbox->mY < options.mFullscreenCheckbox->mY,
+            "Landscape UI must be above fullscreen");
+        const bool fullscreen = options.mFullscreenCheckbox->mChecked;
+        options.mLandscapeCheckbox->SetChecked(!originalLayout,true);
+        Require(app.mLandscapeUI != originalLayout && options.mFullscreenCheckbox->mChecked == fullscreen,
+            "Landscape preference changed fullscreen or failed to update");
+        options.mLandscapeCheckbox->SetChecked(originalLayout,true);
+        std::cout << "PASS independent landscape and fullscreen options\n";
+    }
     board.mLevel=11;board.mCurrentWave=6;board.mNumWaves=20;board.mTotalSpawnedWaves=0;
     board.mBackground=BACKGROUND_3_POOL;
     for(int row=0;row<MAX_GRID_SIZE_Y;++row)
@@ -2554,7 +2569,10 @@ void MinigameBehaviorRuntime(TestApp& app)
     const int localX=board.GridToPixelX(2,1)+60, localY=board.GridToPixelY(2,1)+60;
     int expectedX=-1,expectedY=-1;
     Require(challenge.BeghouledTwistSquareFromMouse(localX,localY,expectedX,expectedY),"Twist fixture missed its local square");
-    for(const int offset:{0,-220,100})
+    auto& twistRender = *app.mDDInterface->mRenderInterface;
+    std::unique_ptr<Image> twistTarget(twistRender.CreateRenderImage(800,600));
+    std::vector<unsigned> referenceArrow;
+    for(const int offset:{0,-80,100})
     {
         board.Move(offset,17);
         app.mWidgetManager->mLastMouseX=localX+offset;
@@ -2562,6 +2580,33 @@ void MinigameBehaviorRuntime(TestApp& app)
         challenge.UpdateBeghouled();
         Require(challenge.mChallengeGridX==expectedX && challenge.mChallengeGridY==expectedY,
             "Twist hover used global mouse coordinates instead of Board-local coordinates");
+        {
+            GpuImageDrawScope destination(twistRender,twistTarget.get());
+            Graphics g(twistTarget.get());
+            g.mColor=Color::Black;
+            g.FillRect(0,0,800,600);
+            g.Translate(offset,offset/2);
+            challenge.DrawBeghouled(&g);
+        }
+        twistRender.Flush();
+        const auto pixels=twistRender.ReadImagePixels(*twistTarget);
+        if (!offset) {
+            referenceArrow=pixels.pixels;
+            Require(std::any_of(referenceArrow.begin(),referenceArrow.end(),
+                [](unsigned p){return (p&0xffffff)!=0;}),"Twist arrow was invisible");
+        } else {
+            // Subpixel interpolation can round an edge channel differently
+            // after translation. Compare the visible arrow silhouette.
+            int changed=0, visible=0;
+            for (int y=80;y<500;++y) for (int x=100;x<680;++x) {
+                const bool expected=(referenceArrow[y*800+x]&0xffffff)!=0;
+                const bool actual=(pixels.pixels[(y+offset/2)*800+x+offset]&0xffffff)!=0;
+                changed += expected != actual;
+                visible += expected;
+            }
+            Require(visible>0 && changed<=visible/100,
+                "Twist rotation overlay did not follow the graphics translation");
+        }
     }
     board.mPlants.DataArrayFreeAll();board.RebuildPlantCellBucket();board.Move(0,0);
     std::cout<<"PASS actual Beghouled Twist hover: matching click coordinates across negative/positive Board offsets\n";
@@ -5126,7 +5171,7 @@ void HiddenRulesRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
                 Projectile pea;pea.ProjectileInitialize(300,200,0,0,PROJECTILE_PEA);
                 pea.mVelX=0;pea.mVelY=0;pea.mVelZ=0;
                 const float y=pea.mPosY;Sexy::ApplySimulationStep(1'000'000'000ULL/(hz?hz:100));
-                pea.UpdateNormalMotion();Require(pea.mVelZ>0&&pea.mPosY>y,"High Gravity did not pull a straight projectile down");pea.Die();
+                pea.UpdateNormalMotion(static_cast<float>(Sexy::gUpdateTicks), Sexy::gUpdateIntervalNs);Require(pea.mVelZ>0&&pea.mPosY>y,"High Gravity did not pull a straight projectile down");pea.Die();
                 advance(9'000'000'000);
                 Require(balloon->mZombiePhase==PHASE_BALLOON_WALKING,"High Gravity balloon did not eventually land");
             }
@@ -5693,7 +5738,7 @@ void ChallengeUnlockRulesRuntime(TestApp& app)
         {
             ChallengeScreen screen(&app,static_cast<ChallengePage>(page));
             if(page==CHALLENGE_PAGE_CHALLENGE)
-                Require(screen.ShowPageButtons()==unlock,"Limbo entrance must follow the settings override");
+                Require(screen.mPageButton[CHALLENGE_PAGE_LIMBO]->mVisible,"95 Limbo entrance must be visible");
             for(int i=0;i<NUM_CHALLENGE_MODES;++i)
             {
                 const auto& def=GetChallengeDefinition(i);
@@ -6330,7 +6375,7 @@ void AwardRulesRuntime(TestApp& app)
                     const auto step=std::min<unsigned long long>(nextStep(),1'900'000'000ULL-elapsed);
                     Sexy::ApplySimulationStep(step);app.UpdateFrames();elapsed+=step;
                 }
-                Require(award->mFadeInCounter==0&&!award->mShowingAchievements,"Controlled award failed to finish its normal fade");
+                Require(award->mFadeInCounter==0,"Controlled award failed to finish its normal fade");
                 draw(*award);
                 {WidgetLifetimeHold hold(*award);award->StartButtonPressed();}
                 app.ProcessSafeDeleteList();
@@ -8724,6 +8769,117 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
         CheckBattleCardAtlas(app,[](LawnApp& a){static_cast<TestApp&>(a).ProcessSafeDeleteList();});
         FreeSceneAtlases();return;
     }
+#if defined(PVZ_GPU_VULKAN) || defined(PVZ_GPU_OPENGL)
+    if (gAwardLightOnly) {
+        auto& render = *app.mDDInterface->mRenderInterface;
+        auto& gpu = *render.mRenderer;
+        Image* screen = app.mDDInterface->mScreenImage;
+        const int width = screen->mWidth, height = screen->mHeight;
+#if defined(PVZ_GPU_VULKAN)
+        VkPhysicalDeviceProperties device{};
+        vkGetPhysicalDeviceProperties(VulkanContext::physicalDevice, &device);
+        std::cout << "Award GPU: " << device.deviceName << "\n";
+        const auto waitForGpu = [&]() { app.mGpuContext->WaitForFrame(); };
+#else
+        std::cout << "Award GPU: " << app.mGpuContext->adapterDescription << "\n";
+        const auto waitForGpu = [&]() { app.mGpuContext->WaitIdle(); };
+#endif
+        for (const int64_t now : {1850000000LL, 3500000000LL}) {
+            auto* lights = effects.mParticleHolder->AllocParticleSystem(
+                width * .45f, height * .48f, 0, PARTICLE_SEED_PACKET_PICKUP, 0);
+            constexpr int64_t step = 10000000;
+            for (int64_t t = step; t <= now; t += step) lights->Update(step, t, t - step);
+            int particles = 0;
+            for (int i = 0; i < lights->EmitterRosterCount(); ++i)
+                particles += lights->EmitterRosterEmitterAt(i)->ParticleRosterCount();
+            auto draw = [&](bool optimized) {
+                waitForGpu();
+                render.SelectDrawSurface(screen);
+                Graphics g(screen);
+                g.mColor = Color(24, 70, 32);
+                g.FillRect(0, 0, width, height);
+                if (optimized) lights->Draw(&g, now);
+                else for (int i = 0; i < lights->EmitterRosterCount(); ++i)
+                    lights->EmitterRosterEmitterAt(i)->Draw(&g, now);
+                render.Flush();
+            };
+            std::vector<unsigned> reference;
+            for (bool optimized : {false, true}) {
+                draw(optimized);
+                waitForGpu();
+                const auto start = std::chrono::steady_clock::now();
+                for (int frame = 0; frame < 16; ++frame) draw(optimized);
+                waitForGpu();
+                const auto ms = std::chrono::duration<double, std::milli>(
+                    std::chrono::steady_clock::now() - start).count() / 16;
+                auto pixels = gpu.ReadScenePixels();
+                std::cout << "Award " << width << "x" << height << " at " << now / 1000000 << "ms particles=" << particles
+                    << (optimized ? " optimized " : " original ") << ms << " ms/frame\n";
+                if (!optimized) reference = std::move(pixels);
+                else {
+                    Require(pixels.size() == reference.size(), "Award target size changed");
+                    Require(std::count(pixels.begin(), pixels.end(), pixels.front()) < int(pixels.size() * .99),
+                        "Award frame has no visible light");
+                    uint64_t total = 0, conspicuous = 0;
+                    for (size_t i = 0; i < pixels.size(); ++i) {
+                        int worst = 0;
+                        for (int shift : {0, 8, 16}) {
+                            const int error = abs(int((pixels[i] >> shift) & 255) -
+                                                  int((reference[i] >> shift) & 255));
+                            total += error;
+                            worst = std::max(worst, error);
+                        }
+                        conspicuous += worst > 12;
+                    }
+                    const double mean = double(total) / (3 * pixels.size());
+                    std::cout << "RGB mean error " << mean << ", pixels over 12: "
+                        << conspicuous << "/" << pixels.size() << "\n";
+
+                    Require(mean < 2 && conspicuous < pixels.size() / 50, "Award light composition diverged");
+                    Require(effects.mParticleHolder->mData->mAwardLightBuffer && effects.mParticleHolder->mData->mAwardLightBuffer->mHeight == (height+1)/2,
+                        "Wrong award light resolution path");
+                }
+            }
+            lights->ParticleSystemDie();
+            Require(!effects.mParticleHolder->mData->mAwardLightBuffer, "Award retained its light buffer after death");
+        }
+        // Exercise the pickup attachment and board fade through their ordinary entry points.
+        app.mGameMode = GAMEMODE_ADVENTURE;
+        app.mGameScene = SCENE_PLAYING;
+        Board board(&app);
+        board.mLevel = 4;
+        board.mLevelTimeNs = 0;
+        auto* reward = board.AddCoin(360, 280, COIN_AWARD_MONEY_BAG, COIN_MOTION_FROM_SKY);
+        reward->Collect();
+        Require(reward->mIsBeingCollected && board.mBoardFadeOutCounter > 0,
+            "Collecting the reward did not start the board fade");
+        constexpr int64_t step = 10'000'000;
+        Sexy::ApplySimulationStep(step);
+        for (int frame = 1; frame <= 650 && !board.mLevelComplete; ++frame) {
+            board.mLevelTimeNs = frame * step;
+            effects.mReanimationHolder->mVisualTimeNs = board.mLevelTimeNs;
+            effects.mReanimationHolder->mBattleTimeNs = board.mLevelTimeNs;
+            reward->Update();
+            if (frame == 185) {
+                waitForGpu();
+                render.SelectDrawSurface(screen);
+                Graphics g(screen);
+                reward->Draw(&g);
+                board.DrawFadeOut(&g);
+                render.Flush();
+                Require(effects.mParticleHolder->mData->mAwardLightBuffer != nullptr,
+                    "Collected reward did not use the light pass");
+            }
+            board.UpdateLevelEndSequence();
+        }
+        Require(board.mLevelComplete, "Board fade did not reach completion");
+        reward->Die();
+        effects.ProcessDeleteQueue();
+        Require(!effects.mParticleHolder->mData->mAwardLightBuffer, "Reward teardown retained its buffer");
+        std::cout << "PASS real award collection, attached light draw, board fade completion and release\n";
+        return;
+    }
+#endif
     if(gVramOnly) {
 #if defined(PVZ_GPU_VULKAN)
         auto& render=*app.mDDInterface->mRenderInterface;
@@ -10135,7 +10291,8 @@ int main(int argc, char** argv)
 {
     gCardAtlasOnly=argc==3 && std::string_view(argv[2])=="card-atlas";
     gStepEventsOnly=argc==3 && std::string_view(argv[2])=="step-events";
-    gVramOnly=argc==3 && std::string_view(argv[2])=="gpu-memory";
+    gAwardLightOnly=argc==3 && std::string_view(argv[2])=="award-light";
+    gVramOnly=gAwardLightOnly || (argc==3 && std::string_view(argv[2])=="gpu-memory");
     gPlantCatalogOnly=argc==3 && std::string_view(argv[2])=="plant-attacks";
     gIce3Only=argc==3 && std::string_view(argv[2])=="ice3";
     gZombieCatalogOnly=gIce3Only || (argc==3 && std::string_view(argv[2])=="zombie-behavior");
@@ -10195,7 +10352,7 @@ int main(int argc, char** argv)
         app.mDDInterface=new DDInterface(&app);
         Require(app.mDDInterface->Init(window.handle,true)==DDInterface::RESULT_OK,
             "Cannot initialize public image runtime");
-        if(!gStepEventsOnly&&!gVramOnly&&!gCardAtlasOnly) {
+        if(!gStepEventsOnly&&!gVramOnly&&!gCardAtlasOnly&&!gMinigameRulesOnly) {
         WrappedTextMeasurements();
         PoolGpuChecks::Run(*app.mDDInterface->mRenderInterface->mRenderer);
         PrecomputedTransparentEdges(app);

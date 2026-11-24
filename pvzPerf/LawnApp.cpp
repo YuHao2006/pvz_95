@@ -167,7 +167,7 @@ LawnApp::LawnApp()
 	mDebugKeysEnabled = false;
 	mFullCompanyName = "PopCap Games";
 	mProdName = "PopCap\\PlantsVsZombies";
-    mProductVersion = "4.0.7";
+    mProductVersion = "4.0.8";
 	std::string aTitleName = "PlantsVsZombies Plus Version 95";
 #ifdef _DEBUG
 	aTitleName += " BETA ";
@@ -1232,17 +1232,16 @@ bool LawnApp::KillNewOptionsDialog()
 	if (aNewOptionsDialog == nullptr)
 		return false;
 
-#if defined(__ANDROID__)
+#if defined(__ANDROID__) || defined(PVZ_IOS)
     const bool wantWindowed = mIsWindowed;
 #else
 	const bool wantWindowed = !aNewOptionsDialog->mFullscreenCheckbox->mChecked;
 #endif
-	const bool useCustomScale = aNewOptionsDialog->mScaleCheckbox->mChecked;
 
 	// Modal/widget focus restoration must finish before the shared display
 	// request performs its final HWND focus and cursor-clip reconciliation.
 	KillDialog(Dialogs::DIALOG_NEWOPTIONS);
-	RequestScreenMode(wantWindowed, useCustomScale);
+	RequestScreenMode(wantWindowed);
 	return true;
 }
 
@@ -3468,7 +3467,6 @@ void LawnApp::SwitchScreenMode(bool wantWindowed, bool force)
 #else
 		aNewOptionsDialog->mFullscreenCheckbox->SetChecked(!mIsWindowed, false);
 #endif
-		aNewOptionsDialog->mScaleCheckbox->SetChecked(mUseCustomScale, false);
 	}
 }
 

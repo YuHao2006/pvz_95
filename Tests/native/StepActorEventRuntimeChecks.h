@@ -135,7 +135,7 @@ inline void CheckStepActorEvents(LawnApp& app)
         giant->PlayZombieReanim(0,ReanimTrackId::anim_death,REANIM_PLAY_ONCE_AND_HOLD,0,14.0f);
         auto* animation=app.ReanimationGet(giant->mBodyReanimID);
         const auto now=interval(board,*animation,.88f,.995f);
-        giant->UpdateDeath(now,now,now);
+        giant->UpdateDeath(now,now,now,now);
         require(board.mShakeAmountY==1,"Gargantuar death discarded its later, smaller shake event");
     }
     app.mEffectSystem->ProcessDeleteQueue();
