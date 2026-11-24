@@ -41,7 +41,7 @@ $assetDir = Join-Path $staging 'assets'
 $jniDir = Join-Path $staging 'jniLibs\arm64-v8a'
 $bundledSource = Join-Path $project 'app\src\main\assets\bundled-saves'
 $bundledNames = @('users.dat','user1.dat64','game1_58.dat64')
-foreach ($name in $bundledNames) {
+foreach ($name in @('users.dat','user1.dat64')) {
     if (!(Test-Path -LiteralPath (Join-Path $bundledSource $name))) {
         throw "Bundled startup save is missing: $name"
     }
@@ -72,9 +72,11 @@ New-Item -ItemType Directory -Force -Path $jniDir | Out-Null
 Copy-Item -LiteralPath $BassLibrary -Destination (Join-Path $jniDir 'libbass.so') -Force
 $bundledAssets = Join-Path $assetDir 'bundled-saves'
 New-Item -ItemType Directory -Force -Path $bundledAssets | Out-Null
-foreach ($name in $bundledNames) {
+foreach ($name in @('users.dat','user1.dat64')) {
     Copy-Item -LiteralPath (Join-Path $bundledSource $name) -Destination (Join-Path $bundledAssets $name) -Force
 }
+& python (Join-Path $root 'tools/endless_checkpoint.py') (Join-Path $root 'tools/bin/windows-x64/pvz_dat64_converter.exe') (Join-Path $bundledAssets 'game1_58.dat64')
+if ($LASTEXITCODE) { throw 'Cannot generate the endless checkpoint from retail DAT' }
 $shaderAssets = Join-Path $assetDir 'shaders'
 New-Item -ItemType Directory -Force -Path $shaderAssets | Out-Null
 # Replace this build-owned SPIR-V set, including removal of retired shaders.

@@ -735,7 +735,7 @@ void SyncReanimation(Board* theBoard, Reanimation* theReanimation, SaveGameConte
 	if (theReanimation->mReanimationType < 0 ||
 		theReanimation->mReanimationType >= ReanimationType::NUM_REANIMS ||
 		aDefinition != &gReanimatorDefArray[theReanimation->mReanimationType] ||
-		theReanimation->mVariant >= (oldTracks ? 4u : aDefinition->mVariantCount))
+		theReanimation->mVariant >= (oldTracks ? 4u : Reanimation::AppearanceStateCount(theReanimation->mReanimationType, *aDefinition)))
 	{
 		theContext.mFailed = true;
 		return;

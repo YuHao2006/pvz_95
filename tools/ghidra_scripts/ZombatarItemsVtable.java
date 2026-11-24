@@ -7,6 +7,7 @@ import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Listing;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.io.PrintWriter;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -15,8 +16,13 @@ public class ZombatarItemsVtable extends GhidraScript {
     @Override
     public void run() throws Exception {
         long[] vtables = { 0x006f29d8L, 0x006f2a00L, 0x006f2a48L };
-        File outDir = new File("zombatar_items_vtable");
-        outDir.mkdirs();
+        String[] args = getScriptArgs();
+        File scriptDir = new File(getSourceFile().getAbsolutePath()).getParentFile();
+        File outputRoot = args.length == 0
+            ? new File(scriptDir, "../../out/ghidra").getCanonicalFile()
+            : new File(args[0]);
+        File outDir = new File(outputRoot, "zombatar_items_vtable");
+        Files.createDirectories(outDir.toPath());
         DecompInterface decomp = new DecompInterface();
         decomp.openProgram(currentProgram);
         Listing listing = currentProgram.getListing();

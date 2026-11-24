@@ -14,6 +14,10 @@ DECOR = ('almanac_indexpanels', 'almanac_plantdecor', 'almanac_zombiedecor')
 STRIPS = ('selectorscreen_achievements_bg', 'acheesements_hole_tile', 'acheesements_china',
           'acheesements_bejeweled', 'acheesements_bookworm', 'acheesements_chuzzle',
           'acheesements_peggle', 'acheesements_pipe', 'acheesements_zuma')
+SHADOWS = {'Survival': 'shadow_survival', 'Challenges': 'shadow_challenge',
+           'ZenGarden': 'shadow_zengarden'}
+ACTION = 'definitions/reanim/units/SelectorScreen.dsl'
+VARIANTS = 'definitions/reanim/appearances/SelectorScreen.dsl'
 HEADER = 'HdUiPieces.h'
 
 
@@ -149,6 +153,35 @@ def almanac(sources, out):
     return header
 
 
+def menu(sources,out):
+    base=HD+'reanim/selectorscreen_'
+    image=rgba(sources[base+'bg_right.png'])
+    action=sources[ACTION].read_text(encoding='utf-8')
+    variants=sources[VARIANTS].read_text(encoding='utf-8')
+    def track_xy(name):
+        track=action.split(f'source-name: "{name}";',1)[1].split('    }\n    Track',1)[0]
+        x=y=0
+        for frame,changes in re.findall(r'frame (\d+) \{([^}]+)',track):
+            if int(frame)>12:break
+            for axis,value in re.findall(r'\b(x|y): ([-.\d]+);',changes):
+                if float(value)==-10000:continue
+                if axis=='x':x=float(value)
+                else:y=float(value)
+        return x,y
+    stone=track_xy('SelectorScreen_BG_Right')
+    for track,source in SHADOWS.items():
+        x,y=track_xy('SelectorScreen_'+track+'_shadow')
+        offset=(round((x-stone[0])*4),round((y-stone[1])*4))
+        image.alpha_composite(rgba(sources[base+source+'.png']),offset)
+        symbol='IMAGE_REANIM_SELECTORSCREEN_'+source.upper()
+        if action.count('image: '+symbol+';')!=1:raise ValueError('Unexpected shadow binding '+symbol)
+        action=action.replace('image: '+symbol+';', 'image: none;')
+        variants=variants.replace('["'+symbol+'"]','[]')
+    save(out,base+'bg_right.png',image)
+    put(out,ACTION,action)
+    put(out,VARIANTS,variants)
+
+
 def original_canvas_inputs(sources, cache):
     """Supply original-canvas coordinates to legacy HD bindings and atlas recipes."""
     import json
@@ -182,8 +215,9 @@ def original_canvas_inputs(sources, cache):
 
 
 def derived_inputs(sources,cache):
-    key_names=[UI+'Achievements.atlas.dsl',UI+'Almanac.atlas.dsl']
+    key_names=[UI+'Achievements.atlas.dsl',UI+'Almanac.atlas.dsl',ACTION,VARIANTS]
     key_names += [HD+'images/'+name+'.png' for name in STRIPS+DECOR]
+    key_names += [HD+'reanim/selectorscreen_'+name+'.png' for name in ('bg_right',*SHADOWS.values())]
     key_names += [HD + f'images/almanac_{page}_border_{index}.png'
                   for page in BORDER_PAGES for index in BORDER_EDGES]
     digest=hashlib.sha256(Path(__file__).read_bytes())
@@ -195,6 +229,7 @@ def derived_inputs(sources,cache):
         with TemporaryDirectory(dir=folder.parent) as td:
             out=Path(td)/'baked'
             rows=strips(sources,out)+almanac(sources,out)
+            menu(sources,out)
             put(out,HEADER,'// Generated from the selected HD artwork.\n#pragma once\n#include "graphics/TextureRegion.h"\nnamespace HdUi {\n'+'\n'.join(rows)+'\n}\n')
             out.rename(folder)
     generated=ROOT/'pvzPerf/Sexy.TodLib/generated'/HEADER
