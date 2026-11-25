@@ -79,11 +79,15 @@ class DefinitionAtlasCorpusTests(unittest.TestCase):
             self.assertEqual(struct.pack("<f", float(actual[-1])), struct.pack("<f", expected_visual["scale"]))
         assert_regions(self, uv_regions(projectile_lines[1]), [(row["rect"], projectile_report["atlas_width"], projectile_report["atlas_height"])
                        for row in projectile_report["shadows"]])
-        zombatar_report = definitions["compiled/zombatar/zombatar.compiled"]
-        self.assertEqual(zombatar_report["region_count"], 209)
-        zombatar_source = (generated / "ZombatarAtlasData.cpp").read_text("utf-8")
-        assert_regions(self, uv_regions(zombatar_source), [(row["region"][:4], zombatar_report["atlas_width"], zombatar_report["atlas_height"])
-                       for row in zombatar_report["images"]])
+        self.assertNotIn("compiled/zombatar/zombatar.compiled", definitions)
+        self.assertNotIn("compiled/reanim/zombatar_zombie_head.compiled", definitions)
+        with zipfile.ZipFile(PACKAGE) as archive:
+            forbidden = ("zombatar", "woodsign3")
+            for path in archive.namelist():
+                self.assertFalse(any(name in path.lower() for name in forbidden), path)
+            menu = definitions["compiled/reanim/selectorscreen.compiled"]
+            for path in menu["source_files"]:
+                self.assertFalse(any(name in path.lower() for name in forbidden), path)
         atlas_images, owner_dimensions, shared_sources, source_metadata, owner_regions = {}, {}, {}, {}, {}
         with zipfile.ZipFile(PACKAGE) as archive:
             index = pak.archive_index(archive)
@@ -101,7 +105,6 @@ class DefinitionAtlasCorpusTests(unittest.TestCase):
             for name, variant, definition in rows:
                 with self.subTest(definition=name, variant=variant):
                     projectile = pak.numeric_kind(name) == "projectiles"
-                    zombatar = name == "compiled/zombatar/zombatar.compiled"
                     scene = name in report["scene_atlases"]
                     width, height = definition["atlas_width"], definition["atlas_height"]
                     count = len(definition["images"])
@@ -123,7 +126,7 @@ class DefinitionAtlasCorpusTests(unittest.TestCase):
                                                 for ox, oy, sw, sh in source_blocks.values()))
                         self.assertEqual(set(definition["source_files"]),
                                          {path for image in definition["images"] for path in image["files"]})
-                    elif not zombatar and not scene:
+                    elif not scene:
                         regions = [image["region"][:4] for image in definition["images"]]
                         for x, y, w, h in definition["frame_rectangles"]:
                             if not w:
@@ -148,7 +151,7 @@ class DefinitionAtlasCorpusTests(unittest.TestCase):
                     if count == 0:
                         self.assertEqual(atlas_name, "")
                         self.assertEqual((width, height), (0, 0))
-                        if not projectile and not zombatar and not scene:
+                        if not projectile and not scene:
                             self.assertTrue(all(not any(rect) for rect in definition["frame_rectangles"]))
                         continue
                     physical_atlases.add(atlas_name)

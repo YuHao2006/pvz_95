@@ -76,7 +76,7 @@ enum class Rake : std::uint32_t { Default = 0 };
 enum class RoofCleaner : std::uint32_t { Default = 0 };
 enum class ScaredyShroom : std::uint32_t { Default = 0 };
 enum class SeaShroom : std::uint32_t { Default = 0 };
-enum class SelectorScreen : std::uint32_t { Default = 0, SelectorScreen_V00000001 = 1, SelectorScreen_V00000002 = 2, SelectorScreen_V00000003 = 3, SelectorScreen_V00000004 = 4, SelectorScreen_V00000005 = 5, SelectorScreen_V00000006 = 6, SelectorScreen_V00000007 = 7, SelectorScreen_V00000008 = 8, SelectorScreen_V00000009 = 9, SelectorScreen_V00000010 = 10, SelectorScreen_V00000011 = 11 };
+enum class SelectorScreen : std::uint32_t { Default = 0, SelectorScreen_V00000001 = 1, SelectorScreen_V00000002 = 2, SelectorScreen_V00000003 = 3, SelectorScreen_V00000004 = 4, SelectorScreen_V00000005 = 5 };
 enum class SlotMachine : std::uint32_t { Default = 0 };
 enum class SnowPea : std::uint32_t { Default = 0 };
 enum class SodRoll : std::uint32_t { Default = 0 };
@@ -108,7 +108,6 @@ enum class ZenGarden_fertilizer : std::uint32_t { Default = 0, ZenGarden_fertili
 enum class ZenGarden_phonograph : std::uint32_t { Default = 0 };
 enum class ZenGarden_sprout : std::uint32_t { Default = 0 };
 enum class ZenGarden_wateringcan : std::uint32_t { Default = 0 };
-enum class zombatar_zombie_head : std::uint32_t { Default = 0 };
 enum class Zombie : std::uint32_t { Default = 0, Zombie_V00000001 = 1, Zombie_V00000002 = 2, Zombie_V00000003 = 3, Zombie_V00000004 = 4, Zombie_V00000005 = 5, Zombie_V00000006 = 6 };
 enum class Zombie_backup : std::uint32_t { Default = 0 };
 enum class Zombie_balloon : std::uint32_t { Default = 0, Zombie_balloon_V00000001 = 1 };

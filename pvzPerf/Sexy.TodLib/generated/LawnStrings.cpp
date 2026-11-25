@@ -729,20 +729,6 @@ const LawnStrings gStr =
 	"Suburban Almanac - Index",  // SUBURBAN_ALMANAC_INDEX
 	"Suburban Almanac - Plants",  // SUBURBAN_ALMANAC_PLANTS
 	"Suburban Almanac - Zombies",  // SUBURBAN_ALMANAC_ZOMBIES
-	"Delete this Zombatar?",  // ZOMBATAR_DELETE_HEADER
-	"Are you sure you want to delete this Zombatar?",  // ZOMBATAR_DELETE_BODY
-	"DELETE",  // ZOMBATAR_DELETE_BUTTON
-	"Your Zombatar has been saved to your desktop as a jpg image file!",  // ZOMBATAR_SAVE_BODY
-	"OK",  // ZOMBATAR_SAVE_BUTTON
-	"Color cannot be applied to this item.",  // ZOMBATAR_COLOR_NOT_APPLICABLE
-	"Please select a Zombatar item above.",  // ZOMBATAR_COLOR_ITEM_NOT_CHOSEN
-	"WARNING!",  // ZOMBATAR_FINISHED_WARNING_HEADER
-	"Are you sure you're done creating your Zombatar?\nIf you wish to make any changes after you click \"Finished\"\nbelow, you'll need to start over.",  // ZOMBATAR_FINISHED_WARNING_TEXT
-	"All done. Let me have it!",  // ZOMBATAR_FINISHED_BUTTON_TEXT
-	"Wait! I'm not done!",  // ZOMBATAR_BACK_BUTTON_TEXT
-	"To get started, choose your Zombie's \nskin color below.\n\nWhen you're ready to change other parts,\nclick the categories on the left.",  // ZOMBATAR_START_TEXT
-	"Zombatar section description goes here!",  // ZOMBATAR_FEATURE_DESCRIPTION
-	"I Accept",  // ZOMBATAR_ACCEPT_ULA_BUTTON
 	"Page \x1C\x0E of \x1C\x12",  // STORE_PAGE
 	"\x1C\x0B\nslots",  // STORE_UPGRADE_SLOTS
 	"Eat all the brains to pass the level!",  // ADVICE_I_ZOMBIE_EAT_ALL_BRAINS

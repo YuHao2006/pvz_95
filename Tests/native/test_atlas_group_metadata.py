@@ -100,7 +100,6 @@ class ProgramAtlasMetadataTests(unittest.TestCase):
                  for kind, directory in (("reanim", "reanim"), ("particle", "particles"))
                  for _, name in self.config.definition_orders[kind]}
         roots.add("compiled/projectiles/projectiles.compiled")
-        roots.add("compiled/zombatar/zombatar.compiled")
         self.assertEqual(set(self.definitions), roots)
         self.assertEqual(set(self.bindings), roots)
         self.assertEqual(list(self.bindings), sorted(self.bindings))
@@ -176,7 +175,6 @@ class ProgramAtlasMetadataTests(unittest.TestCase):
                 self.assertEqual(len(data), metadata["bytes"])
                 self.assertEqual(hashlib.sha256(data).hexdigest(), metadata["sha256"])
         loading = (GENERATED / "GeneratedDefinitionLoading.cpp").read_text(encoding="utf-8")
-        loading += (GENERATED / "ZombatarAtlasData.cpp").read_text(encoding="utf-8")
         actual = re.findall(
             r"DefinitionBindAtlasPath\(([^,]+),\s*(\d+),\s*(\d+),\s*(\"[^\"]*\")\)", loading)
         # Reanimation images are direct C++ binds; CPU particle definitions
@@ -202,10 +200,7 @@ class ProgramAtlasMetadataTests(unittest.TestCase):
         projectile = self.definitions["compiled/projectiles/projectiles.compiled"]
         expected.append(("Projectiles.mTexture", str(projectile["atlas_width"]),
                          str(projectile["atlas_height"]), json.dumps(projectile["atlas_path"])))
-        zombatar = self.definitions["compiled/zombatar/zombatar.compiled"]
-        expected.append(("gZombatarAtlas.mTexture", str(zombatar["atlas_width"]),
-                         str(zombatar["atlas_height"]), json.dumps(zombatar["atlas_path"])))
-        self.assertEqual(summary["zombatar_images"], 209)
+        self.assertEqual(summary["zombatar_images"], 0)
         self.assertCountEqual(actual, expected)
         self.assertNotRegex(loading, r"DefinitionImageBindings|DefinitionImageRects|\.compiled")
         self.assertEqual(set(summary["atlases"]), {json.loads(row[3]) for row in expected} |

@@ -2692,18 +2692,12 @@ void LoadReanimationImages(int type) {
     case 100:
         break;
     case 101:
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[0], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[1], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[2], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[3], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[4], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[5], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[6], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[7], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[8], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[9], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[10], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
-        DefinitionBindAtlasPath(Reanimations[101].mTextures[11], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[101].mTextures[0], 7432, 6136, "compiled/atlases/selector_clouds.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[101].mTextures[1], 7432, 6136, "compiled/atlases/selector_clouds.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[101].mTextures[2], 7432, 6136, "compiled/atlases/selector_clouds.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[101].mTextures[3], 7432, 6136, "compiled/atlases/selector_clouds.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[101].mTextures[4], 7432, 6136, "compiled/atlases/selector_clouds.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[101].mTextures[5], 7432, 6136, "compiled/atlases/selector_clouds.atlas.png");
         break;
     case 102:
         DefinitionBindAtlasPath(Reanimations[102].mTextures[0], 440, 1300, "compiled/reanim/portal_circle.atlas.png");
@@ -2755,7 +2749,7 @@ void LoadReanimationImages(int type) {
         DefinitionBindAtlasPath(Reanimations[117].mTextures[0], 5952, 5456, "compiled/reanim/treeofwisdom.atlas.png");
         break;
     case 118:
-        DefinitionBindAtlasPath(Reanimations[118].mTextures[0], 7260, 6392, "compiled/atlases/selector_clouds.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[118].mTextures[0], 7432, 6136, "compiled/atlases/selector_clouds.atlas.png");
         break;
     case 119:
         DefinitionBindAtlasPath(Reanimations[119].mTextures[0], 832, 628, "compiled/reanim/treefood.atlas.png");
@@ -2836,9 +2830,6 @@ void LoadReanimationImages(int type) {
     case 142:
         DefinitionBindAtlasPath(Reanimations[142].mTextures[0], 636, 764, "compiled/atlases/appearance_backup.atlas.png");
         DefinitionBindAtlasPath(Reanimations[142].mTextures[1], 636, 764, "compiled/atlases/appearance_backup.atlas.png");
-        break;
-    case 143:
-        DefinitionBindAtlasPath(Reanimations[143].mTextures[0], 1312, 2544, "compiled/reanim/zombatar_zombie_head.atlas.png");
         break;
     }
     reanimationImages[type]=true;

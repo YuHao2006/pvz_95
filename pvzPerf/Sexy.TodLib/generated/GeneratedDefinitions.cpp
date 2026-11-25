@@ -105,7 +105,7 @@ constinit ReanimatorDefinition Reanimations[ReanimationCount] = {
     {{Reanim98Tracks, 5}, 12.0f, 0u, Reanim98Textures, 1u, 4u, 0u, 0u, Reanim98Rects, nullptr, Reanim98ActionStarts, Reanim98ActionCounts, Reanim98Options},
     {{Reanim99Tracks, 4}, 12.0f, 0u, Reanim99Textures, 1u, 1u, 0u, 0u, Reanim99Rects, nullptr, Reanim99ActionStarts, Reanim99ActionCounts, Reanim99Options},
     {{Reanim100Tracks, 1}, 12.0f, 0u, Reanim100Textures, 1u, 1u, 0u, 0u, Reanim100Rects, nullptr, Reanim100ActionStarts, Reanim100ActionCounts, Reanim100Options},
-    {{Reanim101Tracks, 48}, 20.0f, 0u, Reanim101Textures, 12u, 32u, 7u, 0u, Reanim101Rects, Reanim101Transitions, Reanim101ActionStarts, Reanim101ActionCounts, Reanim101Options},
+    {{Reanim101Tracks, 47}, 20.0f, 0u, Reanim101Textures, 6u, 31u, 5u, 0u, Reanim101Rects, Reanim101Transitions, Reanim101ActionStarts, Reanim101ActionCounts, Reanim101Options},
     {{Reanim102Tracks, 7}, 12.0f, 0u, Reanim102Textures, 1u, 4u, 0u, 0u, Reanim102Rects, nullptr, Reanim102ActionStarts, Reanim102ActionCounts, Reanim102Options},
     {{Reanim103Tracks, 6}, 12.0f, 0u, Reanim103Textures, 1u, 3u, 0u, 0u, Reanim103Rects, nullptr, Reanim103ActionStarts, Reanim103ActionCounts, Reanim103Options},
     {{Reanim104Tracks, 16}, 12.0f, 0u, Reanim104Textures, 1u, 13u, 0u, 0u, Reanim104Rects, nullptr, Reanim104ActionStarts, Reanim104ActionCounts, Reanim104Options},
@@ -147,7 +147,6 @@ constinit ReanimatorDefinition Reanimations[ReanimationCount] = {
     {{Reanim140Tracks, 2}, 12.0f, 0u, Reanim140Textures, 2u, 3u, 2u, 0u, Reanim140Rects, Reanim140Transitions, Reanim140ActionStarts, Reanim140ActionCounts, Reanim140Options},
     {{Reanim141Tracks, 27}, 12.0f, 0u, Reanim141Textures, 2u, 22u, 0u, 0u, Reanim141Rects, nullptr, Reanim141ActionStarts, Reanim141ActionCounts, Reanim141Options},
     {{Reanim142Tracks, 26}, 12.0f, 0u, Reanim142Textures, 2u, 22u, 2u, 0u, Reanim142Rects, Reanim142Transitions, Reanim142ActionStarts, Reanim142ActionCounts, Reanim142Options},
-    {{Reanim143Tracks, 171}, 12.0f, 0u, Reanim143Textures, 1u, 172u, 0u, 0u, Reanim143Rects, nullptr, Reanim143ActionStarts, Reanim143ActionCounts, Reanim143Options},
 };
 TodParticleDefinition Particles[ParticleCount]{};
 constinit const char* const ParticlePaths[ParticleCount] = {
@@ -402,13 +401,12 @@ constinit std::span<AttacherSegmentRT> AttacherSegments[ReanimationCount] = {
     {},
     {},
     {},
-    {},
 };
 constinit ProjectileAtlasDefinition Projectiles = {
     {{{{0.389140278f, 0.578571439f, 0.515837133f, 0.778571427f, 28, 28},1.0f},{{0.393665165f, 0.79285717f, 0.52036202f, 0.992857158f, 28, 28},1.0f},{{0.529411793f, 0.800000012f, 0.665158391f, 0.992857158f, 30, 27},1.0f},{{0.74660635f, 0.00714285718f, 0.995475113f, 0.349999994f, 55, 48},1.0f},{{0.235294119f, 0.578571439f, 0.380090505f, 0.771428585f, 32, 27},0.300000012f},{{0.74660635f, 0.364285707f, 0.995475113f, 0.70714283f, 55, 48},1.0f},{{0.0f, 0.0f, 0.0f, 0.0f, 0, 0},1.0f},{{0.823529422f, 0.721428573f, 0.995475113f, 0.992857158f, 38, 38},1.0f},{{0.524886906f, 0.657142878f, 0.660633504f, 0.771428585f, 30, 16},1.0f},{{0.674208164f, 0.771428585f, 0.814479649f, 0.992857158f, 31, 31},1.10000002f},{{0.289592773f, 0.835714281f, 0.384615391f, 0.992857158f, 21, 22},0.949999988f},{{0.00452488707f, 0.00714285718f, 0.737556577f, 0.564285696f, 162, 78},0.899999976f},{{0.00452488707f, 0.578571439f, 0.226244345f, 0.935714304f, 49, 50},0.800000012f},{{0.389140278f, 0.578571439f, 0.515837133f, 0.778571427f, 28, 28},1.0f}}},
     {{{0.524886906f, 0.578571439f, 0.619909525f, 0.642857134f, 21, 9},{0.619909525f, 0.578571439f, 0.714932144f, 0.642857134f, 21, 9}}}, nullptr
 };
-static_assert(static_cast<int>(ReanimationType::NUM_REANIMS)==144);
+static_assert(static_cast<int>(ReanimationType::NUM_REANIMS)==143);
 static_assert(static_cast<int>(ReanimationType::REANIM_LOADBAR_SPROUT)==0);
 static_assert(static_cast<int>(ReanimationType::REANIM_LOADBAR_ZOMBIEHEAD)==1);
 static_assert(static_cast<int>(ReanimationType::REANIM_SODROLL)==2);
@@ -552,7 +550,6 @@ static_assert(static_cast<int>(ReanimationType::REANIM_CREDITS_DISCOLIGHTS)==139
 static_assert(static_cast<int>(ReanimationType::REANIM_FLAG)==140);
 static_assert(static_cast<int>(ReanimationType::REANIM_DANCER)==141);
 static_assert(static_cast<int>(ReanimationType::REANIM_BACKUP_DANCER)==142);
-static_assert(static_cast<int>(ReanimationType::REANIM_ZOMBATAR_HEAD)==143);
 static_assert(static_cast<int>(ParticleEffect::NUM_PARTICLES)==106);
 static_assert(static_cast<int>(ParticleEffect::PARTICLE_MELONSPLASH)==0);
 static_assert(static_cast<int>(ParticleEffect::PARTICLE_WINTERMELON)==1);

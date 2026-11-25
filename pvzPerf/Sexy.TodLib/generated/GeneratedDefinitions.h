@@ -5,7 +5,7 @@
 #include "Lawn/ProjectileResources.h"
 #include <span>
 namespace GeneratedDefinitions {
-inline constexpr int ReanimationCount=144, ParticleCount=106;
+inline constexpr int ReanimationCount=143, ParticleCount=106;
 inline constexpr unsigned ExternalTextureCount=5u;
 inline constexpr unsigned ExternalBindingCount=8u;
 extern Sexy::GpuTexture* ExternalTextures[ExternalTextureCount ? ExternalTextureCount : 1];

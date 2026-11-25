@@ -6,7 +6,7 @@
 
 namespace DefinitionImageBindings {
 struct Binding { std::string_view definition; std::uint32_t variant; std::string_view image; };
-inline constexpr std::array<Binding, 377> Bindings{{
+inline constexpr std::array<Binding, 369> Bindings{{
     {"compiled/particles/award.compiled", 0u, "compiled/atlases/award_rays.atlas.png"},
     {"compiled/particles/awardpickuparrow.compiled", 0u, "compiled/particles/awardpickuparrow.atlas.png"},
     {"compiled/particles/blastmark.compiled", 0u, "compiled/particles/blastmark.atlas.png"},
@@ -259,12 +259,6 @@ inline constexpr std::array<Binding, 377> Bindings{{
     {"compiled/reanim/selectorscreen.compiled", 3u, "compiled/atlases/selector_clouds.atlas.png"},
     {"compiled/reanim/selectorscreen.compiled", 4u, "compiled/atlases/selector_clouds.atlas.png"},
     {"compiled/reanim/selectorscreen.compiled", 5u, "compiled/atlases/selector_clouds.atlas.png"},
-    {"compiled/reanim/selectorscreen.compiled", 6u, "compiled/atlases/selector_clouds.atlas.png"},
-    {"compiled/reanim/selectorscreen.compiled", 7u, "compiled/atlases/selector_clouds.atlas.png"},
-    {"compiled/reanim/selectorscreen.compiled", 8u, "compiled/atlases/selector_clouds.atlas.png"},
-    {"compiled/reanim/selectorscreen.compiled", 9u, "compiled/atlases/selector_clouds.atlas.png"},
-    {"compiled/reanim/selectorscreen.compiled", 10u, "compiled/atlases/selector_clouds.atlas.png"},
-    {"compiled/reanim/selectorscreen.compiled", 11u, "compiled/atlases/selector_clouds.atlas.png"},
     {"compiled/reanim/slotmachine.compiled", 0u, "compiled/reanim/slotmachine.atlas.png"},
     {"compiled/reanim/snowpea.compiled", 0u, "compiled/atlases/pea_family.atlas.png"},
     {"compiled/reanim/sodroll.compiled", 0u, "compiled/reanim/sodroll.atlas.png"},
@@ -307,7 +301,6 @@ inline constexpr std::array<Binding, 377> Bindings{{
     {"compiled/reanim/zengarden_phonograph.compiled", 0u, "compiled/reanim/zengarden_phonograph.atlas.png"},
     {"compiled/reanim/zengarden_sprout.compiled", 0u, "compiled/reanim/zengarden_sprout.atlas.png"},
     {"compiled/reanim/zengarden_wateringcan.compiled", 0u, "compiled/reanim/zengarden_wateringcan.atlas.png"},
-    {"compiled/reanim/zombatar_zombie_head.compiled", 0u, "compiled/reanim/zombatar_zombie_head.atlas.png"},
     {"compiled/reanim/zombie.compiled", 0u, "compiled/atlases/appearance_zombie.atlas.png"},
     {"compiled/reanim/zombie.compiled", 1u, "compiled/atlases/appearance_zombie.atlas.png"},
     {"compiled/reanim/zombie.compiled", 2u, "compiled/atlases/appearance_zombie.atlas.png"},
@@ -383,10 +376,9 @@ inline constexpr std::array<Binding, 377> Bindings{{
     {"compiled/reanim/zombie_zamboni.compiled", 1u, "compiled/atlases/zamboni_family.atlas.png"},
     {"compiled/reanim/zombie_zamboni.compiled", 2u, "compiled/atlases/zamboni_family.atlas.png"},
     {"compiled/reanim/zombieswon.compiled", 0u, "compiled/atlases/credits_stage.atlas.png"},
-    {"compiled/zombatar/zombatar.compiled", 0u, "compiled/atlases/zombatar.atlas.png"},
 }};
 struct Extent { std::string_view image; unsigned width,height; };
-inline constexpr std::array<Extent, 193> Extents{{
+inline constexpr std::array<Extent, 191> Extents{{
     {"compiled/atlases/appearance_backup.atlas.png", 636u, 764u},
     {"compiled/atlases/appearance_balloon.atlas.png", 872u, 1152u},
     {"compiled/atlases/appearance_bobsled.atlas.png", 528u, 608u},
@@ -435,12 +427,11 @@ inline constexpr std::array<Extent, 193> Extents{{
     {"compiled/atlases/puff_spores.atlas.png", 92u, 92u},
     {"compiled/atlases/rising_dirt.atlas.png", 2736u, 496u},
     {"compiled/atlases/screen_flash.atlas.png", 12u, 12u},
-    {"compiled/atlases/selector_clouds.atlas.png", 7260u, 6392u},
+    {"compiled/atlases/selector_clouds.atlas.png", 7432u, 6136u},
     {"compiled/atlases/sparkles.atlas.png", 88u, 264u},
     {"compiled/atlases/sunflower_family.atlas.png", 656u, 952u},
     {"compiled/atlases/vase_shards.atlas.png", 408u, 1224u},
     {"compiled/atlases/zamboni_family.atlas.png", 1504u, 2704u},
-    {"compiled/atlases/zombatar.atlas.png", 5636u, 7556u},
     {"compiled/atlases/zombie_arms.atlas.png", 360u, 700u},
     {"compiled/atlases/zombie_heads.atlas.png", 558u, 1628u},
     {"compiled/atlases/zombie_mustaches.atlas.png", 208u, 288u},
@@ -565,7 +556,6 @@ inline constexpr std::array<Extent, 193> Extents{{
     {"compiled/reanim/zengarden_phonograph.atlas.png", 180u, 440u},
     {"compiled/reanim/zengarden_sprout.atlas.png", 288u, 136u},
     {"compiled/reanim/zengarden_wateringcan.atlas.png", 392u, 2100u},
-    {"compiled/reanim/zombatar_zombie_head.atlas.png", 1312u, 2544u},
     {"compiled/reanim/zombie_boss_driver.atlas.png", 440u, 888u},
     {"compiled/reanim/zombie_boss_fireball.atlas.png", 2528u, 1428u},
     {"compiled/reanim/zombie_boss_iceball.atlas.png", 708u, 3340u},

@@ -126,8 +126,24 @@ def sync(library, edition):
                     src=Path(here)/filename
                     key=src.relative_to(directory).as_posix()
                     st=src.stat()
+                    # The 1051 edition has no avatar editor or custom flag head.
+                    if key.lower() in {'definitions/reanim/units/zombatar_zombie_head.dsl',
+                                       'runtime/properties/zombatartos.txt'} or key.lower().startswith('runtime/images/reloaded/zombatar/'):
+                        continue
                     sources[key]=src
                     current[key]=[layer,st.st_size,st.st_mtime_ns,st.st_dev,st.st_ino]
+        # Keep translations that follow the removed multiline editor prompts.
+        import re
+        strings_key = 'definitions/LawnStrings.txt'
+        original = sources[strings_key].read_bytes()
+        strings = re.sub(rb'(?ms)^\[ZOMBATAR_[^\]]+\][^\n]*\n.*?(?=^\[|\Z)', b'', original)
+        if strings != original:
+            translated = cache / '1051-LawnStrings.txt'
+            if not translated.exists() or translated.read_bytes() != strings:
+                translated.write_bytes(strings)
+            sources[strings_key] = translated
+            st = translated.stat()
+            current[strings_key] = ['1051-strings', st.st_size, st.st_mtime_ns, st.st_dev, st.st_ino]
         for key, src in dancer_canvas_inputs(sources, cache):
             st = src.stat()
             sources[key] = src

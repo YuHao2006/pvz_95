@@ -106,7 +106,6 @@ zengarden_fertilizer 106
 zengarden_phonograph 108
 zengarden_sprout 104
 zengarden_wateringcan 105
-zombatar_zombie_head 143
 zombie 21
 zombie_dancer 142
 zombie_balloon 54
