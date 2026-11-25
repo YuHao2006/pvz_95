@@ -42,6 +42,7 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
     "${GAME}/Sexy.TodLib/*.cpp" "${GAME}/Sexy.TodLib/generated/*.cpp" "${GAME}/Sexy.TodLib/generated/definitions/*.cpp"
     "${FRAMEWORK}/*.cpp" "${FRAMEWORK}/graphics/*.cpp" "${FRAMEWORK}/misc/*.cpp" "${FRAMEWORK}/widget/*.cpp")
 list(FILTER SOURCES EXCLUDE REGEX "/(main|TodDrawTriangle[^/]*|ModVal|Win32CrashDump|ModernVulkan[^/]*Smoke|Portable[^/]*Smoke|LoadingCloseSmoke|AttachmentLifetimeSmoke)\\.cpp$")
+list(FILTER SOURCES EXCLUDE REGEX "/Zombatar(Items|Screen|Colors|Resources|AtlasData)[.]cpp$")
 list(FILTER SOURCES EXCLUDE REGEX "/FloatingPointMode\\.cpp$")
 file(GLOB WEB_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/web/*.cpp" "${FRAMEWORK}/platform/web/*.cpp" "${FRAMEWORK}/graphics/${WEB_GPU_DIRECTORY}/*.cpp")
 add_executable(pvz-perf ${SOURCES} ${WEB_SOURCES}

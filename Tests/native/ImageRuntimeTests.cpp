@@ -48,7 +48,6 @@
 #include "Lawn/Widget/ImitaterDialog.h"
 #include "Lawn/Widget/NewOptionsDialog.h"
 #include "widget/Checkbox.h"
-#include "Lawn/Widget/ZombatarItems.h"
 #include "Lawn/Widget/TitleScreen.h"
 #include "Lawn/Widget/CreditScreen.h"
 #include "Lawn/Widget/LawnDialog.h"

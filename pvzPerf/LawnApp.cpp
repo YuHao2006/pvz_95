@@ -37,8 +37,6 @@
 #include "Lawn/Widget/StoreScreen.h"
 #include "Lawn/Widget/CheatDialog.h"
 #include "Lawn/Widget/GameSelector.h"
-#include "Lawn/Widget/ZombatarItems.h"
-#include "Lawn/Widget/ZombatarResources.h"
 #include "Sexy.TodLib/generated/SceneAtlasData.h"
 #include "Lawn/Widget/CreditScreen.h"
 #include "Sexy.TodLib/EffectSystem.h"
@@ -366,7 +364,6 @@ void LawnApp::Shutdown()
 		TodParticleFreeDefinitions();
 		ReanimatorFreeDefinitions();
 		ProjectileFreeResources();
-		ZombatarFreeResources();
 		FreeAchievementStrips();
 		FreeSceneAtlases();
 		DefinitionFreeAtlasImages();
@@ -1823,7 +1820,6 @@ void LawnApp::LoadingThreadProc()
 	// The loading-screen atlases were bound earlier in Init.
 	ReanimatorLoadAllDefinitionData();
 	ProjectileLoadResources();
-	ZombatarLoadResources();
 	LoadSceneAtlases(mLandscapeUIActive);
 	LoadAchievementStrips();
 
@@ -2071,12 +2067,6 @@ void LawnApp::ButtonDepress(int theId)
 			FinishTimesUpDialog();
 			return;
 
-        case Dialogs::DIALOG_DELETEZOMBATAR:
-            // 1073 00453630 handles deletion in this callback; there is no
-            // suspended ZombatarItems::MouseUp caller to resume.
-            ZombatarItems::FinishDeleteDialog(*this);
-            KillDialog(Dialogs::DIALOG_DELETEZOMBATAR);
-			return;
 
 		default:
 			KillDialog(theId - 2000);

@@ -194,7 +194,6 @@ Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_PUZZLE_BUTTON;
 Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_PUZZLE_HIGHLIGHT;
 Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_BUTTON;
 Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT;
-Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS;
 Sexy::SharedImageRef owner_IMAGE_REANIM_STINKY_TURN3;
 Sexy::SharedImageRef owner_IMAGE_BACKGROUND_TREEOFWISDOM;
 }
@@ -557,8 +556,7 @@ bool LoadStep(Sexy::ResourceManager& manager, Sexy::ResourceManager::LoadPlan& p
         case 114: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_PUZZLE_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_PUZZLE_HIGHLIGHT);
         case 115: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_BUTTON, owner_IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_BUTTON);
         case 116: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT);
-        case 117: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS, owner_IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS);
-        case 118: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_STINKY_TURN3, owner_IMAGE_REANIM_STINKY_TURN3);
+        case 117: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_STINKY_TURN3, owner_IMAGE_REANIM_STINKY_TURN3);
         default: return false;
         }
     case ResourceGroupId::LoadingSounds:
@@ -899,7 +897,6 @@ void ReleaseGroup(Sexy::ResourceManager& manager, ResourceGroupId group)
         break;
     case ResourceGroupId::LoadingImages:
         manager.ReleaseImage(Sexy::IMAGE_REANIM_STINKY_TURN3, owner_IMAGE_REANIM_STINKY_TURN3);
-        manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS, owner_IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS);
         manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT);
         manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_BUTTON, owner_IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_BUTTON);
         manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_PUZZLE_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_PUZZLE_HIGHLIGHT);
