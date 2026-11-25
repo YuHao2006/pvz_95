@@ -15,7 +15,6 @@
 #include "SexyAppFramework/graphics/AtlasDraw.h"
 #include "SexyAppFramework/imagelib/ImageLib.h"
 #include "LawnApp.h"
-#include "Lawn/Widget/ZombatarResources.h"
 #include "Resources.h"
 #include <algorithm>
 #include <array>
@@ -480,7 +479,6 @@ std::size_t FontBindingCount()
 void ReleaseAll(TestApp& app)
 {
     FreeSceneAtlases();
-    ZombatarFreeResources();
     TodParticleFreeDefinitions();
     ReanimatorFreeDefinitions();
     DefinitionFreeAtlasImages();
@@ -523,7 +521,6 @@ void LoadAll(TestApp& app)
         auto* texture=render.UploadAtlasTexture(decoded);
         Require(texture && !decoded,"Scene PNG upload retained its CPU decode owner");
     }
-    ZombatarLoadResources();
     ReanimatorLoadDefinitions(gLawnReanimationArray, static_cast<int>(ReanimationType::NUM_REANIMS));
     TodParticleLoadDefinitions(gLawnParticleArray, ParticleEffect::NUM_PARTICLES);
     ReanimatorLoadAllDefinitionData();
@@ -593,7 +590,6 @@ void LoadAll(TestApp& app)
         "Primary-thread repeated bulk load queued duplicate uploads");
     std::set<GpuTexture*> unique(textures.begin(), textures.end());
     unique.insert(projectile);
-    unique.insert(gZombatarAtlas.mTexture);
     unique.erase(nullptr);
     Require(unique.size() == 198,
         "Definitions did not share 193 physical atlases and five ResourceManager map textures");

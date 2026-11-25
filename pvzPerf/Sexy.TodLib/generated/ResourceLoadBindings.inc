@@ -198,7 +198,6 @@ Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_BUTTON;
 Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT;
 Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_BUTTON;
 Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT;
-Sexy::SharedImageRef owner_IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS;
 Sexy::SharedImageRef owner_IMAGE_REANIM_TREE_BG;
 Sexy::SharedImageRef owner_IMAGE_REANIM_STINKY_TURN3;
 }
@@ -564,9 +563,8 @@ bool LoadStep(Sexy::ResourceManager& manager, Sexy::ResourceManager::LoadPlan& p
         case 118: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT);
         case 119: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_BUTTON, owner_IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_BUTTON);
         case 120: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT);
-        case 121: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS, owner_IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS);
-        case 122: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_TREE_BG, owner_IMAGE_REANIM_TREE_BG);
-        case 123: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_STINKY_TURN3, owner_IMAGE_REANIM_STINKY_TURN3);
+        case 121: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_TREE_BG, owner_IMAGE_REANIM_TREE_BG);
+        case 122: return manager.LoadImage(plan.mImages[plan.mNextImage++], Sexy::IMAGE_REANIM_STINKY_TURN3, owner_IMAGE_REANIM_STINKY_TURN3);
         default: return false;
         }
     case ResourceGroupId::LoadingSounds:
@@ -901,7 +899,6 @@ void ReleaseGroup(Sexy::ResourceManager& manager, ResourceGroupId group)
     case ResourceGroupId::LoadingImages:
         manager.ReleaseImage(Sexy::IMAGE_REANIM_STINKY_TURN3, owner_IMAGE_REANIM_STINKY_TURN3);
         manager.ReleaseImage(Sexy::IMAGE_REANIM_TREE_BG, owner_IMAGE_REANIM_TREE_BG);
-        manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS, owner_IMAGE_REANIM_SELECTORSCREEN_WOODSIGN3_PRESS);
         manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT);
         manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_BUTTON, owner_IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_BUTTON);
         manager.ReleaseImage(Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT, owner_IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT);

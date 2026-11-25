@@ -11,7 +11,6 @@
 
 class LawnApp;
 class ToolTipWidget;
-class ZombatarScreen;
 namespace Sexy
 {
     class DialogButton;
@@ -44,7 +43,6 @@ private:
         GameSelector_Almanac = 108,
         GameSelector_ZenGarden = 109,
         GameSelector_Survival = 110,
-        GameSelector_Zombatar = 111, // @Patoke: add stuff after 110
         GameSelector_AchievementsBack = 112,
         GameSelector_Achievements = 113
     };
@@ -62,7 +60,6 @@ public:
     NewLawnButton*              mZenGardenButton;           //+0xB0
     NewLawnButton*              mSurvivalButton;            //+0xB4
     NewLawnButton*              mChangeUserButton;          //+0xB8
-    NewLawnButton*              mZombatarButton;             //+GOTY @Patoke: 0xC0
     NewLawnButton*              mAchievementsButton;        //+GOTY @Patoke: 0xC4
     Widget*                     mOverlayWidget;             //+0xBC
     bool                        mStartingGame;              //+0xC0
@@ -90,13 +87,10 @@ public:
     int                         mStartY;                    //+GOTY @Patoke: 0x15C
     int                         mDestX;                     //+GOTY @Patoke: 0x160
     int                         mDestY;                     //+GOTY @Patoke: 0x164
-    ZombatarScreen*             mZombatarScreen;            //+GOTY
     AchievementsWidget*       mAchievementsWidget;        //+GOTY @Patoke: 0x16C
     // Runtime-only ownership/session state, never part of player or level saves.
     Dialog*                     mWaitingDialog = nullptr;
     std::uint64_t               mProfileRevision = 0;
-    int                         mZombatarSlideDistance = 800;
-    bool                        mZombatarPanning = false;
 
 private:
     int                         WaitForSelectorDialog(Dialog* dialog);
@@ -134,9 +128,6 @@ public:
     void                        AddPreviewProfiles();
     // @Patoke: implement functions
     /*inline*/ void             SlideTo(int theX, int theY);
-    void                        ShowZombatarScreen();
-    void                        HideZombatarScreen();
-    void                        LayoutZombatarPage();
     void                        ShowAchievementsWidget(); // @Patoke: unofficial name
 };
 

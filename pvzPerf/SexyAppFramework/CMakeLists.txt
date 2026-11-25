@@ -110,9 +110,6 @@ set(Lawn__Widget__Widget_Include
     "../Lawn/Widget/StoreScreen.h"
     "../Lawn/Widget/TitleScreen.h"
     "../Lawn/Widget/UserDialog.h"
-    "../Lawn/Widget/ZombatarColors.h"
-    "../Lawn/Widget/ZombatarItems.h"
-    "../Lawn/Widget/ZombatarScreen.h"
 )
 source_group("Lawn\\Widget\\Widget Include" FILES ${Lawn__Widget__Widget_Include})
 
@@ -134,10 +131,6 @@ set(Lawn__Widget__Widget_Source
     "../Lawn/Widget/StoreScreen.cpp"
     "../Lawn/Widget/TitleScreen.cpp"
     "../Lawn/Widget/UserDialog.cpp"
-    "../Lawn/Widget/ZombatarColors.cpp"
-    "../Lawn/Widget/ZombatarItems.cpp"
-    "../Lawn/Widget/ZombatarScreen.cpp"
-    "../Lawn/Widget/ZombatarResources.cpp"
 )
 source_group("Lawn\\Widget\\Widget Source" FILES ${Lawn__Widget__Widget_Source})
 

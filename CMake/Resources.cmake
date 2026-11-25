@@ -1,7 +1,6 @@
 set(PVZ_STATIC_DEFINITION_SOURCES
     "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/GeneratedDefinitions.cpp"
     "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/GeneratedDefinitionLoading.cpp"
-    "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/ZombatarAtlasData.cpp"
     "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/SceneAtlasData.cpp")
 foreach(index RANGE 0 7)
     list(APPEND PVZ_STATIC_DEFINITION_SOURCES
@@ -63,7 +62,6 @@ list(FILTER PVZ_RESOURCE_INPUTS EXCLUDE REGEX "/ReanimTrack(Id|MphfGlobal)\\.h$"
 # already-clean object after the resource producer changes that physical file.
 set(PVZ_RESOURCE_CONTRACT_HEADERS
     "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/DefinitionImageBindings.h"
-    "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/ZombatarImage.h"
     "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/SceneAtlasData.h"
     "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/SceneAtlasBindings.h"
     "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/GeneratedDefinitions.h"
@@ -82,7 +80,6 @@ add_custom_command(
     OUTPUT "${PVZ_RESOURCE_CACHE}/resources.stamp" "${PVZ_RESOURCE_CACHE}/main.pak64"
     BYPRODUCTS
         "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/DefinitionImageBindings.h"
-        "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/ZombatarImage.h"
         "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/SceneAtlasData.h"
         "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/AlmanacTitleLayers.h"
         "${PVZ_GAME_SOURCE_DIR}/Sexy.TodLib/generated/SceneAtlasBindings.h"

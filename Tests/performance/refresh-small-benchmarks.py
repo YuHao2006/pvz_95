@@ -119,7 +119,7 @@ def main():
             metadata['harness_adapter'] = 'Explicit 3-clock ABI; common Mix stubs ignore clocks. Not full Plant::Update.'
         target.write_text(adapted, encoding="utf-8")
         jobs.append((target, "current_table_in_historical_harness", metadata))
-    for fixture, table, relative, last in [("ifelse/bench7_plantheight.cpp", "kPlantHeightOffsets", "Lawn/Plant.cpp", True), ("ifelse/bench5_plantshadow.cpp", "kPlantShadow", "Lawn/Plant.cpp", True), ("ui/bench13_ZombatarColors_SetColorMode.cpp", "kZombatarPaletteRange", "Lawn/Widget/ZombatarColors.cpp", False)]:
+    for fixture, table, relative, last in [("ifelse/bench7_plantheight.cpp", "kPlantHeightOffsets", "Lawn/Plant.cpp", True), ("ifelse/bench5_plantshadow.cpp", "kPlantShadow", "Lawn/Plant.cpp", True)]:
         source = project / "pvzPerf" / relative
         _, _, extracted = declaration(source.read_text(encoding="utf-8-sig"), table)
         old = archived / fixture

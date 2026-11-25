@@ -75,7 +75,6 @@ public:
 
 
 class Plant;
-class Zombatar;
 class Reanimation;
 class TodParticleSystem;
 class Zombie : public GameObject
@@ -438,8 +437,6 @@ public:
     void                            SetupReanimForLostArm(std::int64_t ownerNowNs, unsigned int theDamageFlags);
     bool                            IsSquashTarget(Plant* theExcept);
     static /*inline*/ bool			IsZombotany(ZombieType theZombieType);
-    void                            ResetZombatarHead(LawnApp* theApp);
-    void                            ApplyZombatarHead(LawnApp* theApp, Zombatar* theZombatar);
 };
 
 class ZombieDefinition

@@ -13,7 +13,6 @@
 #include "LawnApp.h"
 #include "Lawn/Plant.h"
 #include "Lawn/Widget/StoreScreen.h"
-#include "Lawn/Widget/ZombatarColors.h"
 #include "Lawn/System/PlayerInfo.h"
 #include "SexyAppFramework/misc/ResourceManager.h"
 #include "SexyAppFramework/paklib/PakInterface.h"
@@ -36,7 +35,6 @@ alignas(16) unsigned char zombiePool[1024][0x168]{};
 alignas(16) unsigned char plantPool[48][0x14c]{};
 int cellX[Count], cellY[Count];
 unsigned int cellSlots[6][9][4]{};
-alignas(16) unsigned char colors[0x100]{};
 
 void Initialize(const char* executable)
 {
@@ -122,20 +120,6 @@ __declspec(noinline) unsigned int Store(unsigned int input)
         mov result, eax
     }
     return result;
-}
-__declspec(noinline) unsigned int Palette(unsigned int input)
-{
-    const int mode = input % 5;
-    int selected = input % 40;
-    *reinterpret_cast<int*>(colors + 0xd8) = mode;
-    void* object = colors;
-    void* target = image + 0x12d3b0;
-    __asm {
-        mov eax, object
-        lea ecx, selected
-        call target
-    }
-    return (*reinterpret_cast<int*>(colors + 0xcc) + 1) * 1024 + *reinterpret_cast<int*>(colors + 0xac) * 64 + *reinterpret_cast<int*>(colors + 0xd4);
 }
 __declspec(noinline) unsigned int ZombiePool(unsigned int)
 {
@@ -236,7 +220,6 @@ void PrepareWorld()
 #else
 LawnApp* application;
 Plant* plant;
-ZombatarColors* colors;
 void Initialize(const char* pak)
 {
     application = new LawnApp;
@@ -245,7 +228,6 @@ void Initialize(const char* pak)
     application->mPlayerInfo = new PlayerInfo;
     for (int i = 0; i < 32; ++i) application->mPlayerInfo->mPurchases[i] = i % 4;
     plant = new Plant;
-    colors = new ZombatarColors(application);
     if (std::strcmp(pak, "unused") != 0) {
         if (!gPakInterface->AddPakFile(pak) || !application->mResourceManager->ParseResourcesFile("compiled/resources.compiled"))
             throw std::runtime_error("Production resource contract does not match paired PAK64");
@@ -274,11 +256,6 @@ __declspec(noinline) unsigned int Store(unsigned int input)
     if (item >= 26) ++item;
     return StoreScreen::GetItemCost(static_cast<StoreItem>(item));
 }
-__declspec(noinline) unsigned int Palette(unsigned int input)
-{
-    colors->SetColorMode(static_cast<ZombatarColorMode>(input % 5), input % 40);
-    return (colors->mPaletteStart + 1) * 1024 + colors->mColorCount * 64 + colors->mSelectedColor;
-}
 #endif
 
 using Kernel = unsigned int (*)(unsigned int);
@@ -296,7 +273,7 @@ void Measure(const char* name, Kernel kernel, int count = Count)
             exhaustive.push_back(base + (seed + 53 - base % 53) % 53);
         }
     } else {
-        const unsigned int count = std::strcmp(name, "seed_cost_tail") == 0 ? 19 : std::strcmp(name, "zombatar_palette") == 0 ? 40 : 29;
+        const unsigned int count = std::strcmp(name, "seed_cost_tail") == 0 ? 19 : 29;
         for (unsigned int i = 0; i < count; ++i) exhaustive.push_back(i);
     }
     for (auto input : exhaustive) std::fprintf(values, "%s,%u,%u\n", name, input, kernel(input));
@@ -366,7 +343,6 @@ int main(int argc, char** argv)
         Measure("store_priced_items", Store);
         seed = 0x9e3779b9;
         for (auto& input : inputs) { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; input = seed; }
-        Measure("zombatar_palette", Palette);
 #ifdef PVZ_RETAIL_MACHINE_CODE
         PrepareWorld();
         Measure("zombies_actual_pool_1024", ZombiePool, 200000);

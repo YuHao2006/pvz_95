@@ -6,9 +6,9 @@
 
 上游项目为 [pvz_perf](https://github.com/YuHao2006/pvz_perf) 和 [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable)。
 
-**普通版基底：[v4.0.7](https://github.com/YuHao2006/pvz_perf/releases/tag/v4.0.7)。**
+**普通版基底：[v4.0.8](https://github.com/YuHao2006/pvz_perf/releases/tag/v4.0.8)。**
 
-当前运行时代码已跟进本地上游开发版 v4.0.8。
+已合入上游正式发布标签 v4.0.8。
 
 ## 图片素材与版权说明
 
@@ -49,7 +49,7 @@ GitHub 附件另提供完美用户档、无尽基准和两种 Windows 构建的 
 
 `settings.json` 可设置 `"unlockAllLevels": true`，临时开放全部已实现的小游戏、解谜、生存关卡，并在小游戏选择页显示 Limbo 入口；默认为 `false`。修改后重启生效，不修改用户进度；改回 `false` 后恢复按用户存档解锁。未实现的“自制关卡”占位始终隐藏。
 
-Android HDR 当前禁用，设置项保留但不可启用；Win7 使用 SDR。桌面缩放配置由 `scale.json` 管理，各后端支持范围见[GPU 提交](docs/archive/performance/gpu-submission.md)。
+Android HDR 当前禁用，设置项保留但不可启用；Win7 使用 SDR。Windows Vulkan 发行包使用预编译缩放效果，各后端支持范围见[GPU 提交](docs/archive/performance/gpu-submission.md)。
 
 ## 基底性能与实现
 

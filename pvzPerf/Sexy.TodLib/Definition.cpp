@@ -5,7 +5,6 @@
 #include "Definition.h"
 #include "DefinitionImageRegion.h"
 #include "generated/GeneratedDefinitions.h"
-#include "Lawn/Widget/ZombatarResources.h"
 #include "graphics/DDInterface.h"
 #include "graphics/RenderInterface.h"
 #include "imagelib/ImageLib.h"
@@ -77,7 +76,6 @@ AtlasResource& LoadSharedDefinitionAtlas(const std::string& path,
 
 void DefinitionFreeAtlasImages()
 {
-    ZombatarFreeResources();
     GeneratedDefinitions::ReleaseImages();
     std::unordered_map<std::string,AtlasResource> images;
     {

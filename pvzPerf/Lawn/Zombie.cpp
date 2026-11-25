@@ -14,7 +14,6 @@
 #include "Resources.h"
 #include "System/Music.h"
 #include "Widget/Almanac.h"
-#include "Widget/ZombatarItems.h"
 #include "Sexy.TodLib/TodFoley.h"
 #include "Sexy.TodLib/TodDebug.h"
 #include "Sexy.TodLib/TodCommon.h"
@@ -822,57 +821,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     ZombieInitializeTail(ownerNowNs, visualNowNs, animationNowNs, z, lc);
     },  // 31 ZOMBIE_TALLNUT_HEAD
     ZombieInitGargantuar,  // 32 ZOMBIE_REDEYE_GARGANTUAR（共体）
-    // 原 case ZOMBIE_ZOMBATAR
-    [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie& z, ZombieInitLocals& lc)
-    {
-    z.mHasObject = true;
-    z.LoadPlainZombieReanim();
-
-    Reanimation* aBodyReanim = z.mApp->ReanimationGet(z.mBodyReanimID);
-    Reanimation* aFlagReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_FLAG, animationNowNs);
-    aFlagReanim->PlayReanim(ReanimTrackId::Zombie_flag, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
-    z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aFlagReanim);
-    ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::Zombie_flaghand);
-    AttachReanim(aTrackInstance->mAttachmentID, aFlagReanim, 0.0f, 0.0f);
-    aBodyReanim->mFrameBasePose = 0;
-
-    { z.mX = (WIDE_BOARD_WIDTH); z.mRootBindingGeneration = 0; }
-
-    z.ReanimShowRange(ReanimTrackRanges::anim_hair, RENDER_GROUP_HIDDEN);
-    z.ReanimShowRange(ReanimTrackRanges::anim_head2, RENDER_GROUP_HIDDEN);
-
-    if (z.IsOnBoard())
-    {
-    aBodyReanim->SetFramesForLayer(ReanimTrackId::anim_walk2);
-    }
-
-    ReanimatorTrackInstance* aHeadTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::anim_head1);
-    aBodyReanim->SetVariantOption(ReanimTrackId::anim_head1, ReanimOptions::Zombie::anim_head1::BLANK);
-
-    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_ZOMBATAR_HEAD, animationNowNs);
-    // zombatar_zombie_head 无 anim_head_idle 轨道：原版此查询必 miss，
-    // 靠"查不到回退轨道 0"落到 anim_head1（该定义轨道 0）。回退语义已删
-    // 除，这里显式点名等效轨道，行为不变。
-    aHeadReanim->PlayReanim(ReanimTrackId::anim_head1, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
-    aHeadReanim->AssignRenderGroupToTrack(ReanimTrackId::anim_hair, RENDER_GROUP_HIDDEN);
-
-    z.mZombatarHeadReanimID = z.mApp->ReanimationGetID(aHeadReanim);
-    AttachEffect* aAttachEffect = AttachReanim(aHeadTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
-    aBodyReanim->mFrameBasePose = 0; // @Patoke: should &z be aBodyReanim? &z could be a bug in the original code
-
-    TodScaleRotateTransformMatrix(aAttachEffect->mOffset, M(-20.0f), M(-1.0f), M(0.2f), 1.0f, 1.0f);
-
-    z.ResetZombatarHead(z.mApp);
-
-    z.mPhaseCounter = 150;
-    z.mVariant = false;
-
-    if (z.mHasZombatar)
-    {
-    z.ApplyZombatarHead(z.mApp, &z.mApp->mPlayerInfo->mZombatars[z.mZombatarIndex]);
-    }
-    ZombieInitializeTail(ownerNowNs, visualNowNs, animationNowNs, z, lc);
-    },  // 33 ZOMBIE_ZOMBATAR
+    nullptr, // Legacy custom flags are initialized as ordinary flags below.
     };
     static_assert(sizeof(kZombieInitCases) / sizeof(kZombieInitCases[0]) ==
     (int)ZombieType::NUM_ZOMBIE_TYPES, "ZombieInitialize 分发表槽位数须与 ZombieType 枚举同步");
@@ -884,6 +833,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
 
     TOD_ASSERT(theType >= 0 && theType <= ZombieType::NUM_ZOMBIE_TYPES);
 
+    if (theType == ZOMBIE_ZOMBATAR) theType = ZOMBIE_FLAG;
     mHasZombatar = false;
     mRow = theRow;
     mFromWave = theFromWave;
@@ -11824,18 +11774,3 @@ void Zombie::SetupWaterTrack(ReanimTrackId theTrackId)
 }
 
 // GOTY @Patoke: 0x530C90
-void Zombie::ResetZombatarHead(LawnApp* theApp)
-{
-	Reanimation* aHeadReanim = theApp->ReanimationTryToGet(mZombatarHeadReanimID);
-	ResetZombatarReanimation(aHeadReanim);
-}
-
-// GOTY @Patoke: 0x531250
-void Zombie::ApplyZombatarHead(LawnApp* theApp, Zombatar* theZombatar)
-{
-	if (!theZombatar)
-		return;
-
-	Reanimation* aHeadReanim = theApp->ReanimationTryToGet(mZombatarHeadReanimID);
-	ApplyZombatarReanimation(aHeadReanim, *theZombatar);
-}

@@ -48,7 +48,6 @@
 #include "Lawn/Widget/NewOptionsDialog.h"
 #include "widget/Checkbox.h"
 #include "Lawn/Widget/TitleScreen.h"
-#include "Lawn/Widget/ZombatarItems.h"
 #include "Lawn/Widget/CreditScreen.h"
 #include "Lawn/Widget/LawnDialog.h"
 #include "Lawn/Widget/AchievementsWidget.h"
@@ -5866,59 +5865,6 @@ void StoreCarBakingRuntime(TestApp& app)
 }
 
 // Local reference PNGs are intentionally absent from the public source tree.
-void ZombatarFixedUiRuntime(TestApp& app)
-{
-    const char* referenceDirectory=std::getenv("PVZ_ZOMBATAR_REFERENCE");
-    if(!referenceDirectory) return;
-    ZombatarLoadResources();
-    struct Free {~Free(){ZombatarFreeResources();}} free;
-    PlayerInfo player;auto* previousPlayer=app.mPlayerInfo;app.mPlayerInfo=&player;
-    struct RestorePlayer {TestApp& app;PlayerInfo* previous;~RestorePlayer(){app.mPlayerInfo=previous;}} restore{app,previousPlayer};
-    ZombatarItems items(&app);
-    auto& renderer=*app.mDDInterface->mRenderInterface;
-    std::map<std::string,std::unique_ptr<Image>> sources;
-    const auto original=[&](const std::string& name)->Image* {
-        auto& image=sources[name];
-        if(!image) {
-            const auto path=std::filesystem::path(referenceDirectory)/(name+".png");
-            std::unique_ptr<ImageLib::Image> decoded(ImageLib::GetImage(path.string(),false));
-            Require(decoded && decoded->mBits,"Missing original Zombatar proof image");
-            image=std::make_unique<Image>(&app);image->SetBits(decoded->mBits,decoded->mWidth,decoded->mHeight);
-        }
-        return image.get();
-    };
-    const std::array<ZombatarButton*,9> buttons={items.mSkinButton,items.mHairButton,items.mFacialHairButton,
-        items.mTidbitsButton,items.mEyeWearButton,items.mClothesButton,items.mAccessoryButton,items.mHatsButton,items.mBackdropsButton};
-    const auto oldMouse=app.mWidgetManager->mLastMouseX,oldY=app.mWidgetManager->mLastMouseY;
-    app.mWidgetManager->mLastMouseX=app.mWidgetManager->mLastMouseY=-1000;
-    for(int state=0;state<7;++state) {
-        for(auto* b:buttons)b->mIsDown=b->mIsOver=b->mBtnNoDraw=false;
-        items.mState=ZombatarEditorState::EDITING;
-        if(state==1)buttons[1]->mIsOver=true;
-        if(state==2)buttons[1]->mIsDown=buttons[1]->mIsOver=true;
-        if(state==3){buttons[1]->mIsOver=true;buttons[4]->mIsDown=buttons[4]->mIsOver=true;}
-        if(state==4)buttons[2]->mBtnNoDraw=true;
-        if(state==5)items.mState=ZombatarEditorState::CONFIRMATION;
-        if(state==6)items.mState=ZombatarEditorState::BROWSING;
-        std::unique_ptr<Image> actual(renderer.CreateRenderImage(800,650)),expected(renderer.CreateRenderImage(800,650));
-        {GpuImageDrawScope scope(renderer,actual.get());Graphics g(actual.get());g.mColor=Color(40,70,60);g.FillRect(0,0,800,650);
-         DrawZombatarImage(&g,ZombatarImage::DISPLAY_WINDOW,5,0);g.Translate(25,25);items.Draw(&g);}
-        {GpuImageDrawScope scope(renderer,expected.get());Graphics g(expected.get());g.mColor=Color(40,70,60);g.FillRect(0,0,800,650);
-         g.DrawImage(original("zombatar_display_window"),5,0);g.Translate(25,25);g.DrawImage(original("zombatar_widget_bg"),0,0);
-         if(state<5){g.DrawImage(original("zombatar_widget_inner_bg"),127,100);for(auto* b:buttons)b->Draw(&g);
-          DrawZombatarImage(&g,ZombatarImage::SKIN_BUTTON_HIGHLIGHT,items.mSkinButton->mX,items.mSkinButton->mY);}}
-        renderer.Flush();auto a=renderer.ReadImagePixels(*actual),b=renderer.ReadImagePixels(*expected);
-        int maxError=0;
-        for(int y=125;y<460;++y)if(state!=5 || y<215 || y>=335)
-        for(int x=58;x<162;++x)for(int shift:{0,8,16,24})
-            maxError=std::max(maxError,std::abs(int((a.pixels[y*800+x]>>shift)&255)-int((b.pixels[y*800+x]>>shift)&255)));
-        Require(ImageLib::WritePNGImage("zombatar-fixed-ui-"+std::to_string(state)+".png",800,650,a.pixels),"Cannot save UI proof");
-        std::cout<<"Zombatar original-column comparison state="<<state<<" maxError="<<maxError<<'\n';
-        Require(maxError<=1,"Baked Zombatar UI changed original category column");
-    }
-    app.mWidgetManager->mLastMouseX=oldMouse;app.mWidgetManager->mLastMouseY=oldY;
-    std::cout<<"PASS Zombatar fixed UI: normal, hover, press, multi-contact, hidden, confirmation and browsing\n";
-}
 
 void StandardDialogBakingRuntime(TestApp& app)
 {
@@ -9002,7 +8948,7 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
     if(gIntroRulesOnly) {IntroRulesRuntime(app,sounds);return;}
     if(gUiRulesOnly) {ChallengeUnlockRulesRuntime(app);SelectorTrophyTouchRuntime(app);AlmanacRulesRuntime(app);AwardRulesRuntime(app);return;}
     if(gAwardRulesOnly) {AwardRulesRuntime(app);return;}
-    if(gAlmanacClockOnly) {RetiredAlphaPngsRuntime();StoreCarBakingRuntime(app);AlmanacRulesRuntime(app,true);StandardDialogBakingRuntime(app);ZombatarFixedUiRuntime(app);return;}
+    if(gAlmanacClockOnly) {RetiredAlphaPngsRuntime();StoreCarBakingRuntime(app);AlmanacRulesRuntime(app,true);StandardDialogBakingRuntime(app);return;}
     if(gActorBirthOnly) {FrameDivisionSampleRuntime();ExplicitReanimationOwnerTime(app);ActorBirthClockRuntime(app);return;}
     if(gCreditsOnly) {CreditsMovieOwnerClockRuntime(app);return;}
     if(gLossRulesOnly) {LossRulesRuntime(app);return;}
