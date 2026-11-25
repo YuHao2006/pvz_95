@@ -3341,6 +3341,10 @@ Board::KillAllZombiesInRadius 在非燃烧路径向受伤函数传入 2400（原
 
 冰车与投石车轮胎完好时通过碾压检查，巨人另在锤击命中时检查脑子。对 95 样本运行压扁函数，略过随机掉落的内部处理，在初始分数为 0 时立即读到 1 分、进度 30、已压扁状态和剩余 500 计数。随后逐次运行格子物件的更新函数，前 499 次仍存活，第 500 次标记死亡。压扁时已经计分，残像消失不再加分。
 
+## 1051 摇旗僵尸与大头贴资源
+
+同包原版 1051 和 95 的僵尸定义表均有 33 项；英文年度版 1073 新增第 34 项自定义头像旗手。95 两版新建旗手使用普通摇旗僵尸，保留旧玩家档头像字段布局。资源包不登记年度版头像动画，主菜单 SelectorScreen 移除木牌 woodsign3 整条轨道和对应皮肤选项。图集输入、编译后的动画表与最终 ZIP 条目均核对；游戏加载不依赖编辑器图集、头像贴图、提示文字或用户协议。
+
 ## 普通版与高清版的源码入口
 
 两条分支共享这些业务模块。植物价格与时间常量在 [Plant.cpp](../pvzPerf/Lawn/Plant.cpp)，阳光计价在 [Coin.h](../pvzPerf/Lawn/Coin.h)，生成波次与掉落对象的入口在 [Board.cpp](../pvzPerf/Lawn/Board.cpp)，防具与受击规则在 [Zombie.cpp](../pvzPerf/Lawn/Zombie.cpp)，发射物交互在 [Projectile.cpp](../pvzPerf/Lawn/Projectile.cpp)，模式逻辑在 [Challenge.cpp](../pvzPerf/Lawn/Challenge.cpp)。

@@ -181,10 +181,6 @@ namespace woodsign2 { enum : std::uint32_t {
     Default = 0,
     SELECTORSCREEN_WOODSIGN2_PRESS = 1,
 }; }
-namespace woodsign3 { enum : std::uint32_t {
-    Default = 0,
-    SELECTORSCREEN_WOODSIGN3_PRESS = 1,
-}; }
 }
 namespace SlotMachine {
 }
@@ -270,8 +266,6 @@ namespace ZenGarden_phonograph {
 namespace ZenGarden_sprout {
 }
 namespace ZenGarden_wateringcan {
-}
-namespace zombatar_zombie_head {
 }
 namespace Zombie {
 namespace anim_head1 { enum : std::uint32_t {

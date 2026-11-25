@@ -45,7 +45,6 @@ def specs() -> None:
     add("SelectorScreen", "almanac_key_shadow",
         *image_names("SELECTORSCREEN_ALMANAC_SHADOW", "SELECTORSCREEN_KEY_SHADOW"))
     add("SelectorScreen", "woodsign2", *image_names("SELECTORSCREEN_WOODSIGN2_PRESS"))
-    add("SelectorScreen", "woodsign3", *image_names("SELECTORSCREEN_WOODSIGN3_PRESS"))
     # Gross-out faces share option 1 across every eligible zombie family.
     for root in ("Zombie", "Zombie_polevaulter", "Zombie_paper", "Zombie_Jackson", "Zombie_dancer"):
         add(root, "anim_head1", *image_names("ZOMBIE_HEAD_GROSSOUT"))

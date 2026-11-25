@@ -344,7 +344,6 @@ GameSelector::GameSelector(LawnApp* theApp)
 	Reanimation* aSelectorReanim = mApp->AddReanimation(0.5f, 0.5f, 0, ReanimationType::REANIM_SELECTOR_SCREEN, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
 	aSelectorReanim->PlayReanim(ReanimTrackId::anim_open, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
 	aSelectorReanim->AssignRenderGroupToRange(ReanimTrackRanges::flower, RENDER_GROUP_HIDDEN);
-	aSelectorReanim->AssignRenderGroupToTrack(ReanimTrackId::woodsign3, RENDER_GROUP_HIDDEN);
 	aSelectorReanim->AssignRenderGroupToRange(ReanimTrackRanges::leaf, RENDER_GROUP_HIDDEN);
 	aSelectorReanim->AssignRenderGroupToTrack(ReanimTrackId::SelectorScreen_BG, 1);
 	mSelectorReanimID = mApp->ReanimationGetID(aSelectorReanim);

@@ -1219,7 +1219,6 @@ enum ReanimationType : unsigned int {
     REANIM_FLAG,
     REANIM_DANCER,
     REANIM_BACKUP_DANCER,
-    REANIM_ZOMBATAR_HEAD,
     NUM_REANIMS
 };
 enum ZombatarCustomizationPage

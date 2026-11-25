@@ -1,0 +1,824 @@
+diff --git a/resourceBuilder/NativeAtlas.cpp b/resourceBuilder/NativeAtlas.cpp
+index a572f17..b10afc8 100644
+--- a/resourceBuilder/NativeAtlas.cpp
++++ b/resourceBuilder/NativeAtlas.cpp
+@@ -183,25 +183,29 @@ unsigned long long Read64(Reader &reader)
+ } // namespace
+ 
+ Json NativeLayouts(const fs::path &compiler, const std::vector<Json> &sizes, const fs::path &work,
+-                   unsigned maxSide)
++                   unsigned maxSide, unsigned padding, unsigned coordinateQuantum)
+ {
++    Require(coordinateQuantum && maxSide % coordinateQuantum == 0 &&
++                padding % coordinateQuantum == 0, "Atlas grid must divide side limit and padding");
+     Bytes request;
+     Word(request, 0x314b5041);
+     Word(request, 1);
+     Word(request, unsigned(sizes.size()));
+     for (auto &batch : sizes)
+     {
+-        Word(request, 2);
++        Word(request, padding / coordinateQuantum);
+         Word(request, unsigned(batch.size()));
+         for (auto &pair : batch)
+         {
+-            Word(request, Integer(pair[0]));
+-            Word(request, Integer(pair[1]));
++            Require(Integer(pair[0]) % coordinateQuantum == 0 && Integer(pair[1]) % coordinateQuantum == 0,
++                    "Atlas source extent does not align to the fixed downsample grid");
++            Word(request, Integer(pair[0]) / coordinateQuantum);
++            Word(request, Integer(pair[1]) / coordinateQuantum);
+         }
+     }
+     Publish(work / "atlas-request.bin", request);
+     Run(compiler, {"pack-atlas-layout", "--input", (work / "atlas-request.bin").string(), "--output",
+-                   (work / "atlas-response.bin").string(), "--max-side", std::to_string(maxSide)});
++                   (work / "atlas-response.bin").string(), "--max-side", std::to_string(maxSide / coordinateQuantum)});
+     auto bytes = Read(work / "atlas-response.bin");
+     Reader reader(bytes);
+     Require(reader.Word() == 0x314c5041 && reader.Word() == 1 && reader.Word() == sizes.size(),
+@@ -211,12 +215,15 @@ Json NativeLayouts(const fs::path &compiler, const std::vector<Json> &sizes, con
+     {
+         auto w = reader.Word(), h = reader.Word(), count = reader.Word(), attempts = reader.Word();
+         auto baseline = Read64(reader), micros = Read64(reader);
++        w *= coordinateQuantum;
++        h *= coordinateQuantum;
++        baseline *= std::uint64_t(coordinateQuantum) * coordinateQuantum;
+         Require(count == batch.size(), "Native atlas region count differs");
+         Json regions = Json::array();
+         for (auto &pair : batch)
+         {
+             auto x = reader.Word(), y = reader.Word();
+-            regions.push_back({x, y, pair[0], pair[1]});
++            regions.push_back({x * coordinateQuantum, y * coordinateQuantum, pair[0], pair[1]});
+         }
+         Json layout = {{"width", w},
+                        {"height", h},
+@@ -225,7 +232,7 @@ Json NativeLayouts(const fs::path &compiler, const std::vector<Json> &sizes, con
+                        {"search_attempts", attempts},
+                        {"search_microseconds", micros},
+                        {"method", "native-maxrects"}};
+-        Validate(batch, layout, 2, maxSide);
++        Validate(batch, layout, padding, maxSide);
+         Require(!baseline || 1ULL * w * h <= baseline, "Native layout regresses shelf packing");
+         result.push_back(layout);
+     }
+diff --git a/resourceBuilder/NativeBuild.h b/resourceBuilder/NativeBuild.h
+index fa54bf5..d428918 100644
+--- a/resourceBuilder/NativeBuild.h
++++ b/resourceBuilder/NativeBuild.h
+@@ -77,6 +77,7 @@ struct Config
+     std::map<std::string, std::vector<std::string>> groups;
+     std::map<std::string, AtlasSettings> settings;
+     bool compactUi=false;
++    unsigned pngCompression=9;
+     AtlasSettings defaults;
+     std::map<std::string,std::string> sharedImages;
+ };
+@@ -118,6 +119,7 @@ struct Image
+     unsigned logicalWidth = 0, logicalHeight = 0;
+     Bytes rgba;
+     bool compacted=false;
++    bool reviewedSpriteCrop=false;
+     int trimWidth=0,trimHeight=0;
+     int trimX=0,trimY=0; // logical origin retained when transparent pixels are omitted
+     std::set<std::string> files;
+@@ -126,13 +128,14 @@ std::map<std::string, ImageDescriptor> ImageDescriptors(const Json &author, cons
+                                                         const std::set<std::string> &names);
+ Image DecodeImage(const ImageDescriptor &descriptor, const Files &files);
+ void ApplyHighResolutionImages(const fs::path &root, std::map<std::string, ImageDescriptor> &descriptors);
++void ConfigurePngEncoding(unsigned level, const fs::path &cache = {});
+ Bytes EncodePng(const Image &image);
+ Records PackFontImages(FontCorpus &corpus, const Files &files);
+ Records ApplyHighResolutionFonts(const fs::path &root, FontCorpus &corpus);
+ Image PackImages(const std::vector<const Image *> &images, const Json &layout);
+ std::vector<std::size_t> ImageOffsets(std::string_view kind, std::span<const unsigned char> body);
+ Json NativeLayouts(const fs::path &compiler, const std::vector<Json> &sizes, const fs::path &work,
+-                   unsigned maxSide = 4096);
++                   unsigned maxSide = 4096, unsigned padding = 2, unsigned coordinateQuantum = 1);
+ Json ExactLayout(const Json &sizes, const Json &initial, const AtlasSettings &settings, const fs::path &cache,
+                  const fs::path &seed);
+ void PackAtlas(const fs::path &manifest, const fs::path &compiler, const fs::path &output,
+diff --git a/resourceBuilder/NativeCommon.cpp b/resourceBuilder/NativeCommon.cpp
+index 025a25e..73eeb65 100644
+--- a/resourceBuilder/NativeCommon.cpp
++++ b/resourceBuilder/NativeCommon.cpp
+@@ -294,11 +294,12 @@ std::string CppFloat(double v)
+ std::string Region(const Json &r, int w, int h)
+ {
+     double x = r[0], y = r[1], a = r[2], b = r[3];
+-    int logicalWidth = r.size() == 6 ? r[4].get<int>() : int(a);
+-    int logicalHeight = r.size() == 6 ? r[5].get<int>() : int(b);
++    int logicalWidth = r.size() >= 6 ? r[4].get<int>() : int(a);
++    int logicalHeight = r.size() >= 6 ? r[5].get<int>() : int(b);
+     return "{" + CppFloat(w ? double(x) / w : 0) + ", " + CppFloat(h ? double(y) / h : 0) + ", " +
+            CppFloat(w ? double(x + a) / w : 0) + ", " + CppFloat(h ? double(y + b) / h : 0) + ", " +
+-           std::to_string(logicalWidth) + ", " + std::to_string(logicalHeight) + "}";
++           std::to_string(logicalWidth) + ", " + std::to_string(logicalHeight) +
++           (r.size()==10 ? ", "+r[6].dump()+", "+r[7].dump()+", "+r[8].dump()+", "+r[9].dump() : "") + "}";
+ }
+ Json DrawingRegion(const Json &rect, const Json &report)
+ {
+@@ -313,6 +314,12 @@ Json DrawingRegion(const Json &rect, const Json &report)
+             continue;
+         int lw = image.value("logical_width", image["width"].get<int>());
+         int lh = image.value("logical_height", image["height"].get<int>());
++        if (image.contains("sprite_crop"))
++        {
++            Require(rx==x && ry==y && rw==w && rh==h,"Unexpected subcell of a trimmed sprite");
++            const auto &c=image.at("sprite_crop");
++            return Json{rx,ry,rw,rh,lw,lh,c[0],c[1],c[2],c[3]};
++        }
+         return Json{rx, ry, rw, rh, int(std::lround(rw * lw / w)), int(std::lround(rh * lh / h))};
+     }
+     Require(false, "Drawing rectangle has no source image");
+@@ -521,13 +528,22 @@ Files Inventory(const fs::path &root)
+             auto name = Key(relative.generic_string());
+             Require(out.emplace(name, e.path()).second, "Duplicate runtime source");
+         }
+-    auto overlay = ReadJson(root / "assets/source-art/ai/runtime-overlay.json");
++    auto overlayPath = root / "assets/source-art/ai/runtime-overlay.json";
++    const auto libraryPath = root / "assets/source-art/catalog.json";
++    if (!fs::exists(overlayPath) && fs::exists(libraryPath))
++    {
++        const auto library = ReadJson(libraryPath);
++        Require(library.at("format") == "pvz-hd-asset-library-v1", "Invalid source-art library");
++        overlayPath = root / library.at("archive").get<std::string>() / "ai/runtime-overlay.json";
++    }
++    auto overlay = ReadJson(overlayPath);
++    const auto overlayRoot = fs::canonical(overlayPath.parent_path() / "runtime");
+     Require(overlay["format"] == "pvz-ai-runtime-overlay-v1", "Invalid AI overlay");
+     std::set<fs::path> used;
+     for (auto &[name, value] : overlay["files"].items())
+     {
+         auto source = fs::canonical(root / value.get<std::string>());
+-        auto relative = fs::relative(source, fs::canonical(root / "assets/source-art/ai/runtime"));
++        auto relative = fs::relative(source, overlayRoot);
+         Require(!relative.empty() && *relative.begin() != ".." && used.insert(source).second,
+                 "Invalid AI overlay source");
+         Require(out.emplace(Key(name), source).second, "AI overlay duplicates source");
+diff --git a/resourceBuilder/NativeConfig.cpp b/resourceBuilder/NativeConfig.cpp
+index 94e17c6..16f001e 100644
+--- a/resourceBuilder/NativeConfig.cpp
++++ b/resourceBuilder/NativeConfig.cpp
+@@ -122,7 +122,7 @@ AtlasSettings Settings(AtlasSettings base, std::span<const std::string> args)
+         else
+             Require(false, "Unknown atlas setting " + key);
+     }
+-    Require(base.padding == 2 && base.maxSide >= 1 && base.maxSide <= 16384 && base.workers >= 1 &&
++    Require((base.padding == 2 || base.padding == 4) && base.maxSide >= 1 && base.maxSide <= 16384 && base.workers >= 1 &&
+                 base.workers <= 64,
+             "Invalid atlas settings");
+     Require(base.fast || base.requireOptimal || base.seconds > 0, "Unproven layout requires a finite budget");
+@@ -238,6 +238,12 @@ Config LoadConfig(const fs::path &path)
+                 config.order[args[0]].emplace_back(symbol, name);
+             }
+         }
++        else if (command == "png_compression")
++        {
++            Require(args.size() == 1 && args[0].size() == 1 && args[0][0] >= '0' && args[0][0] <= '9',
++                    "png_compression expects a level from 0 to 9");
++            config.pngCompression = unsigned(args[0][0] - '0');
++        }
+         else if(command=="compact_ui") {
+             Require(args==std::vector<std::string>{"1"},"compact_ui expects 1");config.compactUi=true;
+         }
+diff --git a/resourceBuilder/NativeDefinitions.cpp b/resourceBuilder/NativeDefinitions.cpp
+index c8fa964..1eee1e7 100644
+--- a/resourceBuilder/NativeDefinitions.cpp
++++ b/resourceBuilder/NativeDefinitions.cpp
+@@ -143,6 +143,8 @@ Definition CompileDefinition(std::string_view name, const Bytes &source, const J
+                         {"rgba_sha256", Sha256(image.rgba)},
+                         {"files", image.files},
+                         {"region", region}});
++        if (image.reviewedSpriteCrop)
++            rows.back()["sprite_crop"] = {image.trimX,image.trimY,image.trimWidth,image.trimHeight};
+         usedFiles.insert(image.files.begin(), image.files.end());
+         sourceBytes += unsigned(image.rgba.size());
+         paddedBytes += (image.width + 4) * (image.height + 4) * 4;
+diff --git a/resourceBuilder/NativeFonts.cpp b/resourceBuilder/NativeFonts.cpp
+index cfa093f..acd9a98 100644
+--- a/resourceBuilder/NativeFonts.cpp
++++ b/resourceBuilder/NativeFonts.cpp
+@@ -635,6 +635,9 @@ Records ApplyHighResolutionFonts(const fs::path &root, FontCorpus &corpus)
+     if (!fs::exists(manifestPath)) return result;
+     const auto manifest = ReadJson(manifestPath);
+     Require(manifest.at("format") == "pvz-high-resolution-fonts-v1", "Invalid HD font manifest");
++    const auto pixelScale = manifest.value("scale", 1u);
++    if (fs::exists(root / "assets/high-resolution/package-policy.json"))
++        Require(pixelScale == 4, "HD package blocked: font sources have not been regenerated at 4x");
+     const auto assetRoot = fs::weakly_canonical(root / "assets/high-resolution");
+     for (const auto &entry : manifest.at("fonts"))
+     {
+@@ -649,7 +652,7 @@ Records ApplyHighResolutionFonts(const fs::path &root, FontCorpus &corpus)
+             });
+             Require(layer != (*font)["layers"].end(), "Unknown HD font layer");
+             const auto path = replacement.at("image").get<std::string>();
+-            Require(path.starts_with("high-resolution/fonts/"), "Invalid HD font image path");
++            Require(path.starts_with("high-resolution/fonts/") || path.starts_with("high-resolution/current/fonts/"), "Invalid HD font image path");
+             const auto file = fs::weakly_canonical(root / "assets" / path);
+             const auto relative = file.lexically_relative(assetRoot);
+             Require(!relative.empty() && *relative.begin() != "..", "HD font escapes asset directory");
+@@ -664,6 +667,8 @@ Records ApplyHighResolutionFonts(const fs::path &root, FontCorpus &corpus)
+             Require(image.width >= width && image.height >= height && image.width <= 4096 && image.height <= 4096
+                     && image.width % width == 0 && image.height % height == 0
+                     && image.width / width == image.height / height, "HD font image must use uniform integer scale");
++            Require(image.width == width * pixelScale && image.height == height * pixelScale,
++                    "HD font page does not match its declared pixel scale");
+             Require(replacement.at("glyphRects").size() == (*layer)["glyphs"].size(), "Incomplete HD font glyph map");
+             for (auto &[ch, glyph] : (*layer)["glyphs"].items())
+             {
+diff --git a/resourceBuilder/NativeGenerate.cpp b/resourceBuilder/NativeGenerate.cpp
+index e38a24d..500b078 100644
+--- a/resourceBuilder/NativeGenerate.cpp
++++ b/resourceBuilder/NativeGenerate.cpp
+@@ -305,7 +305,10 @@ Bytes ParticleRecord(const Bytes &source, const Json &reports, unsigned names, u
+     }
+     r.Finish();
+     Bytes out;
+-    for (unsigned v : {0x31435450u, names, hash, emitters, variants, slots})
++    bool cropped = false;
++    for (const auto &report : reports)
++        for (const auto &image : report.at("images")) cropped |= image.contains("sprite_crop");
++    for (unsigned v : {cropped ? 0x32435450u : 0x31435450u, names, hash, emitters, variants, slots})
+         Word(out, v);
+     for (auto &row : rows)
+     {
+@@ -348,10 +351,13 @@ Bytes ParticleRecord(const Bytes &source, const Json &reports, unsigned names, u
+             for (double coordinate : {w ? double(x) / w : 0, h ? double(y) / h : 0, w ? double(x + a) / w : 0,
+                                       h ? double(y + b) / h : 0})
+                 Float(out, float(coordinate));
+-            Integer(out, rect.size() == 6 ? rect[4].get<int>() : a);
+-            Integer(out, rect.size() == 6 ? rect[5].get<int>() : b);
++            Integer(out, rect.size() >= 6 ? rect[4].get<int>() : a);
++            Integer(out, rect.size() >= 6 ? rect[5].get<int>() : b);
++            if (cropped)
++                for (unsigned i=6;i<10;++i) Integer(out,rect.size()==10 ? rect[i].get<int>() : 0);
+         }
+     }
++    summary["rectangle_bytes"] = summary["rectangle_bytes"].get<unsigned>() + variants * slots * (cropped ? 40u : 24u);
+     summary["emitters"] = summary["emitters"].get<unsigned>() + emitters;
+     summary["variants"] = summary["variants"].get<unsigned>() + variants;
+     summary["rectangles"] = summary["rectangles"].get<unsigned>() + variants * slots;
+@@ -596,7 +602,7 @@ Generated GenerateDefinitions(const Config &config, const Records &records, cons
+         result.runtime["compiled/particle-runtime/" + Lower(name) + ".compiled"] =
+             ParticleRecord(records.at(path), variants, names, hash, ps);
+     }
+-    ps["rectangle_bytes"] = ps["rectangles"].get<unsigned>() * 24;
++
+     for (auto &[path, data] : records)
+         if (path.starts_with("compiled/particles/") && path.ends_with(".compiled") &&
+             !expected.contains(path))
+diff --git a/resourceBuilder/NativeImages.cpp b/resourceBuilder/NativeImages.cpp
+index 08d87a5..25d699d 100644
+--- a/resourceBuilder/NativeImages.cpp
++++ b/resourceBuilder/NativeImages.cpp
+@@ -10,6 +10,8 @@ namespace pvz::build
+ {
+ namespace
+ {
++unsigned pngCompressionLevel=9;
++fs::path pngEncodingCache;
+ void PngCheck(int code)
+ {
+     Require(code == 0, std::string("PNG: ") + spng_strerror(code));
+@@ -334,15 +336,43 @@ void ApplyHighResolutionImages(const fs::path &root, std::map<std::string, Image
+     }
+ }
+ 
++void ConfigurePngEncoding(unsigned level, const fs::path &cache)
++{
++    Require(level <= 9, "Invalid PNG compression level");
++    pngCompressionLevel=level;
++    pngEncodingCache=cache;
++    if (!cache.empty()) fs::create_directories(cache);
++}
++
+ Bytes EncodePng(const Image &image)
+ {
++    fs::path cached;
++    if (!pngEncodingCache.empty())
++    {
++        Bytes identity;
++        Word(identity, 2); // Encoder/filter profile version.
++        Word(identity, pngCompressionLevel);
++        Word(identity, image.width); Word(identity, image.height);
++        const auto pixels=Sha256(image.rgba);
++        identity.insert(identity.end(), pixels.begin(), pixels.end());
++        cached=pngEncodingCache/(Sha256(identity)+".png");
++        const auto checksum=cached.string()+".sha256";
++        if (fs::exists(cached) && fs::exists(checksum))
++        {
++            auto bytes=Read(cached);
++            if (Sha256(bytes)==Text(checksum)) return bytes;
++        }
++    }
+     auto *context = spng_ctx_new(SPNG_CTX_ENCODER);
+     Require(context, "Cannot allocate PNG encoder");
+     Bytes result;
+     try
+     {
+         PngCheck(spng_set_option(context, SPNG_ENCODE_TO_BUFFER, 1));
+-        PngCheck(spng_set_option(context, SPNG_IMG_COMPRESSION_LEVEL, 9));
++        PngCheck(spng_set_option(context, SPNG_IMG_COMPRESSION_LEVEL, int(pngCompressionLevel)));
++        // Development favors throughput; filter search is independent of lossless pixels.
++        if (pngCompressionLevel <= 1)
++            PngCheck(spng_set_option(context, SPNG_FILTER_CHOICE, SPNG_FILTER_CHOICE_NONE));
+         spng_ihdr header{};
+         header.width = image.width;
+         header.height = image.height;
+@@ -364,6 +394,11 @@ Bytes EncodePng(const Image &image)
+         throw;
+     }
+     spng_ctx_free(context);
++    if (!cached.empty())
++    {
++        Publish(cached, result);
++        Publish(cached.string()+".sha256", Sha256(result));
++    }
+     return result;
+ }
+ 
+diff --git a/resourceBuilder/NativePipeline.cpp b/resourceBuilder/NativePipeline.cpp
+index 3500038..ab0e893 100644
+--- a/resourceBuilder/NativePipeline.cpp
++++ b/resourceBuilder/NativePipeline.cpp
+@@ -41,7 +41,7 @@ std::string List(const std::vector<fs::path> &paths)
+ Json GeometryReport(const std::vector<std::string> &symbols, const Json &layout,
+                     const std::vector<std::string> &order, const std::map<std::string, Image> &images,
+                     const std::map<std::string, ImageDescriptor> &descriptors, const std::string &path,
+-                    bool shared)
++                    bool shared, std::map<std::string, std::string> &rgbaHashes)
+ {
+     std::map<std::string, Json> regions;
+     for (unsigned i = 0; i < order.size(); ++i)
+@@ -52,6 +52,10 @@ Json GeometryReport(const std::vector<std::string> &symbols, const Json &layout,
+     for (auto &symbol : symbols)
+     {
+         const auto &image = images.at(symbol);
++        // Image pixels are immutable throughout report generation. Appearance
++        // variants may reference the same image thousands of times at 4x.
++        if (!rgbaHashes.contains(symbol))
++            rgbaHashes.emplace(symbol, Sha256(image.rgba));
+         const auto &d = descriptors.at(symbol);
+         auto region = regions.at(symbol);
+         region.push_back(d.rows);
+@@ -64,9 +68,11 @@ Json GeometryReport(const std::vector<std::string> &symbols, const Json &layout,
+                         {"rows", d.rows},
+                         {"cols", d.cols},
+                         {"rgba_bytes", image.rgba.size()},
+-                        {"rgba_sha256", Sha256(image.rgba)},
++                        {"rgba_sha256", rgbaHashes.at(symbol)},
+                         {"files", image.files},
+                         {"region", region}});
++        if (image.reviewedSpriteCrop)
++            rows.back()["sprite_crop"] = {image.trimX,image.trimY,image.trimWidth,image.trimHeight};
+         files.insert(image.files.begin(), image.files.end());
+         sourceBytes += unsigned(image.rgba.size());
+         paddedBytes += (image.width + 4) * (image.height + 4) * 4;
+@@ -184,6 +190,26 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+            const fs::path &cache, const fs::path &generated)
+ {
+     auto config = LoadConfig(configuration);
++    const auto hdPolicyPath = root / "assets/high-resolution/package-policy.json";
++    const bool strictHd = fs::exists(hdPolicyPath);
++    if (strictHd)
++    {
++        const auto policy = ReadJson(hdPolicyPath);
++        Require(policy.at("authoringPixelScale") == 4 && policy.at("maximumAtlasSide") == 8192 &&
++                    config.defaults.maxSide <= 8192 && config.defaults.padding == 4 && config.defaults.fast,
++                "Strict HD package requires 4x, 8192 limit, padding 4 and fast MaxRects");
++        const auto imagesPath = root / "assets/high-resolution/images.json";
++        Require(ReadJson(imagesPath).value("pixelScale", 1u) == 4,
++                "HD package blocked: active image manifest is not 4x");
++        const auto certificatePath = root / "assets/high-resolution/package4x-validation.json";
++        Require(fs::exists(certificatePath), "HD package blocked: missing reviewed 4x source certificate");
++        const auto certificate = ReadJson(certificatePath);
++        Require(certificate.at("imagesManifestSha256") == Sha256(Read(imagesPath)) &&
++                    certificate.at("unresolved").empty() && certificate.at("lowResolutionFallbacks").empty() &&
++                    certificate.at("unreviewedRepairs").empty(),
++                "HD package blocked: stale certificate or unresolved/low-resolution/unreviewed artwork");
++    }
++    ConfigurePngEncoding(config.pngCompression, cache / "encoded-png-cache");
+     ValidateCatalogs(config, root);
+     fs::create_directories(cache);
+     auto definitions = root / "assets/definitions";
+@@ -218,12 +244,12 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+          input("reanim_track_families.txt"), "--font-registry", input("font_symbol_ids.bin")});
+     Run(compiler, {"compile-particle-v2", "--input-list", (work / "particle-inputs.txt").string(), "--output",
+                    (work / "particles").string(), "--gold64", (definitions / "particle-reference").string()});
+-    Require(config.sources.at("projectile").size() == 1 && config.sources.at("zombatar").size() == 1,
+-            "Production build requires projectile and Zombatar definitions");
++    Require(config.sources.at("projectile").size() == 1,
++            "Production build requires a projectile definition");
+     Run(compiler, {"compile-projectile", "--input", config.sources.at("projectile")[0].string(), "--output",
+                    (work / "projectiles.json").string()});
+     auto projectiles = ReadJson(work / "projectiles.json"),
+-         zombatar = ReadJson(config.sources.at("zombatar")[0]);
++         zombatar = config.sources.at("zombatar").empty() ? Json{{"images", Json::array()}} : ReadJson(config.sources.at("zombatar").front());
+     Run(compiler, {"bake-strings", "--input", (definitions / "LawnStrings.txt").string(), "--output-dir",
+                    (work / "strings").string()});
+     for (auto name : {"ReanimTrackId.h", "ReanimTrackMphfGlobal.h"})
+@@ -262,6 +288,31 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+     }
+     auto particleMetadata = ReadJson(work / "particles/particle_variants.json").at("roots"),
+          reanimMetadata = ReadJson(work / "reanim/reanim_variants.json").at("roots");
++    // Compiler-only roots (for example the retired Jackson/dancer art) never
++    // enter the game type order. Prune them before decoding/packing, not after.
++    if (strictHd)
++    {
++        std::set<std::string> liveReanims, liveParticles;
++        for (const auto &[id, name] : config.order.at("reanim"))
++            liveReanims.insert("compiled/reanim/" + Lower(name) + ".compiled");
++        for (const auto &[id, name] : config.order.at("particle"))
++            liveParticles.insert("compiled/particles/" + Lower(name) + ".compiled");
++        for (auto i = reanimMetadata.begin(); i != reanimMetadata.end();)
++            if (!liveReanims.contains("compiled/reanim/" + Lower(i.key()) + ".compiled"))
++                i = reanimMetadata.erase(i);
++            else ++i;
++        for (auto i = particleMetadata.begin(); i != particleMetadata.end();)
++            if (!liveParticles.contains(i.key())) i = particleMetadata.erase(i);
++            else { for (const auto &variant : i.value()["variants"])
++                       liveParticles.insert(variant["path"].get<std::string>());
++                   ++i; }
++        for (auto i = records.begin(); i != records.end();)
++            if ((i->first.starts_with("compiled/reanim/") && !liveReanims.contains(i->first)) ||
++                (i->first.starts_with("compiled/particles/") && !liveParticles.contains(i->first)))
++                i = records.erase(i);
++            else ++i;
++    }
++
+     for(const auto& metadata:reanimMetadata)for(const auto& [symbol,target]:metadata.value("shared_images",Json::object()).items()){
+         const auto resource=target.get<std::string>();
+         Require(!config.sharedImages.contains(symbol)||config.sharedImages.at(symbol)==resource,"Conflicting external image bindings");
+@@ -281,8 +332,18 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+         }
+     auto corpus = LoadFonts(definitions / "fonts");
+     auto rawFiles = Inventory(root);
+-    Insert(records, PackFontImages(corpus, rawFiles));
++    auto packedFontImages = PackFontImages(corpus, rawFiles);
++    Insert(records, packedFontImages);
+     Insert(records, ApplyHighResolutionFonts(root, corpus));
++    // HD font replacements can retire folded legacy pages generated above.
++    // Retain only pages still referenced by the final font layer descriptors.
++    std::set<std::string> finalFontImages;
++    for (const auto &font : corpus.fonts)
++        for (const auto &layer : font["layers"])
++            finalFontImages.insert(layer["image"].get<std::string>());
++    for (const auto &[path, bytes] : packedFontImages)
++        if (!finalFontImages.contains(path))
++            records.erase(path);
+     Insert(records, CompileFonts(corpus));
+     auto author = ReadJson(definitions / "resources.json");
+     auto plan = CompileResources(root, author, corpus.tags);
+@@ -328,7 +389,7 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+         d.flags = 1024;
+         sourceImages[name] = d;
+     }
+-    Require(zombatar["format"] == "pvz-zombatar-sources-v1" && zombatar["images"].size() == 209,
++    Require(config.sources.at("zombatar").empty() || (zombatar["format"] == "pvz-zombatar-sources-v1" && zombatar["images"].size() == 209),
+             "Invalid Zombatar source corpus");
+     std::set<std::string> zombatarNames;
+     for (auto &row : zombatar["images"])
+@@ -381,7 +442,8 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+     const std::string projectilePath = "compiled/projectiles/projectiles.compiled",
+                       zombatarPath = "compiled/zombatar/zombatar.compiled";
+     records[projectilePath] = {};
+-    std::set<std::string> definitionNames = {zombatarPath, projectilePath};
++    std::set<std::string> definitionNames = {projectilePath};
++    if (!zombatarImages.empty()) definitionNames.insert(zombatarPath);
+     for (auto &[name, data] : records)
+         if (name.starts_with("compiled/reanim/") || name.starts_with("compiled/particles/"))
+             definitionNames.insert(name);
+@@ -420,6 +482,89 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+         definitionSymbols[name] = {symbols.begin(), symbols.end()};
+     }
+     if(config.compactUi)CompactUi(scenes,zombatar,images,definitionSymbols);
++    if (strictHd)
++    {
++        std::string invalid;
++        Json unresolved = Json::array();
++        for (const auto &[symbol, image] : images)
++            if (image.width != image.logicalWidth * 4u || image.height != image.logicalHeight * 4u)
++            {
++                invalid += "\n  " + symbol + " physical=" + std::to_string(image.width) + "x" +
++                    std::to_string(image.height) + " logical=" + std::to_string(image.logicalWidth) + "x" +
++                    std::to_string(image.logicalHeight);
++                Json owners = Json::array();
++                for (const auto &[name, symbols] : definitionSymbols)
++                    if (std::find(symbols.begin(), symbols.end(), symbol) != symbols.end()) owners.push_back(name);
++                unresolved.push_back({{"symbol",symbol},{"source",sourceImages.at(symbol).path},
++                    {"physicalSize",{image.width,image.height}},{"logicalSize",{image.logicalWidth,image.logicalHeight}},
++                    {"definitions",owners}});
++            }
++        Publish(cache / "hd4x-live-coverage.json", Json({{"unresolved",unresolved},
++            {"requiredImages",images.size()},{"runtimeRootsOnly",true}}).dump(2) + "\n");
++        Require(invalid.empty(), "HD package blocked: non-4x images reached atlas packing:" + invalid);
++    }
++    // Only the HD edition with a reviewed crop ledger opts into trimmed sprite geometry.
++    const auto ledgerPath = root / "assets/source-art/master-crops.json";
++    using CanvasSize = std::array<unsigned, 2>;
++    std::map<std::string, CanvasSize> appearanceCanvases;
++    if (strictHd && fs::exists(ledgerPath))
++    {
++        const auto ledger = ReadJson(ledgerPath);
++        const auto& crops = ledger.at("approved4xCanvasAndXYWH");
++        const auto families = ledger.value("centeredAppearanceCanvases", std::vector<std::vector<std::string>>{});
++        std::map<std::string, size_t> familyById;
++        std::vector<CanvasSize> familySizes(families.size());
++        std::map<std::string, size_t> familyBySymbol;
++        for (size_t family = 0; family < families.size(); ++family)
++            for (const auto& id : families[family])
++                Require(familyById.emplace(id, family).second, "Overlapping appearance canvas: " + id);
++        const auto current = fs::weakly_canonical(root / "assets/high-resolution/current");
++        std::set<std::string> fullCanvas;
++        for (const auto &[member, symbols] : definitionSymbols)
++            if (!member.starts_with("compiled/reanim/") && !member.starts_with("compiled/particles/"))
++                fullCanvas.insert(symbols.begin(), symbols.end());
++        for (auto &[symbol, image] : images)
++        {
++            const auto &descriptor = sourceImages.at(symbol);
++            if (descriptor.highResolution.empty() || descriptor.rows != 1 || descriptor.cols != 1 ||
++                config.sharedImages.contains(symbol))
++                continue;
++            auto id = descriptor.highResolution.lexically_relative(current);
++            id.replace_extension();
++            const auto key = Key(id.generic_string());
++            if (auto member = familyById.find(key); member != familyById.end())
++            {
++                auto& size = familySizes[member->second];
++                size = {std::max(size[0], image.width), std::max(size[1], image.height)};
++                familyBySymbol.emplace(symbol, member->second);
++                continue;
++            }
++            if (fullCanvas.contains(symbol)) continue;
++            const auto found = crops.find(key);
++            if (found == crops.end()) continue;
++            const auto bounds = found->get<std::array<unsigned, 6>>();
++            const auto [canvasW, canvasH, left, top, width, height] = bounds;
++            Require(canvasW == image.width && canvasH == image.height && width && height &&
++                    width <= canvasW && height <= canvasH && left <= canvasW-width && top <= canvasH-height &&
++                    (left|top|width|height)%4 == 0, "Invalid reviewed crop: " + symbol);
++            for (unsigned y=0; y<canvasH; ++y)
++                for (unsigned x=0; x<canvasW; ++x)
++                    if (x<left || x>=left+width || y<top || y>=top+height)
++                        if (image.rgba[(size_t(y)*canvasW+x)*4+3]) Require(false, "Visible pixel outside reviewed crop: " + symbol);
++            Bytes packed(size_t(width)*height*4);
++            for (unsigned y=0; y<height; ++y)
++                std::copy_n(image.rgba.data()+(size_t(top+y)*canvasW+left)*4, size_t(width)*4,
++                            packed.data()+size_t(y)*width*4);
++            image.rgba=std::move(packed);
++            image.width=width; image.height=height;
++            image.trimX=int(left/4); image.trimY=int(top/4);
++            image.trimWidth=int(width/4); image.trimHeight=int(height/4);
++            image.compacted=true;
++            image.reviewedSpriteCrop=true;
++        }
++        for (const auto& [symbol, family] : familyBySymbol)
++            appearanceCanvases.emplace(symbol, familySizes[family]);
++    }
+     std::vector<Unit> units;
+     std::set<std::string> grouped;
+     for (auto &[name, members] : ResolveGroups(config, definitionNames))
+@@ -454,13 +599,24 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+         for(const auto& [symbol,target]:config.sharedImages)symbols.erase(symbol);
+         unit.symbols = {symbols.begin(), symbols.end()};
+         Json sizes = Json::array();
+-        for (auto &name : unit.symbols)
+-            sizes.push_back({images.at(name).width, images.at(name).height});
++        for (const auto& name : unit.symbols)
++        {
++            const auto canvas = appearanceCanvases.find(name);
++            const auto& image = images.at(name);
++            sizes.push_back(canvas == appearanceCanvases.end() ? CanvasSize{image.width, image.height} : canvas->second);
++        }
+         batches.push_back(sizes);
+     }
+     unsigned packingMaxSide=4096;
+     for(const auto &unit:units)packingMaxSide=std::max(packingMaxSide,unit.settings.maxSide);
+-    auto layouts = NativeLayouts(compiler, batches, work, packingMaxSide);
++    unsigned coordinateQuantum = 1;
++    if (fs::exists(hdManifest) && ReadJson(hdManifest).value("pixelScale", 1u) == 4u)
++        coordinateQuantum = (strictHd && fs::exists(ledgerPath)) ? 4 : 2;
++    for (const auto &unit : units)
++        Require(unit.settings.padding == config.defaults.padding,
++                "Native atlas batch needs a common padding");
++    auto layouts = NativeLayouts(compiler, batches, work, packingMaxSide,
++                                 config.defaults.padding, coordinateQuantum);
+     auto started = std::chrono::steady_clock::now();
+     auto elapsed = [&] {
+         return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+@@ -526,22 +682,55 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+     }
+     Json reports = Json::object(), sceneReports = Json::object(), variantLayouts = Json::object(),
+          variantReports = Json::object();
++    std::map<std::string, std::string> reportRgbaHashes;
+     for (unsigned index = 0; index < units.size(); ++index)
+     {
+         const auto &unit = units[index];
+         auto layout = layouts[index];
+         Json shared=Json::object();
+         for(const auto& [symbol,target]:config.sharedImages)if(images.contains(symbol))
+-            shared[symbol]={{"resource",target},{"width",images.at(symbol).width},{"height",images.at(symbol).height}};
++            // Shared images sample the full external texture (UV 0..1), but
++            // retain authored geometry regardless of the HD pixel scale.
++            shared[symbol]={{"resource",target},{"width",images.at(symbol).logicalWidth},{"height",images.at(symbol).logicalHeight}};
+         layout["shared_images"]=shared;
+         auto path = unit.path.empty() ? unit.members[0].substr(0, unit.members[0].size() - 9) + ".atlas.png"
+                                       : unit.path;
+         if (!unit.symbols.empty())
+         {
+             std::vector<const Image *> sources;
+-            for (auto &name : unit.symbols)
+-                sources.push_back(&images.at(name));
++            std::map<std::string, Image> padded;
++            for (size_t i = 0; i < unit.symbols.size(); ++i)
++            {
++                const auto& symbol = unit.symbols[i];
++                const auto& image = images.at(symbol);
++                sources.push_back(&image);
++                if (!appearanceCanvases.contains(symbol)) continue;
++                const auto [w,h] = appearanceCanvases.at(symbol);
++                layout["appearance_canvases"][symbol] = layout["regions"][i];
++                if (w == image.width && h == image.height) continue;
++                auto& cell = padded[symbol];
++                cell.width = w;
++                cell.height = h;
++                cell.rgba.resize(size_t(w)*h*4);
++                const unsigned x = (w-image.width)/2, y = (h-image.height)/2;
++                for (unsigned row = 0; row < image.height; ++row)
++                    std::copy_n(image.rgba.data()+size_t(row)*image.width*4, size_t(image.width)*4,
++                                cell.rgba.data()+(size_t(y+row)*w+x)*4);
++                sources.back() = &cell;
++            }
+             records[path] = EncodePng(PackImages(sources, layout));
++            // Draw and clip in the original logical canvas. Only the atlas cell
++            // allocation grows; the authored pivot and instance position stay intact.
++            for (size_t i = 0; i < unit.symbols.size(); ++i)
++            {
++                const auto& symbol = unit.symbols[i];
++                if (!padded.contains(symbol)) continue;
++                auto& rect = layout["regions"][i];
++                const auto& cell = padded.at(symbol);
++                const auto& image = images.at(symbol);
++                rect = {rect[0].get<unsigned>()+(cell.width-image.width)/2,
++                        rect[1].get<unsigned>()+(cell.height-image.height)/2, image.width, image.height};
++            }
+         }
+         for (auto &name : unit.members)
+         {
+@@ -556,7 +745,7 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+                 auto physicalSymbols=definitionSymbols.at(name);
+                 std::erase_if(physicalSymbols,[&](const auto& symbol){return config.sharedImages.contains(symbol);});
+                 auto report = GeometryReport(physicalSymbols, layout, unit.symbols, images,
+-                                             sourceImages, path, !unit.path.empty());
++                                             sourceImages, path, !unit.path.empty(), reportRgbaHashes);
+                 report["name"] = virtualVariants[name]["variant"]["name"];
+                 variantReports[name] = report;
+                 continue;
+@@ -570,7 +759,8 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+                     for (auto &row : zombatar["images"])
+                         order.push_back(row["image"].get<std::string>());
+                 }
+-                auto report = GeometryReport(order, layout, unit.symbols, images, sourceImages, path, true);
++                auto report = GeometryReport(order, layout, unit.symbols, images, sourceImages, path, true,
++                                             reportRgbaHashes);
+                 if (name == zombatarPath)
+                     for (unsigned i = 0; i < 209; ++i)
+                         report["images"][i]["name"] = zombatar["images"][i]["name"];
+@@ -657,11 +847,14 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+         }
+     }
+     auto native = GenerateDefinitions(config, records, reports, staged);
+-    Insert(native.files, GenerateZombatar(zombatar, reports.at(zombatarPath)));
++    if (!zombatarImages.empty()) Insert(native.files, GenerateZombatar(zombatar, reports.at(zombatarPath)));
+     Insert(native.files, GenerateScenes(sceneReports));
+-    std::set<std::string> runtimeRoots = {projectilePath, zombatarPath},
++    std::set<std::string> runtimeRoots = {projectilePath},
+                           runtimeAtlases = native.summary["atlases"].get<std::set<std::string>>();
+-    runtimeAtlases.insert(reports[zombatarPath]["atlas_path"].get<std::string>());
++    if (!zombatarImages.empty()) {
++        runtimeRoots.insert(zombatarPath);
++        runtimeAtlases.insert(reports.at(zombatarPath)["atlas_path"].get<std::string>());
++    }
+     for (auto &row : sceneReports)
+         runtimeAtlases.insert(row["atlas_path"].get<std::string>());
+     for (auto kind : {"reanim", "particle"})
+@@ -851,7 +1044,7 @@ void Build(const fs::path &root, const fs::path &compiler, const fs::path &confi
+         uniqueBytes += value;
+     for (auto &[key, value] : overlap)
+         overlapBytes += value;
+-    native.summary["zombatar_images"] = 209;
++    native.summary["zombatar_images"] = zombatarImages.size();
+     native.summary["atlases"] = runtimeAtlases;
+     for (auto &[name, data] : native.files)
+         native.summary["generated_files"][name] = {{"bytes", data.size()}, {"sha256", Sha256(data)}};
+diff --git a/resourceBuilder/NativeResources.cpp b/resourceBuilder/NativeResources.cpp
+index c810543..4b1a4fd 100644
+--- a/resourceBuilder/NativeResources.cpp
++++ b/resourceBuilder/NativeResources.cpp
+@@ -121,7 +121,14 @@ ResourcePlan CompileResources(const fs::path &root, const Json &author,
+     for (auto i = std::sregex_iterator(groupText.begin(), groupText.end(), groupPattern);
+          i != std::sregex_iterator(); ++i)
+         groupIds[(*i)[1]] = std::stoul((*i)[2]);
+-    Require(groupIds.size() == 30 && groupIds.at("Invalid") == 0, "Expected 29 resource groups");
++    // Resource group IDs belong to the consuming project. Preserve the Invalid
++    // sentinel and require contiguous unique IDs, rather than freezing an old count.
++    Require(groupIds.contains("Invalid") && groupIds.at("Invalid") == 0,
++            "Resource groups require Invalid = 0");
++    std::set<unsigned> groupValues;
++    for (const auto &[name, value] : groupIds)
++        Require(groupValues.insert(value).second && value < groupIds.size(),
++                "Resource group IDs must be unique and contiguous from zero");
+     std::set<std::string> seenNames, seenImages, seenGroups;
+     std::string defaultPath, defaultPrefix;
+     for (auto &group : manifest["children"])
+diff --git a/resourceBuilder/NativeScenes.cpp b/resourceBuilder/NativeScenes.cpp
+index a386bf0..521a6ee 100644
+--- a/resourceBuilder/NativeScenes.cpp
++++ b/resourceBuilder/NativeScenes.cpp
+@@ -75,7 +75,7 @@ Json SceneParse(std::string_view text)
+         while (at < tokens.size() && tokens[at] != "}")
+         {
+             auto key = take();
+-            Require((key == "image" || key == "rect" || key == "scale") && !row.contains(key),
++            Require((key == "image" || key == "rect" || key == "logical_size" || key == "scale") && !row.contains(key),
+                     "Invalid scene field " + key);
+             take(":");
+             if (key == "image")
+@@ -84,22 +84,25 @@ Json SceneParse(std::string_view text)
+                 Require(value.starts_with('"'), "Scene image must be quoted");
+                 row[key] = Json::parse(value);
+             }
+-            else if (key == "rect")
++            else if (key == "rect" || key == "logical_size")
+             {
+                 take("[");
+                 Json rect = Json::array();
+-                for (int i = 0; i < 4; ++i)
++                const int count = key == "rect" ? 4 : 2;
++                for (int i = 0; i < count; ++i)
+                 {
+                     auto value = take();
+                     Require(std::regex_match(value, std::regex("-?\\d+")), "Scene rect requires integers");
+                     rect.push_back(std::stoi(value));
+-                    if (i != 3)
++                    if (i != count - 1)
+                         take(",");
+                 }
+                 take("]");
+-                Require(rect[0].get<int>() >= 0 && rect[1].get<int>() >= 0 && rect[2].get<int>() > 0 &&
+-                            rect[3].get<int>() > 0,
+-                        "Invalid scene rectangle");
++                Require(key == "logical_size"
++                            ? rect[0].get<int>() > 0 && rect[1].get<int>() > 0
++                            : rect[0].get<int>() >= 0 && rect[1].get<int>() >= 0 &&
++                                  rect[2].get<int>() > 0 && rect[3].get<int>() > 0,
++                        "Invalid scene rectangle or logical extent");
+                 row[key] = rect;
+             }
+             else
+diff --git a/resourceBuilder/NativeUiCompositions.cpp b/resourceBuilder/NativeUiCompositions.cpp
+index 2a4a79a..35bfcd9 100644
+--- a/resourceBuilder/NativeUiCompositions.cpp
++++ b/resourceBuilder/NativeUiCompositions.cpp
+@@ -40,6 +40,7 @@ void CompactUi(Json& scenes,const Json& zombatar,std::map<std::string,Image>& im
+     scene["sprites"].push_back({{"name","ALMANAC_COMMON_BACK"},{"source",commonKey},{"image",commonKey},{"scale",1.0}});
+     symbols["compiled/scene/almanac.compiled"].push_back(commonKey);
+     for(auto& key:keys)Trim(images.at(key));
++    if (zombatar.at("images").empty()) return;
+     // Widget chrome and preview frame occupy disjoint areas in the same
+     // parent canvas. Bake once offline; dynamic portraits/buttons stay above.
+     // DISPLAY_WINDOW is drawn at (5,0); child widget starts at (25,25).
+diff --git a/resourceBuilder/main.cpp b/resourceBuilder/main.cpp
+index ab187ef..b5d2924 100644
+--- a/resourceBuilder/main.cpp
++++ b/resourceBuilder/main.cpp
+@@ -38,6 +38,11 @@ int main(int argc, char **argv)
+                     args.contains("--workers") ? std::stoul(args.at("--workers")) : 2);
+             return 0;
+         }
++        if (command == "scene-parse")
++        {
++            Publish(args.at("--output"), SceneParse(Text(args.at("--input"))).dump(2) + "\n");
++            return 0;
++        }
+         if (command == "pack-atlas")
+         {
+             PackAtlas(fs::canonical(args.at("--input")), fs::canonical(args.at("--compiler")),
+@@ -49,8 +54,14 @@ int main(int argc, char **argv)
+             auto sizes = ReadJson(args.at("--input"));
+             auto cache = fs::absolute(args.at("--cache"));
+             fs::create_directories(cache);
+-            auto layouts = NativeLayouts(fs::canonical(args.at("--compiler")), {sizes}, cache);
+             AtlasSettings settings;
++            if (args.contains("--padding")) settings.padding = std::stoul(args.at("--padding"));
++            if (args.contains("--max-side")) settings.maxSide = std::stoul(args.at("--max-side"));
++            if (args.contains("--solver")) settings.fast = args.at("--solver") == "maxrects";
++            const unsigned quantum = args.contains("--coordinate-quantum")
++                ? std::stoul(args.at("--coordinate-quantum")) : 1;
++            auto layouts = NativeLayouts(fs::canonical(args.at("--compiler")), {sizes}, cache,
++                                         settings.maxSide, settings.padding, quantum);
+             if (args.contains("--seconds"))
+                 settings.seconds = std::stod(args.at("--seconds"));
+             if (args.contains("--require-optimal"))
