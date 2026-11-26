@@ -52,6 +52,11 @@ public:
     void                    Update();
     void                    Draw(Graphics* g);
     void                    Collect();
+    int GetSunPayout() const
+    {
+        return mType == CoinType::COIN_SUN ? 50 : mType == CoinType::COIN_SMALLSUN ? 25 : mType == CoinType::COIN_LARGESUN ? 75 : 0;
+    }
+    // The I, Zombie loss check uses the original values for all sun on the lawn.
     inline int              GetSunValue()
     {
         return mType == CoinType::COIN_SUN ? 25 : mType == CoinType::COIN_SMALLSUN ? 15 : mType == CoinType::COIN_LARGESUN ? 50 : 0;
