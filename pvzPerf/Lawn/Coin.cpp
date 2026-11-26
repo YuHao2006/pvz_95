@@ -409,9 +409,7 @@ void Coin::ScoreCoin()
 
     if (IsSun())
     {
-        // Version 95 increases the payout only when the sun reaches the bank.
-        const int aSunValue = mType == CoinType::COIN_SMALLSUN ? 25 : mType == CoinType::COIN_LARGESUN ? 75 : 50;
-        mBoard->AddSunMoney(aSunValue);
+        mBoard->AddSunMoney(GetSunPayout());
     }
     else if (IsMoney())
     {
@@ -1325,7 +1323,7 @@ void Coin::Collect()
             SeedPacket* aSeedPacket = &mBoard->mSeedBank->mSeedPackets[i];
             int aCost = mBoard->GetCurrentPlantCost(aSeedPacket->mPacketType, aSeedPacket->mImitaterType);
             int aSunProfit = mBoard->mSunMoney + mBoard->CountSunBeingCollected() - aCost;
-            if (aSunProfit >= 0 && aSunProfit < GetSunValue())
+            if (aSunProfit >= 0 && aSunProfit < GetSunPayout())
             {
                 aSeedPacket->FlashIfReady();
             }

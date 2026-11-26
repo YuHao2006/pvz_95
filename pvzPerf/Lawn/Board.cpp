@@ -10161,7 +10161,7 @@ int Board::CountSunBeingCollected()
 	{
 		if (aCoin->mIsBeingCollected && aCoin->IsSun())
 		{
-			aCount += aCoin->GetSunValue();
+			aCount += aCoin->GetSunPayout();
 		}
 	}
 	return aCount;
