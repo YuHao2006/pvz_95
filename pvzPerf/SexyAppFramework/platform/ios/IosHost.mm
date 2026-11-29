@@ -8,6 +8,7 @@
 #include "../macos/MacWindow.h"
 #include "../macos/MacSystem.h"
 #include "SexyAppFramework/SexyAppBase.h"
+#include "SexyAppFramework/graphics/metal/MetalContext.h"
 #include "SexyAppFramework/platform/ApplicationHost.h"
 #include "SexyAppFramework/paklib/PakInterface.h"
 #include "SexyAppFramework/widget/WidgetManager.h"
@@ -165,6 +166,7 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
     UIButton* play;
     UIButton* pick;
     UILabel* message;
+    UISegmentedControl* metalMode;
 }
 - (void)viewDidLoad {
     [super viewDidLoad];self.view.backgroundColor=UIColor.systemBackgroundColor;
@@ -172,19 +174,25 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
     pick=[UIButton buttonWithType:UIButtonTypeSystem];[pick setTitle:@"从文件导入 main.pak64" forState:UIControlStateNormal];[pick addTarget:self action:@selector(selectFile) forControlEvents:UIControlEventTouchUpInside];
     play=[UIButton buttonWithType:UIButtonTypeSystem];[play setTitle:@"开始游戏" forState:UIControlStateNormal];[play addTarget:self action:@selector(startGame) forControlEvents:UIControlEventTouchUpInside];
     id<MTLDevice> gpu = MTLCreateSystemDefaultDevice();
-    const BOOL supported = [gpu supportsFamily:MTLGPUFamilyApple6]
-        && gpu.argumentBuffersSupport == MTLArgumentBuffersTier2;
+    const BOOL supported = [gpu supportsFamily:MTLGPUFamilyApple5];
     BOOL bundled = [NSBundle.mainBundle URLForResource:@"main" withExtension:@"pak64"] != nil;
     if (bundled) {
         message.text = @"游戏资源已就绪";
         pick.hidden = YES;
     }
     if (!supported) {
-        message.text = @"此版本需要 A13 级或更新的 GPU，并支持 Metal Tier 2 纹理绑定。";
+        message.text = @"此版本需要 A12 级或更新的 GPU。";
         pick.enabled = NO;
     }
     play.enabled = supported && [NSFileManager.defaultManager fileExistsAtPath:gameArchive().path];
-    UIStackView* stack=[[UIStackView alloc] initWithArrangedSubviews:@[message,pick,play]];
+    UIStackView* stack=[[UIStackView alloc] initWithArrangedSubviews:@[message,pick]];
+    if (SupportsMetal4((__bridge void*)gpu)) {
+        metalMode = [[UISegmentedControl alloc] initWithItems:@[@"经典 Metal", @"Metal 4 呈现实验"]];
+        metalMode.selectedSegmentIndex = 1;
+        metalMode.accessibilityLabel = @"图形后端";
+        [stack addArrangedSubview:metalMode];
+    }
+    [stack addArrangedSubview:play];
     stack.axis=UILayoutConstraintAxisVertical;stack.spacing=12;stack.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:stack];[NSLayoutConstraint activateConstraints:@[[stack.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],[stack.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor]]];
 }
@@ -217,6 +225,8 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
     AVAudioSession* audio=AVAudioSession.sharedInstance;
     [audio setCategory:AVAudioSessionCategoryAmbient error:nil];[audio setActive:YES error:nil];
     play.enabled=NO;pick.enabled=NO;message.text=@"正在启动…";
+    metalMode.enabled = NO;
+    setenv("PVZ_METAL_MODE", metalMode && metalMode.selectedSegmentIndex == 1 ? "4" : "classic", 1);
     NSURL* data=[NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
     setenv("PVZ_APPDATA_DIR",data.path.fileSystemRepresentation,1);
     NSString* pak=gameArchive().path;setenv("PVZ_IOS_PAK",pak.fileSystemRepresentation,1);

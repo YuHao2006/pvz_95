@@ -9,6 +9,8 @@
 #include <array>
 #include <bitset>
 #include <cmath>
+#include <cstdlib>
+#include <string_view>
 #include <cstring>
 #include <limits>
 #include <stdexcept>
@@ -23,6 +25,143 @@ constexpr uint32_t Generated = 0x80000000u;
     throw std::runtime_error(std::string(operation) + ": " +
         (error ? error.localizedDescription.UTF8String : "Metal returned nil"));
 }
+
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+// The experimental path ports the final render pass first. The queues
+// exchange two event values so the classic scene can be retained and reused.
+class Metal4Presentation {
+    struct Frame {
+        id<MTL4CommandAllocator> allocator API_AVAILABLE(macos(26.0), ios(26.0));
+        id<MTLResidencySet> residency API_AVAILABLE(macos(26.0), ios(26.0));
+        id<MTLTexture> source;
+        id<CAMetalDrawable> drawable;
+        uint64_t completedValue = 0;
+    };
+    std::array<Frame, 2> frames;
+    id<MTL4CommandQueue> queue API_AVAILABLE(macos(26.0), ios(26.0));
+    id<MTL4CommandBuffer> buffer API_AVAILABLE(macos(26.0), ios(26.0));
+    id<MTL4ArgumentTable> bindings API_AVAILABLE(macos(26.0), ios(26.0));
+    id<MTLSharedEvent> event;
+    id<MTLRenderPipelineState> pipeline;
+    uint64_t lastCompletedValue = 0;
+    bool recorded = false;
+
+    void WaitFor(uint64_t value) const {
+        if (@available(macOS 26.0, iOS 26.0, *)) {
+            if (event.signaledValue < value && ![event waitUntilSignaledValue:value timeoutMS:10000])
+                throw std::runtime_error("Timed out waiting for Metal 4 presentation");
+        }
+    }
+
+public:
+    Metal4Presentation(id<MTLDevice> device, CAMetalLayer* layer, id<MTLLibrary> library) {
+        if (@available(macOS 26.0, iOS 26.0, *)) {
+            queue = [device newMTL4CommandQueue];
+            buffer = [device newCommandBuffer];
+            event = [device newSharedEvent];
+            if (!queue || !buffer || !event) MetalError(nil, "Create Metal 4 presentation resources");
+            [queue addResidencySet:layer.residencySet];
+
+            NSError* error = nil;
+            MTL4ArgumentTableDescriptor* table = [MTL4ArgumentTableDescriptor new];
+            table.maxTextureBindCount = 1;
+            table.maxSamplerStateBindCount = 1;
+            bindings = [device newArgumentTableWithDescriptor:table error:&error];
+            if (!bindings) MetalError(error, "Create Metal 4 presentation argument table");
+
+            id<MTL4Compiler> compiler = [device newCompilerWithDescriptor:[MTL4CompilerDescriptor new] error:&error];
+            if (!compiler) MetalError(error, "Create Metal 4 compiler");
+            MTL4LibraryFunctionDescriptor* vertex = [MTL4LibraryFunctionDescriptor new];
+            vertex.library = library;
+            vertex.name = @"pvz_present_vertex";
+            MTL4LibraryFunctionDescriptor* fragment = [MTL4LibraryFunctionDescriptor new];
+            fragment.library = library;
+            fragment.name = @"pvz_present_fragment";
+            MTL4RenderPipelineDescriptor* desc = [MTL4RenderPipelineDescriptor new];
+            desc.vertexFunctionDescriptor = vertex;
+            desc.fragmentFunctionDescriptor = fragment;
+            desc.colorAttachments[0].pixelFormat = layer.pixelFormat;
+            pipeline = [compiler newRenderPipelineStateWithDescriptor:desc compilerTaskOptions:nil error:&error];
+            if (!pipeline) MetalError(error, "Create Metal 4 presentation pipeline");
+
+            MTLResidencySetDescriptor* residencyDesc = [MTLResidencySetDescriptor new];
+            residencyDesc.initialCapacity = 1;
+            for (auto& frame : frames) {
+                frame.allocator = [device newCommandAllocator];
+                frame.residency = [device newResidencySetWithDescriptor:residencyDesc error:&error];
+                if (!frame.allocator || !frame.residency) MetalError(error, "Allocate Metal 4 frame state");
+                [queue addResidencySet:frame.residency];
+            }
+        }
+    }
+
+    bool Ready(unsigned index) const { return event.signaledValue >= frames[index].completedValue; }
+
+    void Recycle(unsigned index) {
+        auto& frame = frames[index];
+        WaitFor(frame.completedValue);
+        frame.drawable = nil;
+    }
+
+    void Wait() const { WaitFor(lastCompletedValue); }
+
+    void BeforeClassicCommands(id<MTLCommandBuffer> commands) const {
+        if (event.signaledValue < lastCompletedValue)
+            [commands encodeWaitForEvent:event value:lastCompletedValue];
+    }
+
+    void Record(unsigned index, id<MTLCommandBuffer> classic, id<CAMetalDrawable> drawable,
+        id<MTLTexture> source, id<MTLSamplerState> sampler, MTLViewport viewport, bool fullSurface) {
+        if (@available(macOS 26.0, iOS 26.0, *)) {
+            auto& frame = frames[index];
+            [frame.allocator reset];
+            if (frame.source != source) {
+                if (frame.source) [frame.residency removeAllocation:frame.source];
+                [frame.residency addAllocation:source];
+                [frame.residency commit];
+                frame.source = source;
+            }
+            [buffer beginCommandBufferWithAllocator:frame.allocator];
+            MTL4RenderPassDescriptor* desc = [MTL4RenderPassDescriptor new];
+            desc.colorAttachments[0].texture = drawable.texture;
+            desc.colorAttachments[0].loadAction = fullSurface ? MTLLoadActionDontCare : MTLLoadActionClear;
+            desc.colorAttachments[0].storeAction = MTLStoreActionStore;
+            desc.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+            id<MTL4RenderCommandEncoder> encoder = [buffer renderCommandEncoderWithDescriptor:desc];
+            if (!encoder) MetalError(nil, "Create Metal 4 presentation encoder");
+            [bindings setTexture:source.gpuResourceID atIndex:0];
+            [bindings setSamplerState:sampler.gpuResourceID atIndex:0];
+            [encoder setRenderPipelineState:pipeline];
+            [encoder setArgumentTable:bindings atStages:MTLRenderStageFragment];
+            [encoder setViewport:viewport];
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [encoder endEncoding];
+            [buffer endCommandBuffer];
+
+            frame.drawable = drawable;
+            [classic encodeSignalEvent:event value:lastCompletedValue + 1];
+            recorded = true;
+        }
+    }
+
+    void Submit(unsigned index) {
+        if (!recorded) return;
+        if (@available(macOS 26.0, iOS 26.0, *)) {
+            auto& frame = frames[index];
+            [queue waitForEvent:event value:lastCompletedValue + 1];
+            [queue waitForDrawable:frame.drawable];
+            id<MTL4CommandBuffer> submitted = buffer;
+            [queue commit:&submitted count:1];
+            [queue signalDrawable:frame.drawable];
+            [frame.drawable present];
+            lastCompletedValue += 2;
+            [queue signalEvent:event value:lastCompletedValue];
+            frame.completedValue = lastCompletedValue;
+            recorded = false;
+        }
+    }
+};
+#endif
 }
 struct MetalTexture {
     id<MTLTexture> resource;
@@ -55,6 +194,7 @@ struct MetalRenderer::Impl {
         std::array<NSUInteger, 4> scissor;
         bool coverage;
         bool quads;
+        const void* directTexture = nullptr;
 
         bool operator==(const DrawState&) const = default;
     };
@@ -96,23 +236,41 @@ struct MetalRenderer::Impl {
     bool causticQueued = false;
     unsigned long long causticTimeNs = 0;
     MetalTexture* causticTarget = nullptr;
+    bool directTextures = false;
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+    std::unique_ptr<Metal4Presentation> metal4;
+#endif
 
     Impl(MetalContext& c, int w, int h, const std::filesystem::path& directory)
         : context(c), device((__bridge id<MTLDevice>)c.device),
           queue((__bridge id<MTLCommandQueue>)c.queue), width(w), height(h) {
         Dimensions(w, h);
-        if (device.argumentBuffersSupport != MTLArgumentBuffersTier2)
-            throw std::runtime_error("Metal renderer requires Tier 2 argument buffers for its 4096-texture table");
-        const auto path = (directory / "game.metallib").string();
+        const char* forceDirect = std::getenv("PVZ_METAL_DIRECT");
+        directTextures = ![device supportsFamily:MTLGPUFamilyApple6] ||
+            device.argumentBuffersSupport != MTLArgumentBuffersTier2 ||
+            (forceDirect && std::string_view(forceDirect) == "1");
+        const auto path = (directory / (directTextures ? "game-direct.metallib" : "game.metallib")).string();
         NSString* name = [[NSString alloc] initWithBytes:path.data() length:path.size()
             encoding:NSUTF8StringEncoding];
         NSError* error = nil;
         library = [device newLibraryWithURL:[NSURL fileURLWithPath:name] error:&error];
         if (!library) MetalError(error, "Load game.metallib");
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        const char* mode = std::getenv("PVZ_METAL_MODE");
+        if ((!mode || std::string_view(mode) != "classic") && SupportsMetal4(c.device)) {
+            try {
+                metal4 = std::make_unique<Metal4Presentation>(device, (__bridge CAMetalLayer*)c.layer, library);
+            } catch (const std::exception& error) {
+                NSLog(@"Metal 4 initialization failed; using classic Metal: %s", error.what());
+            }
+        }
+#endif
         vertexFunction = Function(@"pvz_game_vertex");
         fragmentFunction = Function(@"pvz_game_fragment");
-        argumentEncoder = [fragmentFunction newArgumentEncoderWithBufferIndex:2];
-        if (!argumentEncoder) MetalError(nil, "Create Metal image argument encoder");
+        if (!directTextures) {
+            argumentEncoder = [fragmentFunction newArgumentEncoderWithBufferIndex:2];
+            if (!argumentEncoder) MetalError(nil, "Create Metal image argument encoder");
+        }
         std::vector<unsigned short> quadPattern(65536 / 4 * 6);
         for (unsigned int quad = 0; quad < 65536 / 4; ++quad) {
             const unsigned int vertex = quad * 4;
@@ -181,6 +339,12 @@ struct MetalRenderer::Impl {
         }
         for (auto& frame : frames)
             if (frame.submitted) [frame.submitted waitUntilCompleted];
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        if (metal4) {
+            try { metal4->Wait(); }
+            catch (const std::exception& error) { NSLog(@"%s", error.what()); }
+        }
+#endif
     }
     id<MTLFunction> Function(NSString* name) {
         id<MTLFunction> result = [library newFunctionWithName:name];
@@ -271,6 +435,9 @@ struct MetalRenderer::Impl {
             frame.submitted = nil;
             frame.resources = nil;
         }
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        if (metal4) metal4->Wait();
+#endif
         Completed();
     }
     void Begin() {
@@ -291,6 +458,9 @@ struct MetalRenderer::Impl {
         if (context.validation) desc.errorOptions = MTLCommandBufferErrorOptionEncoderExecutionStatus;
         commands = [queue commandBufferWithDescriptor:desc];
         if (!commands) MetalError(nil, "Allocate Metal command buffer");
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        if (metal4) metal4->BeforeClassicCommands(commands);
+#endif
         recordingResources = [NSMutableArray new];
     }
     void Keep(id object) {
@@ -305,6 +475,9 @@ struct MetalRenderer::Impl {
         frame.resources = recordingResources;
         recordingResources = nil;
         [frame.submitted commit];
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        if (metal4) metal4->Submit(frameIndex);
+#endif
         frameIndex = (frameIndex + 1) % frames.size();
         if (wait) Wait();
     }
@@ -330,6 +503,8 @@ struct MetalRenderer::Impl {
         [targetPass setVertexBuffer:stream offset:pendingDraw.firstVertex * sizeof(GpuVertex) atIndex:0];
         [targetPass setVertexBytes:&constants length:sizeof(constants) atIndex:1];
         [targetPass setFragmentBytes:&constants length:sizeof(constants) atIndex:1];
+        if (directTextures)
+            [targetPass setFragmentTexture:(__bridge id<MTLTexture>)state.directTexture atIndex:0];
         [targetPass setScissorRect:scissor];
         if (state.quads) {
             [targetPass drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:pendingDraw.vertexCount / 4 * 6
@@ -338,6 +513,16 @@ struct MetalRenderer::Impl {
             [targetPass drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:pendingDraw.vertexCount];
         }
         pendingDraw.vertexCount = 0;
+    }
+
+    void QueueDraw(const DrawState& state, size_t first, size_t count) {
+        if (pendingDraw.vertexCount && pendingDraw.state != state)
+            FlushPendingDraw();
+        if (!pendingDraw.vertexCount) {
+            pendingDraw.state = state;
+            pendingDraw.firstVertex = first;
+        }
+        pendingDraw.vertexCount += count;
     }
 
     void EndTargetPass() {
@@ -365,9 +550,12 @@ struct MetalRenderer::Impl {
         if (!targetPass) {
             // Allocate one argument buffer per pass. Unbound slots may be filled
             // during encoding, and bound slots stay immutable until submission.
-            id<MTLBuffer> arguments = DrawArguments();
-            std::memset(arguments.contents, 0, arguments.length);
-            [argumentEncoder setArgumentBuffer:arguments offset:0];
+            id<MTLBuffer> arguments = nil;
+            if (!directTextures) {
+                arguments = DrawArguments();
+                std::memset(arguments.contents, 0, arguments.length);
+                [argumentEncoder setArgumentBuffer:arguments offset:0];
+            }
             MTLRenderPassDescriptor* desc = [MTLRenderPassDescriptor renderPassDescriptor];
             desc.colorAttachments[0].texture = target->resource;
             desc.colorAttachments[0].loadAction = MTLLoadActionLoad;
@@ -378,7 +566,8 @@ struct MetalRenderer::Impl {
             passGenerated = target->generated;
             const MTLViewport viewport{0, 0, double(target->width), double(target->height), 0, 1};
             [targetPass setViewport:viewport];
-            [targetPass setFragmentBuffer:arguments offset:0 atIndex:2];
+            if (arguments)
+                [targetPass setFragmentBuffer:arguments offset:0 atIndex:2];
             for (unsigned i = 0; i < 4; ++i)
                 [targetPass setFragmentSamplerState:samplers[i] atIndex:i];
             Keep(arguments);
@@ -388,8 +577,10 @@ struct MetalRenderer::Impl {
         for (const auto& binding : bindings) {
             if (passTextures[binding.slot]) continue;
             id<MTLTexture> resource = binding.image->resource;
-            [argumentEncoder setTexture:resource atIndex:binding.slot];
-            [targetPass useResource:resource usage:MTLResourceUsageRead stages:MTLRenderStageFragment];
+            if (!directTextures) {
+                [argumentEncoder setTexture:resource atIndex:binding.slot];
+                [targetPass useResource:resource usage:MTLResourceUsageRead stages:MTLRenderStageFragment];
+            }
             Keep(resource);
             passSlots.push_back(binding.slot);
             passTextures[binding.slot] = (__bridge const void*)resource;
@@ -566,15 +757,27 @@ struct MetalRenderer::Impl {
         for (const auto& binding : drawBindings)
             MarkSampled(binding.image);
 
-        const DrawState state{blend, {NSUInteger(left), NSUInteger(top),
+        DrawState state{blend, {NSUInteger(left), NSUInteger(top),
             NSUInteger(right - left), NSUInteger(bottom - top)}, coverage, quads};
-        if (pendingDraw.vertexCount && pendingDraw.state != state)
-            FlushPendingDraw();
-        if (!pendingDraw.vertexCount) {
-            pendingDraw.state = state;
-            pendingDraw.firstVertex = firstVertex;
+        if (directTextures) {
+            const size_t primitiveSize = quads ? 4 : 3;
+            for (size_t first = 0; first < vertices.size();) {
+                const auto slot = vertices[first].slot & (SlotCount - 1);
+                size_t end = first;
+                do {
+                    for (size_t i = 1; i < primitiveSize; ++i)
+                        if ((vertices[end + i].slot & (SlotCount - 1)) != slot)
+                            throw std::invalid_argument("A Metal Direct primitive must use one texture");
+                    end += primitiveSize;
+                } while (end < vertices.size() && (vertices[end].slot & (SlotCount - 1)) == slot);
+                const auto binding = std::ranges::find(drawBindings, slot, &TextureBinding::slot);
+                state.directTexture = (__bridge const void*)binding->image->resource;
+                QueueDraw(state, firstVertex + first, end - first);
+                first = end;
+            }
+        } else {
+            QueueDraw(state, firstVertex, vertices.size());
         }
-        pendingDraw.vertexCount += vertices.size();
         frame.vertexCount += vertices.size();
     }
     bool Present() {
@@ -582,6 +785,9 @@ struct MetalRenderer::Impl {
         context.RecreateSwapchain();
         if (context.surfaceSuspended) return false;
         CAMetalLayer* layer = (__bridge CAMetalLayer*)context.layer;
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        if (metal4) metal4->Recycle(frameIndex);
+#endif
         id<CAMetalDrawable> drawable = [layer nextDrawable];
         if (!drawable) return false;
         Begin();
@@ -589,6 +795,14 @@ struct MetalRenderer::Impl {
         const int width = int(drawable.texture.width), height = int(drawable.texture.height);
         const auto rectangle = Rectangle(width, height);
         const bool fullSurface = rectangle.width == width && rectangle.height == height;
+        const MTLViewport viewport{double(rectangle.x), double(rectangle.y),
+            double(rectangle.width), double(rectangle.height), 0, 1};
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        if (metal4) {
+            metal4->Record(frameIndex, commands, drawable, source, samplers[1], viewport, fullSurface);
+            return true;
+        }
+#endif
         MTLRenderPassDescriptor* desc = [MTLRenderPassDescriptor renderPassDescriptor];
         desc.colorAttachments[0].texture = drawable.texture;
         desc.colorAttachments[0].loadAction = fullSurface ? MTLLoadActionDontCare : MTLLoadActionClear;
@@ -599,8 +813,6 @@ struct MetalRenderer::Impl {
         [encoder setRenderPipelineState:presentPipeline];
         [encoder setFragmentTexture:source atIndex:0];
         [encoder setFragmentSamplerState:samplers[1] atIndex:0];
-        const MTLViewport viewport{double(rectangle.x), double(rectangle.y),
-            double(rectangle.width), double(rectangle.height), 0, 1};
         [encoder setViewport:viewport];
         [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [encoder endEncoding];
@@ -965,6 +1177,9 @@ bool MetalRenderer::BeginScene() {
     s.context.RecreateSwapchain();
     if (!s.renderImage && s.context.surfaceSuspended) return false;
     if (!s.renderImage && !s.commands) {
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+        if (s.metal4 && !s.metal4->Ready(s.frameIndex)) return false;
+#endif
         const auto& frame = s.frames[s.frameIndex];
         if (frame.submitted) {
             const auto status = frame.submitted.status;
@@ -1021,6 +1236,8 @@ void MetalRenderer::SubmitPool(MetalTexture* texture, const GpuPoolParams& p) {
     const std::array bindings{Impl::TextureBinding{source->slot, source}};
     id<MTLRenderCommandEncoder> encoder = s.TargetPass(target, bindings);
     s.FlushPendingDraw();
+    if (s.directTextures)
+        [encoder setFragmentTexture:source->resource atIndex:0];
     const MetalSceneConstants scene{float(target->drawingWidth), float(target->drawingHeight),
         target->generated ? 1u : 0u, 0u};
     constexpr uint32_t filters = GpuVertex::kIndependentColorFilter |

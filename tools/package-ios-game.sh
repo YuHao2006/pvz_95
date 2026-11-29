@@ -16,6 +16,9 @@ cp "$exe" "$app/pvz_perf"
 metal=$(find "$release" -name game.metallib -print -quit)
 test -s "$metal"
 cp "$metal" "$app/shaders/"
+direct="$(dirname "$metal")/game-direct.metallib"
+test -s "$direct"
+cp "$direct" "$app/shaders/"
 if [ -f "$release/scale.json" ]; then cp "$release/scale.json" "$app/"; fi
 ditto "$framework" "$app/Frameworks/bass.framework"
 lipo "$framework/bass" -thin arm64 -output "$app/Frameworks/bass.framework/bass"

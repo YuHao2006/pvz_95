@@ -4,11 +4,13 @@ using namespace metal;
 
 // Native MSL port of d3d12/shaders/game.hlsl and vulkan/shaders/game_ps.frag.
 // All textures contain encoded UNORM RGB, including the scene render target.
+#ifndef PVZ_METAL_DIRECT_ONLY
 // Use Tier 2 argument buffers, with 4096 encoded texture descriptors at ID 0.
 struct MetalGameImages
 {
     array<texture2d<float>, 4096> images [[id(0)]];
 };
+#endif
 
 struct MetalGameVaryings
 {
@@ -175,15 +177,10 @@ static float4 pvz_filter_sample(float4 source, unsigned int slot, bool straight)
     return source;
 }
 
-fragment float4 pvz_game_fragment(MetalGameVaryings input [[stage_in]],
-    constant MetalSceneConstants& scene [[buffer(1)]],
-    constant MetalGameImages& resources [[buffer(2)]],
-    array<sampler, 4> samplers [[sampler(0)]])
+static float4 pvz_shade_fragment(MetalGameVaryings input,
+    constant MetalSceneConstants& scene, float4 source)
 {
     const unsigned int slot = input.slot;
-    const unsigned int samplerIndex = input.samplerIndex;
-    const unsigned int index = slot & 0xfffu;
-    float4 source = resources.images[index].sample(samplers[samplerIndex], input.uv);
     if ((slot & 0x04000000u) != 0u)
         source.a = 1.0f;
     if (scene.coverageInput != 0u)
@@ -202,6 +199,25 @@ fragment float4 pvz_game_fragment(MetalGameVaryings input [[stage_in]],
         return float4(source.rgb * input.color.rgb * input.color.a, source.a * input.color.a);
     return source * input.color;
 }
+
+#ifndef PVZ_METAL_DIRECT_ONLY
+fragment float4 pvz_game_fragment(MetalGameVaryings input [[stage_in]],
+    constant MetalSceneConstants& scene [[buffer(1)]],
+    constant MetalGameImages& resources [[buffer(2)]],
+    array<sampler, 4> samplers [[sampler(0)]])
+{
+    return pvz_shade_fragment(input, scene,
+        resources.images[input.slot & 0xfffu].sample(samplers[input.samplerIndex], input.uv));
+}
+#else
+fragment float4 pvz_game_fragment(MetalGameVaryings input [[stage_in]],
+    constant MetalSceneConstants& scene [[buffer(1)]],
+    texture2d<float> image [[texture(0)]],
+    array<sampler, 4> samplers [[sampler(0)]])
+{
+    return pvz_shade_fragment(input, scene, image.sample(samplers[input.samplerIndex], input.uv));
+}
+#endif
 
 struct MetalPresentVaryings
 {

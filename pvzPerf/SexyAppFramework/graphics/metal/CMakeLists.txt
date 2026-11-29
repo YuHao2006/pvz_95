@@ -45,7 +45,21 @@ add_custom_command(OUTPUT "${shaderDirectory}/game.metallib"
         -o "${shaderDirectory}/game.metallib"
     DEPENDS ${metalObjects}
     VERBATIM)
-add_custom_target(sexy_metal_shaders DEPENDS "${shaderDirectory}/game.metallib")
+set(metalDirectObjects ${metalObjects})
+list(REMOVE_ITEM metalDirectObjects "${shaderDirectory}/game.air")
+set(metalDirectObject "${shaderDirectory}/game_direct.air")
+add_custom_command(OUTPUT "${metalDirectObject}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${shaderDirectory}"
+    COMMAND "${PVZ_XCRUN}" -sdk "${metalSdk}" metal ${metalTargetArgs} -std=metal3.0 -fno-fast-math
+        -DPVZ_METAL_DIRECT_ONLY=1 -c "${CMAKE_CURRENT_SOURCE_DIR}/shaders/game.metal" -o "${metalDirectObject}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/game.metal" "${CMAKE_CURRENT_SOURCE_DIR}/MetalShaderTypes.h"
+    VERBATIM)
+add_custom_command(OUTPUT "${shaderDirectory}/game-direct.metallib"
+    COMMAND "${PVZ_XCRUN}" -sdk "${metalSdk}" metallib ${metalDirectObjects} "${metalDirectObject}"
+        -o "${shaderDirectory}/game-direct.metallib"
+    DEPENDS ${metalDirectObjects} "${metalDirectObject}"
+    VERBATIM)
+add_custom_target(sexy_metal_shaders DEPENDS "${shaderDirectory}/game.metallib" "${shaderDirectory}/game-direct.metallib")
 add_library(sexy_metal STATIC MetalContext.mm MetalRenderer.mm)
 target_sources(sexy_metal PRIVATE ../PoolMesh.cpp)
 target_compile_features(sexy_metal PUBLIC cxx_std_23)

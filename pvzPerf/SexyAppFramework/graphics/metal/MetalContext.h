@@ -6,6 +6,7 @@
 #include <string>
 
 namespace Sexy {
+bool SupportsMetal4(void* device);
 // Cocoa owns the window and layer. All GPU calls use the render thread.
 class MetalContext final {
     struct Impl;
