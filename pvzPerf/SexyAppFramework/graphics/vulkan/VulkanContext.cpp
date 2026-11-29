@@ -625,7 +625,7 @@ void VulkanContext::CreateSurfaceAssets() {
                 "vkEnumerateDeviceExtensionProperties", [](uint32_t* count, VkExtensionProperties* values) {
                     return vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, count, values);
                 });
-            displayTimingEnabled = std::ranges::any_of(extensions, [](const auto& extension) {
+            displayTimingEnabled = std::any_of(extensions.begin(), extensions.end(), [](const auto& extension) {
                 return std::strcmp(extension.extensionName, VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME) == 0;
             });
             if (displayTimingEnabled) requiredExtensions.push_back(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
