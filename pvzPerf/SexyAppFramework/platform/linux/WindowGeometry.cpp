@@ -9,11 +9,11 @@ NativeClientExtent QueryNativeClientExtent(NativeWindowHandle window) {
 }
 }
 #elif defined(__ANDROID__)
-#include <android/native_window.h>
+#include "SexyAppFramework/platform/android/AndroidWindow.h"
 
 namespace Sexy {
 NativeClientExtent QueryNativeClientExtent(NativeWindowHandle window) {
-    return {ANativeWindow_getWidth(window), ANativeWindow_getHeight(window)};
+    return QueryAndroidViewExtent(window);
 }
 }
 #else

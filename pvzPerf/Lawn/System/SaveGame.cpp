@@ -1,4 +1,3 @@
-#include "SexyAppFramework/platform/ApplicationHost.h"
 #include "ReanimClock.h"
 #include "Music.h"
 #include "SaveGame.h"
@@ -1109,7 +1108,7 @@ static bool LoadDat64FromBuffer(Board* theBoard, Buffer& aFileBuffer, const std:
 			"Saved game needs a format upgrade:\n%s\n\n"
 			"This file uses DAT64 v%u.%u (schema 0x%08X);\n"
 			"this build reads DAT64 v%u.%u (schema 0x%08X).\n"
-			"Use the bundled save converter to create a current-format copy.\n"
+			"Use the standalone save converter to create a current-format copy.\n"
 			"This load attempt has not changed the original file.\n"
 			"A new game will not be started over this save.",
 			theFilePath.c_str(), aVersion, aMinor, aSchemaID, LevelSaveFormat::DAT64_VERSION,
@@ -1181,26 +1180,6 @@ bool LawnLoadGame(Board* theBoard, const std::string& theFilePath)
 		return false;
 	}
 
-    // Inspect only the file header. The converter is platform-owned and never
-    // sees live game objects. Desktop/Web leave historical files untouched.
-    const std::span file(aFileBuffer.GetDataPtr(), static_cast<std::size_t>(aFileBuffer.GetDataLen()));
-    if (LevelSaveFormat::IsSupportedDat64Header(file) && file[8] == 4)
-    {
-        try
-        {
-            if (Sexy::HostUpgradeLevelSaveFile(theFilePath))
-            {
-                aFileBuffer.Clear();
-                if (!gSexyAppBase->ReadBufferFromFile(theFilePath, &aFileBuffer, false))
-                    throw std::runtime_error("Cannot read upgraded save: " + theFilePath);
-            }
-        }
-        catch (const std::exception& error)
-        {
-            // TryLoadGame must detach the unfinished Board before shutdown can save.
-            throw SaveGameUpgradeRequired(error.what());
-        }
-    }
 	return LoadDat64FromBuffer(theBoard, aFileBuffer, theFilePath);
 }
 

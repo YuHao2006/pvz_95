@@ -8,7 +8,6 @@ param(
     [ValidateSet('','2x','4x')][string]$TexturePack = '',
     [string]$BassLibrary,
     [string]$X86BassLibrary,
-    [string]$X86SaveUpgradeLibrary,
     [string]$OutputDirectory,
     [string]$JavaHome = $env:JAVA_HOME,
     [ValidateSet('Debug','Release')][string]$Configuration = 'Release',
@@ -20,10 +19,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $project = Join-Path $root 'android'
-$compatibility = !$TexturePack
 $resolution = switch ($TexturePack) { '2x' { '1200p' } '4x' { '2400p' } default { '600p' } }
 $platform = "$resolution-universal"
-$minSdk = if ($compatibility) { 24 } else { 34 }
+$minSdk = 24
 if (!$OutputDirectory) {
     $OutputDirectory = & "$PSScriptRoot/workspace-path.ps1" 'releaseRoot' 'android-universal' -Fallback 'out/distribution'
 }
@@ -50,19 +48,16 @@ function Get-AndroidBuild([string]$Path, [string]$Abi, [bool]$Legacy) {
     if ($cache -notmatch "(?m)^ANDROID_ABI:[^=]+=$([regex]::Escape($Abi))\r?$") { throw "Wrong Android ABI in $dir." }
     if (($cache -match '(?m)^PVZ_VULKAN_LEGACY:BOOL=ON\r?$') -ne $Legacy) { throw "Wrong Vulkan build in $dir." }
     $api = [regex]::Match($cache, '(?m)^ANDROID_PLATFORM:[^=]+=android-(\d+)\r?$')
-    $maxApi = if ($Legacy) { 24 } elseif ($compatibility) { 29 } else { $minSdk }
+    $maxApi = if ($Legacy) { 24 } else { 29 }
     if (!$api.Success -or [int]$api.Groups[1].Value -gt $maxApi) { throw "The native build in $dir must target API $maxApi or lower." }
     [pscustomobject]@{ Output = Join-Path $dir 'Release'; Abi = $Abi; Legacy = $Legacy; Hdr = $cache -match '(?m)^PVZ_ANDROID_HDR_TEST:BOOL=ON\r?$' }
 }
 
 $arm = Get-AndroidBuild $BuildDirectory 'arm64-v8a' $false
 $x86 = Get-AndroidBuild $X86BuildDirectory 'x86_64' $false
-$builds = @($arm,$x86)
-if ($compatibility) {
-    $armCompat = Get-AndroidBuild $CompatibilityBuildDirectory 'arm64-v8a' $true
-    $x86Compat = Get-AndroidBuild $X86CompatibilityBuildDirectory 'x86_64' $true
-    $builds += @($armCompat,$x86Compat)
-}
+$armCompat = Get-AndroidBuild $CompatibilityBuildDirectory 'arm64-v8a' $true
+$x86Compat = Get-AndroidBuild $X86CompatibilityBuildDirectory 'x86_64' $true
+$builds = @($arm,$x86,$armCompat,$x86Compat)
 if ($arm.Hdr -ne $x86.Hdr) { throw 'The modern builds must agree on the Android HDR test option.' }
 if (!$WithoutPak) {
     if (!$PakFile) { $PakFile = Join-Path $arm.Output 'main.pak64' }
@@ -70,9 +65,7 @@ if (!$WithoutPak) {
 }
 if (!$BassLibrary) { $BassLibrary = Join-Path $project 'app/src/main/jniLibs/arm64-v8a/libbass.so' }
 if (!$X86BassLibrary) { $X86BassLibrary = Join-Path $project 'app/src/main/jniLibs/x86_64/libbass.so' }
-if (!$X86SaveUpgradeLibrary) { $X86SaveUpgradeLibrary = Join-Path $root 'tools/bin/android-x86_64/libpvz_dfu.so' }
 $bass = @{ 'arm64-v8a' = $BassLibrary; 'x86_64' = $X86BassLibrary }
-$dfu = @{ 'arm64-v8a' = (Join-Path $root 'tools/bin/android-arm64/libpvz_dfu.so'); 'x86_64' = $X86SaveUpgradeLibrary }
 
 function Copy-ShaderSet($First, $Second, [string]$Destination) {
     $src = Join-Path $First.Output 'shaders'
@@ -96,11 +89,11 @@ $staging = Join-Path ([IO.Path]::GetTempPath()) ("pvz-apk-" + [guid]::NewGuid().
 $assetDir = Join-Path $staging 'assets'
 $bundledAssets = Join-Path $assetDir 'bundled-saves'
 $bundledNames = @('users.dat','user1.dat64','game1_58.dat64')
-$expected = @('assets/shaders/game_ps.spv','assets/save-editor/save-editor.html',
+$expected = @('assets/shaders/game_ps.spv','assets/save-editor/save-editor.html',`
     'assets/save-editor/android-save-host.js','assets/save-editor/save-tool-worker.js') +
     @($bundledNames | ForEach-Object { "assets/bundled-saves/$_" })
 $hdrTest = $arm.Hdr.ToString().ToLowerInvariant()
-$compatibilityFlag = $compatibility.ToString().ToLowerInvariant()
+$highResolutionFlag = ([bool]$TexturePack).ToString().ToLowerInvariant()
 New-Item -ItemType Directory -Path $bundledAssets -Force | Out-Null
 try {
     foreach ($name in $bundledNames) {
@@ -110,7 +103,7 @@ try {
         Copy-Item -LiteralPath $PakFile -Destination (Join-Path $assetDir 'main.pak64')
         $expected += 'assets/main.pak64'
     }
-    if ($compatibility) {
+    if (!$TexturePack) {
         Copy-Item -LiteralPath (Join-Path $root 'pvzPerf/SexyAppFramework/platform/android/default-scale.json') -Destination (Join-Path $assetDir 'scale.json')
         $expected += 'assets/scale.json'
     } else {
@@ -120,10 +113,8 @@ try {
         $expected += 'assets/settings.json'
     }
     Copy-ShaderSet $arm $x86 (Join-Path $assetDir 'shaders')
-    if ($compatibility) {
-        Copy-ShaderSet $armCompat $x86Compat (Join-Path $assetDir 'shaders-vk10')
-        $expected += 'assets/shaders-vk10/game_ps.spv'
-    }
+    Copy-ShaderSet $armCompat $x86Compat (Join-Path $assetDir 'shaders-vk10')
+    $expected += 'assets/shaders-vk10/game_ps.spv'
     foreach ($build in $builds) {
         $jni = Join-Path $staging "jniLibs/$($build.Abi)"
         New-Item -ItemType Directory -Path $jni -Force | Out-Null
@@ -132,8 +123,7 @@ try {
         $expected += "lib/$($build.Abi)/$name"
         if (!$build.Legacy) {
             Copy-Item -LiteralPath $bass[$build.Abi] -Destination (Join-Path $jni 'libbass.so')
-            Copy-Item -LiteralPath $dfu[$build.Abi] -Destination (Join-Path $jni 'libpvz_dfu.so')
-            $expected += @("lib/$($build.Abi)/libbass.so","lib/$($build.Abi)/libpvz_dfu.so")
+            $expected += "lib/$($build.Abi)/libbass.so"
         }
     }
     $gradle = Get-Command gradlew.bat -ErrorAction SilentlyContinue
@@ -162,7 +152,7 @@ try {
     Push-Location $project
     try {
         $arguments = @(":app:assemble$Configuration", "-PpvzMinSdk=$minSdk", "-PpvzStagingDir=$staging",
-            "-PpvzHdrTest=$hdrTest", "-PpvzVulkanCompatibility=$compatibilityFlag", "-PpvzBundledPak=$((!$WithoutPak).ToString().ToLowerInvariant())")
+            "-PpvzHdrTest=$hdrTest", "-PpvzVulkanCompatibility=true", "-PpvzHighResolution=$highResolutionFlag")
         & $gradle @arguments
         if ($LASTEXITCODE) { throw "Gradle failed with exit code $LASTEXITCODE" }
         $apkDirectory = Join-Path $staging "build/outputs/apk/$($Configuration.ToLowerInvariant())"

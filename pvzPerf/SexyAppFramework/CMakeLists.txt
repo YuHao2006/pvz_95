@@ -290,9 +290,6 @@ target_sources(${PROJECT_NAME} PRIVATE
     "LawnProject.rc"
 )
 
-if(WIN32)
-    target_sources(${PROJECT_NAME} PRIVATE "platform/windows/WindowsSaveUpgrade.cpp")
-endif()
 
 if(PVZ_HARMONY)
     get_target_property(_PVZ_GAME_SOURCES ${PROJECT_NAME} SOURCES)
@@ -314,7 +311,7 @@ if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android")
     set_property(TARGET ${PROJECT_NAME} PROPERTY SOURCES "${_PVZ_GAME_SOURCES}")
     target_sources(${PROJECT_NAME} PRIVATE
         "platform/android/AndroidMain.cpp"
-        "platform/android/AndroidSaveUpgrade.cpp"
+
         "platform/android/AndroidWindow.h")
     set(_PVZ_ANDROID_NDK "${CMAKE_ANDROID_NDK}")
     if(NOT _PVZ_ANDROID_NDK)

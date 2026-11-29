@@ -53,6 +53,8 @@ void SexyAppBase::MakeWindow()
     };
     init.resolution = mResolution;
 #if defined(__ANDROID__)
+    if (AndroidFrameTimelineAvailable())
+        init.desiredPresentTime = &TakeAndroidDesiredPresentTime;
     mScaleHDREnabled = false;
 #endif
     mGpuContext = std::make_unique<GpuContext>(init, mHWnd, swapchain);

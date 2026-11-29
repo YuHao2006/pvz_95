@@ -1,4 +1,3 @@
-const levelName=/^game[1-9]\d*_(\d+)\.dat64$/;
 const originalName=/^(?:game[1-9]\d*_\d+\.dat64|user[1-9]\d*\.dat64|users\.dat)$/;
 const exportName=/^(?:game[1-9]\d*_\d+\.dat64|user[1-9]\d*\.dat64|users\.dat)(?:\.before-survival-repair|\.before-text-restore-\d+)?$/;
 export function saveAsText(name,bytes){
@@ -30,55 +29,38 @@ export function savesFromText(text){
 // this adapter supplies files and persists a validated replacement while stopped.
 export function connectSaveMaintenance({module,root,ready,idle,running,setActive,sync,tools}){
  const $=id=>document.getElementById(id),dialog=$('save-maintenance-dialog'),select=$('maintenance-save');
- const repair=$('maintenance-repair'),text=$('maintenance-text'),status=$('maintenance-status');
+ const text=$('maintenance-text'),status=$('maintenance-status');
  let operation='text',busy=false,importedBinary=null,readGeneration=0;
- const available=()=>module.FS.readdir(root).filter(name=>(operation==='repair'?levelName:exportName).test(name)).sort();
+ const available=()=>module.FS.readdir(root).filter(name=>exportName.test(name)).sort();
  const read=()=>{const name=select.value;if(!available().includes(name))throw Error('请选择有效存档');return module.FS.readFile(root+'/'+name).slice()};
  function showText(){
   if(operation==='text'&&select.value==='all'){
    const files=available().filter(name=>originalName.test(name)).map(name=>JSON.parse(saveAsText(name,module.FS.readFile(root+'/'+name))).files[0]);
    text.value=JSON.stringify({format:'pvz-save-export-v1',files},null,2);
   }else text.value=operation==='text'&&select.value?saveAsText(select.value,read()):'';
-  text.hidden=operation==='repair';text.readOnly=operation!=='restore';
+  text.readOnly=operation!=='restore';
   $('maintenance-export-actions').hidden=operation!=='text';$('maintenance-restore-actions').hidden=operation!=='restore';
-  $('maintenance-file-field').hidden=operation==='restore';repair.disabled=!select.value;
+  $('maintenance-file-field').hidden=operation==='restore';
   $('maintenance-download-binary').disabled=!select.value||select.value==='all';
  }
  async function open(kind){
   if(!ready()||running()||!idle())return;
   operation=kind;++readGeneration;setActive(true);
   try{
-   $('maintenance-title').textContent=kind==='repair'?'无尽换轮卡档修复':kind==='restore'?'恢复存档（DAT64／文本）':'导出存档（DAT64／文本）';
-   $('maintenance-description').textContent=kind==='repair'?'仅修复上一轮结束后无法进入选卡的已知状态，保留阵型、阳光、随机数种子和进度。修复前保留原档副本。':kind==='restore'?'选择 DAT64／用户资料文件、之前导出的 TXT，或粘贴完整存档文本。校验通过后覆盖同名存档，其他存档保留。覆盖前保留原档副本。':'可直接保存原始存档文件，也可复制完整文本或分享 TXT，方便下载受限的手机。请勿截断文本。关卡存档不会上传云端。';
+   $('maintenance-title').textContent=kind==='restore'?'恢复存档（DAT64／文本）':'导出存档（DAT64／文本）';
+   $('maintenance-description').textContent=kind==='restore'?'选择 DAT64／用户资料文件、之前导出的 TXT，或粘贴完整存档文本。校验通过后覆盖同名存档，其他存档保留。覆盖前保留原档副本。':'可直接保存原始存档文件，也可复制完整文本或分享 TXT，方便下载受限的手机。请勿截断文本。关卡存档不会上传云端。';
    select.replaceChildren(...available().map(name=>new Option(name,name)));
    if(kind==='text'&&select.options.length)select.add(new Option('全部用户资料与关卡（不含修复前副本）','all'));
    if([...select.options].some(option=>option.value==='game1_58.dat64'))select.value='game1_58.dat64';
-   status.textContent=kind==='restore'?'':select.value?'':'当前浏览器没有可用存档。';repair.hidden=kind!=='repair';
+   status.textContent=kind==='restore'?'':select.value?'':'当前浏览器没有可用存档。';
    $('maintenance-overwrite').checked=false;$('maintenance-restore').disabled=true;$('maintenance-import-file').value='';
    importedBinary=null;$('maintenance-target-name').value='';$('maintenance-target-name').disabled=true;
    showText();dialog.showModal();
   }catch(error){status.textContent=error.message;setActive(false)}
  }
- $('repair-level-save').onclick=()=>open('repair');$('export-save-text').onclick=()=>open('text');
+ $('export-save-text').onclick=()=>open('text');
  $('restore-save-text').onclick=()=>open('restore');
  select.onchange=()=>{status.textContent='';showText()};
- repair.onclick=async()=>{
-  if(busy||running()||!ready())return;
-  busy=true;repair.disabled=true;select.disabled=true;$('maintenance-close').disabled=true;status.textContent='正在检查存档…';
-  const name=select.value;let before,backupCreated=false,written=false;
-  try{
-   before=read();const saveTools=await tools;
-   const result=await saveTools.runSaveTool({op:'repair-survival-transition',mode:Number(levelName.exec(name)[1])},before);
-   if(!result.bytes){status.textContent='没有发现已知的换轮卡档状态，原档未改动。';return}
-   const backup=root+'/'+name+'.before-survival-repair';
-   if(!module.FS.analyzePath(backup).exists){module.FS.writeFile(backup,before);backupCreated=true}
-   module.FS.writeFile(root+'/'+name,result.bytes);written=true;await sync();
-   status.textContent='已修复。继续关卡后会正常进入下一轮选卡。原档副本可在“存档转文本导出”中选择。';
-  }catch(error){
-   if(written){module.FS.writeFile(root+'/'+name,before);if(backupCreated)module.FS.unlink(root+'/'+name+'.before-survival-repair');try{await sync()}catch{}}
-   status.textContent='修复未完成，原档已保留：'+error.message;
-  }finally{(await tools).releaseSaveTools();busy=false;repair.disabled=!select.value;select.disabled=false;$('maintenance-close').disabled=false}
- };
  const restoreEnabled=()=>{$('maintenance-restore').disabled=busy||!$('maintenance-overwrite').checked||!text.value.trim()};
  text.oninput=()=>{++readGeneration;importedBinary=null;$('maintenance-target-name').disabled=true;restoreEnabled()};$('maintenance-overwrite').onchange=restoreEnabled;
  const binaryText=()=>{

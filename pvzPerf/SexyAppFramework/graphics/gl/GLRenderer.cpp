@@ -12,6 +12,22 @@
 namespace Sexy {
 using namespace GL3;
 
+static void SetBoundTextureSampling(GLTexture& texture, unsigned int sampler)
+{
+    const unsigned int changed = texture.sampler ^ sampler;
+    if (changed & 1U) {
+        const int filter = (sampler & 1U) ? GL_LINEAR : GL_NEAREST;
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+    }
+    if (changed & 2U) {
+        const int wrap = (sampler & 2U) ? GL_REPEAT : GL_CLAMP_TO_EDGE;
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+    }
+    texture.sampler = sampler;
+}
+
 GLTexture::~GLTexture()
 {
     if (framebuffer) glDeleteFramebuffers(1, &framebuffer);
@@ -245,15 +261,8 @@ void GLRenderer::Impl::Flush()
         }
         if(!previousBatch||batch.texture!=previousBatch->texture)
             glBindTexture(GL_TEXTURE_2D,batch.texture->image);
-        if(batch.sprite && batch.texture->sampler!=batch.sampler) {
-            const int filter=(batch.sampler&1U)?GL_LINEAR:GL_NEAREST;
-            const int wrap=(batch.sampler&2U)?GL_REPEAT:GL_CLAMP_TO_EDGE;
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,filter);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,filter);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,wrap);
-            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,wrap);
-            batch.texture->sampler=batch.sampler;
-        }
+        if(batch.sprite && batch.texture->sampler!=batch.sampler)
+            SetBoundTextureSampling(*batch.texture,batch.sampler);
         if(!previousBatch||batch.clip.x!=previousBatch->clip.x||batch.clip.y!=previousBatch->clip.y||
             batch.clip.width!=previousBatch->clip.width||batch.clip.height!=previousBatch->clip.height) {
             const int logicalWidth = selected ? selected->drawingWidth : width;
@@ -696,13 +705,8 @@ bool GLRenderer::Impl::Present()
     glViewport(rect.x, context.height - rect.y - rect.height, rect.width, rect.height);
     glUseProgram(presentProgram); glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, scene->image);
-    if (scene->sampler != 1) {
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        scene->sampler = 1;
-    }
+    if (scene->sampler != 1)
+        SetBoundTextureSampling(*scene, 1);
     glUniform1i(presentUniforms[uImage], 0);
     Quad(); Check("Present retained OpenGL scene"); context.Present();
     return true;

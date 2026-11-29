@@ -532,21 +532,28 @@ struct MetalRenderer::Impl {
         drawBindings.clear();
         std::bitset<SlotCount> used;
         bool feedback = false;
+        uint32_t lastSlot = SlotCount;
+        uint32_t sourceFlags = 0;
         for (size_t i = 0; i < vertices.size(); ++i) {
             const auto& vertex = vertices[i];
             const uint32_t slot = vertex.slot & (SlotCount - 1);
-            auto* source = owners[slot];
-            if ((vertex.slot & ~0xfc000fffu) || vertex.sampler > 3 || !source)
+            if ((vertex.slot & ~0xfc000fffu) || vertex.sampler > 3)
                 throw std::invalid_argument("Invalid Metal vertex texture slot or sampler");
-            if (!used.test(slot)) {
-                drawBindings.push_back({slot, source});
-                used.set(slot);
-                feedback |= source == target;
+            if (slot != lastSlot) {
+                auto* source = owners[slot];
+                if (!source)
+                    throw std::invalid_argument("Invalid Metal vertex texture slot or sampler");
+                if (!used.test(slot)) {
+                    drawBindings.push_back({slot, source});
+                    used.set(slot);
+                    feedback |= source == target;
+                }
+                lastSlot = slot;
+                sourceFlags = (source->generated ? Generated : 0) |
+                    (source->opaque ? GpuVertex::kOpaqueInput : 0);
             }
             copied[i] = vertex;
-            copied[i].slot = slot | (vertex.slot & filters) |
-                (source->generated ? Generated : 0) |
-                (source->opaque ? GpuVertex::kOpaqueInput : 0);
+            copied[i].slot = slot | (vertex.slot & filters) | sourceFlags;
         }
 
         if (feedback || WasSampled(target)) {

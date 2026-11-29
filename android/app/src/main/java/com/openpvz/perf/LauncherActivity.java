@@ -1,6 +1,7 @@
 package com.openpvz.perf;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.FeatureInfo;
@@ -46,14 +47,19 @@ public final class LauncherActivity extends Activity {
     private SharedPreferences preferences;
     private RadioGroup renderers;
     private static final int PICK_PAK = 71;
+    private static final String PAK_NAME = "main.pak64";
+    private static final String PAK_PROMPT_SHOWN = "pakPromptShown";
     private Button start;
-    private Button importPak;
+    private boolean bundledPak;
+    private boolean pakPromptShown;
     private boolean importing;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         preferences = getSharedPreferences("launcher", MODE_PRIVATE);
+        bundledPak = hasBundledPak();
+        pakPromptShown = state != null && state.getBoolean(PAK_PROMPT_SHOWN);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -75,7 +81,6 @@ public final class LauncherActivity extends Activity {
         });
         scroll.addView(frame);
         setContentView(scroll);
-        updateButtons();
     }
 
     private LinearLayout createContent() {
@@ -124,14 +129,6 @@ public final class LauncherActivity extends Activity {
         start.setOnClickListener(view -> launchGame());
         spaced(content, start, 14);
 
-        if (!BuildConfig.BUNDLED_PAK) {
-            importPak = new Button(this);
-            importPak.setText("导入 main.pak64");
-            importPak.setAllCaps(false);
-            importPak.setOnClickListener(view -> choosePak());
-            spaced(content, importPak, 8);
-        }
-
         Button saveTools = new Button(this);
         saveTools.setText("存档工具");
         saveTools.setAllCaps(false);
@@ -144,6 +141,10 @@ public final class LauncherActivity extends Activity {
     }
 
     private void launchGame() {
+        if (!hasUsablePak()) {
+            promptForPak();
+            return;
+        }
         final boolean legacy = BuildConfig.VULKAN_COMPATIBILITY && renderers.getCheckedRadioButtonId() == COMPATIBILITY;
         if (BuildConfig.VULKAN_COMPATIBILITY) preferences.edit().putBoolean("compatibility", legacy).apply();
         Intent game = new Intent(this, legacy ? CompatibilityActivity.class : PerfActivity.class);
@@ -157,11 +158,26 @@ public final class LauncherActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        updateButtons();
+        start.setEnabled(!importing);
+        if (!importing && !pakPromptShown && !hasUsablePak()) promptForPak();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(PAK_PROMPT_SHOWN, pakPromptShown);
     }
 
     private File archiveFile() {
-        return new File(getFilesDir(), "main.pak64");
+        return new File(getFilesDir(), PAK_NAME);
+    }
+
+    private boolean hasBundledPak() {
+        try (InputStream asset = getAssets().open(PAK_NAME)) {
+            return true;
+        } catch (IOException ignored) {
+            return false;
+        }
     }
 
     private void validateArchive(File file) throws IOException {
@@ -179,23 +195,30 @@ public final class LauncherActivity extends Activity {
                 }
                 height = new String(bytes, StandardCharsets.US_ASCII).trim();
             }
-            if (BuildConfig.VULKAN_COMPATIBILITY ? !height.equals("600")
-                    : !(height.equals("1200") || height.equals("2400")))
+            if (BuildConfig.HIGH_RESOLUTION ? !(height.equals("1200") || height.equals("2400"))
+                    : !height.equals("600"))
                 throw new IOException("请选择与当前版本配套的 main.pak64。");
         }
     }
 
-    private void updateButtons() {
-        if (start == null) return;
-        boolean ready = BuildConfig.BUNDLED_PAK;
-        if (!ready && !importing) {
-            try {
-                validateArchive(archiveFile());
-                ready = true;
-            } catch (IOException ignored) {}
+    private boolean hasUsablePak() {
+        if (bundledPak) return true;
+        try {
+            validateArchive(archiveFile());
+            return true;
+        } catch (IOException ignored) {
+            return false;
         }
-        start.setEnabled(ready);
-        if (importPak != null) importPak.setEnabled(!importing);
+    }
+
+    private void promptForPak() {
+        pakPromptShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("缺少 main.pak64")
+                .setMessage("请选择与当前版本配套的 main.pak64 资源包。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("选择资源包", (dialog, button) -> choosePak())
+                .show();
     }
 
     private void choosePak() {
@@ -215,8 +238,8 @@ public final class LauncherActivity extends Activity {
             return;
         Uri selected = data.getData();
         importing = true;
-        updateButtons();
-        importPak.setText("正在导入 main.pak64…");
+        start.setEnabled(false);
+        start.setText("正在导入 main.pak64…");
         new Thread(() -> {
             String message = "资源包已导入";
             File temporary = null;
@@ -245,8 +268,8 @@ public final class LauncherActivity extends Activity {
             runOnUiThread(() -> {
                 importing = false;
                 if (isDestroyed()) return;
-                importPak.setText("导入 main.pak64");
-                updateButtons();
+                start.setText("开始游戏");
+                start.setEnabled(true);
                 Toast.makeText(this, resultMessage, Toast.LENGTH_LONG).show();
             });
         }, "pvz-pak-import").start();

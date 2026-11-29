@@ -27,8 +27,6 @@ void RunApplicationLoop(App& app, Update update)
         HostYield();
     }
 }
-// Cold-path platform migration. Native platforms load DFU; Web migrates offline before starting the game.
-bool HostUpgradeLevelSaveFile(const std::string& path);
 void HostStartLoading(SexyAppBase& app, void (*entry)(void*));
 void HostFinishResourcePrewarm(SexyAppBase& app, const std::atomic<bool>& closeRequest);
 MusicInterface* HostCreateMusic(bool disabled, NativeWindowHandle window);

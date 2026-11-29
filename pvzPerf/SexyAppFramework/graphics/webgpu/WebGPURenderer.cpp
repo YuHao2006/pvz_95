@@ -412,15 +412,20 @@ struct WebGPURenderer::Impl
                 const unsigned int count = static_cast<unsigned>(std::min<size_t>(end - first, room));
                 const unsigned int base = static_cast<unsigned>(vertices.size());
                 vertices.insert(vertices.end(), input.begin() + first, input.begin() + first + count);
-                for (unsigned int i = base; i < base + count; i += primitive)
-                {
-                    vertices[i].slot = flags;
-                    vertices[i].sampler = sampler;
-                    if (quads)
-                    {
-                        // WebGPU's flat attributes use the first vertex of each indexed triangle.
-                        vertices[i + 2].slot = flags;
-                        vertices[i + 2].sampler = sampler;
+                if (flags != sourceFlags || sampler != input[first].sampler) {
+                    for (unsigned int i = base; i < base + count; i += primitive) {
+                        vertices[i].slot = flags;
+                        vertices[i].sampler = sampler;
+                        if (quads) {
+                            vertices[i + 2].slot = flags;
+                            vertices[i + 2].sampler = sampler;
+                        }
+                    }
+                } else if (quads) {
+                    // WebGPU's flat attributes use the first vertex of each indexed triangle.
+                    for (unsigned int i = base + 2; i < base + count; i += primitive) {
+                        vertices[i].slot = flags;
+                        vertices[i].sampler = sampler;
                     }
                 }
                 if (!batches.empty())

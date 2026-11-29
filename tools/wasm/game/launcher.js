@@ -203,8 +203,8 @@ function fitCanvas(){
   Math.abs(measuredCanvas.cssWidth-displayWidth)<0.02 && Math.abs(measuredCanvas.cssHeight-displayHeight)<0.02;
  const visibleWidth=exact?measuredCanvas.width:estimatedWidth;
  const visibleHeight=exact?measuredCanvas.height:estimatedHeight;
- const pixelHeight=webConfig.renderHeight??1200;
- const pixelWidth=Math.round(view.width*pixelHeight/view.height);
+ const scale=Math.min((webConfig.renderHeight??1200)/view.height,visibleWidth/view.width,visibleHeight/view.height);
+ const pixelWidth=Math.max(1,Math.floor(view.width*scale)),pixelHeight=Math.max(1,Math.floor(view.height*scale));
  Module.pvzViewport={width:view.width,height:view.height,pixelWidth,pixelHeight,visibleWidth,visibleHeight};
  document.getElementById('viewport-info').textContent=playing?
   `可见 ${visibleWidth}×${visibleHeight} · DPR ${dpr}`:`逻辑 ${view.width}×600`;
@@ -308,27 +308,6 @@ async function installBaseline(){
  await syncSaves();
 }
 function syncSaves(reconcile=false){return (reconcile?localSaveStorage.sync():localSaveStorage.flush()).then(()=>{document.getElementById('save-local').hidden=true;document.getElementById('local-save-status').textContent='本地存档已写入浏览器'},error=>{document.getElementById('save-local').hidden=false;document.getElementById('local-save-status').textContent='本地保存失败：'+error.message+'。请重试，不要刷新页面。';throw error})}
-// DFU runs in a standalone wasm32 worker before the game starts. Stage every
-// replacement before touching MEMFS, then persist once. It never calls the game.
-async function fixLocalLevelSaves(){
- const fs=Module.FS,replacements=[];
- const {runSaveTool}=await saveToolsReady;
- for(const name of fs.readdir(saveRoot)){
-  const match=/^game[1-9]\d*_(\d+)\.dat64$/.exec(name);
-  if(!match)continue;
-  const header=new Uint8Array(48),stream=fs.open(saveRoot+'/'+name,'r');let count;
-  try{count=fs.read(stream,header,0,header.length,0)}finally{fs.close(stream)}
-  if(count<48||new TextDecoder().decode(header.subarray(0,8))!=='PVZDAT64')continue;
-  if(new DataView(header.buffer).getUint32(8,true)!==4)continue;
-  const bytes=fs.readFile(saveRoot+'/'+name);
-  let result;
-  try{result=await runSaveTool({op:'dfu',mode:Number(match[1])},bytes)}
-  catch(error){throw Error('DFU 处理失败：'+name+'；'+error.message)}
-  if(result.bytes)replacements.push([name,result.bytes]);
- }
- for(const [name,bytes] of replacements)fs.writeFile(saveRoot+'/'+name,bytes);
- if(replacements.length)await syncSaves();
-}
 async function preparePersistentFiles(){
  const {LocalSaveStorage}=await localStorageReady;
  localSaveStorage=new LocalSaveStorage(Module.FS,{legacyFileSystem:Module.IDBFS,report:message=>{document.getElementById('save-local').hidden=false;document.getElementById('local-save-status').textContent=message}});
@@ -349,7 +328,6 @@ async function preparePersistentFiles(){
  lineupStorage=new LineupStorage(localStorage,{cloudEnabled:!webConfig.bypassBilibiliChecks,remote:()=>progressStorage.remote(),report:lineupStatus,uploadState:cloudUploadState});
  await lineupStorage.prepare();
  if(webConfig.bypassBilibiliChecks&&!Module.FS.analyzePath(saveRoot+'/users.dat').exists)await installBaseline();
- try{await fixLocalLevelSaves()}finally{(await saveToolsReady).releaseSaveTools()}
  progressStorage.watchProfileWrites();
 }
 const standardToy=document.getElementById('standard-toy');
@@ -504,7 +482,6 @@ form.addEventListener('submit',async event=>{
   showPreparation('保存启动设置');
   await startupDeadline(saveSettings(p),'保存启动设置');
   showPreparation('检查本地关卡存档');
-  try{await fixLocalLevelSaves()}finally{(await saveToolsReady).releaseSaveTools()}
   running=true;if(!webConfig.bypassBilibiliChecks)void import('./rewards.js').then(m=>m.setToyPlaying(true)).then(scheduleSettledResize);lastWidth=Module.pvzViewport.pixelWidth;lastHeight=Module.pvzViewport.pixelHeight;stage.classList.add('running');
   for(const input of form.elements)input.disabled=true;
   fitCanvas();canvas.focus({preventScroll:true});scheduleSettledResize();startFps();setStartupPhase('初始化窗口与图形');

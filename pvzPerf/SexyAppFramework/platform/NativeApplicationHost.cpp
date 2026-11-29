@@ -8,11 +8,6 @@
 #include <thread>
 #include <filesystem>
 #include <cstdlib>
-#if defined(__ANDROID__)
-#include "android/AndroidSaveUpgrade.h"
-#elif defined(_WIN32)
-#include "windows/WindowsSaveUpgrade.h"
-#endif
 #include <vector>
 #include <stdexcept>
 #ifdef __APPLE__
@@ -127,16 +122,6 @@ std::string HostInstanceLockPath()
     return LinuxInstanceLockPath();
 #else
     return GetAppDataFolder() + ".instance.lock";
-#endif
-}
-bool HostUpgradeLevelSaveFile(const std::string& path) {
-#if defined(__ANDROID__)
-    return AndroidUpgradeLevelSaveFile(path);
-#elif defined(_WIN32)
-    return WindowsUpgradeLevelSaveFile(path);
-#else
-    (void)path;
-    return false;
 #endif
 }
 void HostStartLoading(SexyAppBase& app, void (*entry)(void*)) { app.mLoadingThread = std::thread(entry, &app); }

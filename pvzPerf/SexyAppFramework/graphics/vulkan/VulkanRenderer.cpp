@@ -2579,7 +2579,7 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
         VulkanVertex::kAlphaEdgeFilter | VulkanVertex::kOpaqueInput;
     constexpr uint32_t kVertexSlotKeep = VulkanVertex::kIndependentColorFilter |
         VulkanVertex::kColorFilterMask | VulkanVertex::kAlphaEdgeFilter;
-    const VulkanTexture* lastSource = nullptr;
+    uint32_t lastSlot = kTextureSlots;
     uint32_t ownerSlotBits = 0;
     uint32_t sourceFeatures = 0;
     const uint32_t primitiveFlags = mixedSpritePipeline && pipeline == pipelines[1] ? kMixedAdditive : 0u;
@@ -2587,11 +2587,14 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
         const VulkanVertex& vertex = vertices[i];
         if ((vertex.slot & ~kVertexSlotValid) != 0 || vertex.sampler >= samplers.size())
             throw std::invalid_argument("Invalid encoded texture slot or sampler");
-        auto* source = slotOwners[vertex.slot & kSlotMask];
-        if (!source) throw std::invalid_argument("Draw refers to an unallocated texture slot");
-        if (source->lastDraw != frameSerial) source->lastDraw = frameSerial;
-        if (source != lastSource) {
-            lastSource = source;
+        const uint32_t textureSlot = vertex.slot & kSlotMask;
+        // The slot table stays stable while packing this span. Reuse the
+        // owner's metadata and frame stamp across consecutive vertices.
+        if (textureSlot != lastSlot) {
+            auto* source = slotOwners[textureSlot];
+            if (!source) throw std::invalid_argument("Draw refers to an unallocated texture slot");
+            if (source->lastDraw != frameSerial) source->lastDraw = frameSerial;
+            lastSlot = textureSlot;
             ownerSlotBits = VulkanRenderer::SlotOf(source);
         }
         const auto slot=ownerSlotBits | (vertex.slot & kVertexSlotKeep) | primitiveFlags;

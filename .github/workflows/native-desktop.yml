@@ -1,7 +1,7 @@
 name: Native desktop build
 on:
   push:
-    branches: [build/v4.1.10]
+    branches: [build/v4.1.11]
   workflow_dispatch:
     inputs:
       platforms:
