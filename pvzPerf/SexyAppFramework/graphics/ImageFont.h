@@ -8,6 +8,8 @@
 #include "SharedImage.h"
 #include "TextureRegion.h"
 #include <atomic>
+#include <deque>
+#include <span>
 
 namespace Sexy
 {
@@ -78,11 +80,11 @@ public:
 };
 
 typedef std::map<SexyChar, SexyChar> CharMap;
-typedef std::list<FontLayer> FontLayerList;
+typedef std::deque<FontLayer> FontLayerList;
 #if defined(SEXY_FONT_TEXT_COMPAT_TEST_ONLY)
 typedef std::map<std::string, FontLayer*> FontLayerMap;
 #endif
-typedef std::list<Rect> RectList;
+typedef std::vector<Rect> RectList;
 
 class FontData
 #if defined(SEXY_FONT_TEXT_COMPAT_TEST_ONLY)
@@ -139,7 +141,7 @@ public:
 	~ActiveFontLayer();
 };
 
-typedef std::list<ActiveFontLayer> ActiveFontLayerList;
+typedef std::vector<ActiveFontLayer> ActiveFontLayerList;
 
 class RenderCommand
 {
@@ -150,10 +152,12 @@ public:
 	int						mMode;
 	Color					mColor;
 	bool					mUseAlphaCorrection;
-	RenderCommand*			mNext;
+	std::uint8_t			mOrder;
 };
 
 typedef std::multimap<int, RenderCommand> RenderCommandMap;
+void BuildFontRenderCommandOrder(std::span<const RenderCommand> theCommands,
+	std::span<std::uint16_t> theOrder);
 
 class ImageFont : public _Font
 {

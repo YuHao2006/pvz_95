@@ -1463,6 +1463,7 @@ ImageFont::ImageFont(const ImageFont& theImageFont) :
 {
 	if (mActiveListValid)
 	{
+		mActiveLayerList.reserve(theImageFont.mActiveLayerList.size());
 		for (const ActiveFontLayer& aLayer : theImageFont.mActiveLayerList)
 			mActiveLayerList.emplace_back(aLayer);
 	}
@@ -1511,6 +1512,7 @@ void ImageFont::GenerateActiveFontLayers()
 		return;
 
 	mActiveLayerList.clear();
+	mActiveLayerList.reserve(mFontData->mFontLayerList.size());
 
 	unsigned int i;
 
@@ -1756,20 +1758,29 @@ int ImageFont::CharWidth(SexyChar theChar)
 CritSect gRenderCritSec;
 static const int POOL_SIZE = 4096;
 static RenderCommand gRenderCommandPool[POOL_SIZE];
-static RenderCommand* gRenderTail[256];
-static RenderCommand* gRenderHead[256];
+static std::uint16_t gRenderCommandOrder[POOL_SIZE];
+
+void Sexy::BuildFontRenderCommandOrder(std::span<const RenderCommand> theCommands,
+	std::span<std::uint16_t> theOrder)
+{
+	std::array<std::uint16_t, 256> anOffsets{};
+	for (const auto& aCommand : theCommands)
+		++anOffsets[aCommand.mOrder];
+
+	std::uint16_t aStart = 0;
+	for (auto& anOffset : anOffsets)
+	{
+		const auto aCount = anOffset;
+		anOffset = aStart;
+		aStart += aCount;
+	}
+	for (std::uint16_t i = 0; i < theCommands.size(); ++i)
+		theOrder[anOffsets[theCommands[i].mOrder]++] = i;
+}
 
 void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, RectList* theDrawnAreas, int* theWidth)
 {
 	AutoCrit anAutoCrit(gRenderCritSec);
-
-	int aPoolIdx;
-
-	for (aPoolIdx = 0; aPoolIdx < 256; aPoolIdx++)
-	{
-		gRenderHead[aPoolIdx] = NULL;
-		gRenderTail[aPoolIdx] = NULL;
-	}
 
 	// int aXPos = theX; // unused
 
@@ -1794,6 +1805,8 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 
 	int aCurXPos = theX;
 	int aCurPoolIdx = 0;
+	int aPreviousOrder = 0;
+	bool anOrderChanged = false;
 
 	for (unsigned int aCharNum = 0; aCharNum < theString.length(); aCharNum++)
 	{
@@ -1882,20 +1895,10 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 			aRenderCommand->mDest[1] = anImageY;
 			aRenderCommand->mSourceRegion = anActiveFontLayer->mScaledCharImageRects[static_cast<std::size_t>(static_cast<unsigned char>(aChar))];
 			aRenderCommand->mMode = anActiveFontLayer->mBaseFontLayer->mDrawMode;
-			aRenderCommand->mNext = NULL;
-
-			int anOrderIdx = std::min(std::max(anOrder + 128, 0), 255);
-
-			if (gRenderTail[anOrderIdx] == NULL)
-			{
-				gRenderTail[anOrderIdx] = aRenderCommand;
-				gRenderHead[anOrderIdx] = aRenderCommand;
-			}
-			else
-			{
-				gRenderTail[anOrderIdx]->mNext = aRenderCommand;
-				gRenderTail[anOrderIdx] = aRenderCommand;
-			}
+			const int anOrderIdx = std::clamp(anOrder + 128, 0, 255);
+			aRenderCommand->mOrder = static_cast<std::uint8_t>(anOrderIdx);
+			anOrderChanged |= anOrderIdx < aPreviousOrder;
+			aPreviousOrder = anOrderIdx;
 
 			//aRenderCommandMap.insert(RenderCommandMap::value_type(aPriority, aRenderCommand));
 
@@ -1962,22 +1965,18 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 	// strokes and the sun counter hard to read (blurry / faint).
 	g->mLinearBlend = false;
 
-	for (aPoolIdx = 0; aPoolIdx < 256; aPoolIdx++)
+	if (anOrderChanged)
+		BuildFontRenderCommandOrder(std::span(gRenderCommandPool).first(aCurPoolIdx), gRenderCommandOrder);
+	for (int i = 0; i < aCurPoolIdx; ++i)
 	{
-		RenderCommand* aRenderCommand = gRenderHead[aPoolIdx];
-
-		while (aRenderCommand != NULL)
-		{
-			int anOldDrawMode = g->mDrawMode;
-			if (aRenderCommand->mMode != -1)
-				g->mDrawMode = aRenderCommand->mMode;
-			g->mColor = Color(aRenderCommand->mColor);
-			if (aRenderCommand->mImage != NULL)
-				g->DrawImage(aRenderCommand->mImage, aRenderCommand->mDest[0], aRenderCommand->mDest[1], aRenderCommand->mSourceRegion);
-			g->mDrawMode = anOldDrawMode;
-
-			aRenderCommand = aRenderCommand->mNext;
-		}
+		const auto& aCommand = gRenderCommandPool[anOrderChanged ? gRenderCommandOrder[i] : i];
+		const int anOldDrawMode = g->mDrawMode;
+		if (aCommand.mMode != -1)
+			g->mDrawMode = aCommand.mMode;
+		g->mColor = aCommand.mColor;
+		if (aCommand.mImage)
+			g->DrawImage(aCommand.mImage, aCommand.mDest[0], aCommand.mDest[1], aCommand.mSourceRegion);
+		g->mDrawMode = anOldDrawMode;
 	}
 
 	g->mColor = anOrigColor;
