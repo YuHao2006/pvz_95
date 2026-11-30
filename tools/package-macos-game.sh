@@ -49,7 +49,7 @@ python3 - "$app/Contents/Info.plist" "$version" "$name" <<'PY'
 import plistlib, sys
 with open(sys.argv[1], "wb") as f:
     plistlib.dump(dict(CFBundleName=sys.argv[3], CFBundleDisplayName=sys.argv[3], CFBundleExecutable="pvz_perf",
-        CFBundleIdentifier="io.github.yuhao2006.pvz95.hd.hd", CFBundlePackageType="APPL",
+        CFBundleIdentifier="io.github.yuhao2006.pvz95.hd", CFBundlePackageType="APPL",
         CFBundleShortVersionString=sys.argv[2], CFBundleVersion=sys.argv[2],
         LSMinimumSystemVersion="14.0", NSHighResolutionCapable=True), f)
 PY
