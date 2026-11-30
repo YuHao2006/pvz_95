@@ -634,7 +634,6 @@ void GameSelector::SyncProfile(bool theShowLoading)
 		}
 	}
 
-	// Resolve once when refreshing the menu; profile unlock flags stay untouched.
 	if (mApp->mUnlockAllLevels)
 		mMinigamesLocked = mPuzzleLocked = mSurvivalLocked = false;
 

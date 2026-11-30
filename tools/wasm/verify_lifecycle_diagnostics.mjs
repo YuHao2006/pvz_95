@@ -8,7 +8,7 @@ try{
  await page.route('**/web-config.js',route=>route.fulfill({contentType:'text/javascript',body:'window.PVZWebConfig={bypassBilibiliChecks:true,diagnosticsDefault:true}'}));
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
-  localStorage.setItem('pvz_graphics_backend','webgl');localStorage.setItem('pvz_diagnostics_enabled_v1','true');
+  localStorage.setItem('pvz95_graphics_backend','webgl');localStorage.setItem('pvz_diagnostics_enabled_v1','true');
   const real=window.setInterval.bind(window);window.setInterval=(fn,ms,...args)=>real(fn,ms===10000?200:ms,...args);
  });
  await page.goto(process.env.PVZ_DIAGNOSTICS_URL||'http://127.0.0.1:18107/');

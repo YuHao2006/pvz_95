@@ -11,20 +11,21 @@ try {
  if(process.argv.includes('--audio-fallback'))await page.addInitScript(()=>Object.defineProperty(AudioContext.prototype,'audioWorklet',{get(){return undefined}}));
  page.on('console',message=>events.push({type:message.type(),text:message.text()}));
  page.on('pageerror',error=>events.push({type:'pageerror',text:String(error)}));
+ await page.addInitScript(()=>globalThis.toy={...globalThis.toy,getAuthorRelation:async()=>({status:'ok',data:{isFollowing:true}})});
  await page.goto('http://127.0.0.1:18088/');
  await page.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:90000});
- const baseline=await page.evaluate(()=>Module.FS.stat('/persist/development-v331/game1_58.dat64').size);
+ const baseline=await page.evaluate(()=>Module.FS.stat('/persist-pvz95/game/game1_58.dat64').size);
  if(baseline!==673781)throw Error('Canonical development save missing');
- const firstAid=await page.evaluate(()=>{const b=Module.FS.readFile('/persist/development-v331/user1.dat64');return new DataView(b.buffer,b.byteOffset,b.byteLength).getInt32(540,true)});
+ const firstAid=await page.evaluate(()=>{const b=Module.FS.readFile('/persist-pvz95/game/user1.dat64');return new DataView(b.buffer,b.byteOffset,b.byteLength).getInt32(540,true)});
  if(firstAid!==1)throw Error('Completed development profile lacks Wall-nut First Aid');
- await page.locator('#auto-fps').uncheck();await page.locator('#target-fps').fill('240');
+ await page.locator('#authorize-frame-rate').click();await page.locator('#target-fps').fill('240');
  await page.locator('#aspect').selectOption('21:9');await page.locator('#sfx-volume').fill('37');
  if(portrait)await page.locator('#landscape-ui').check();
  await page.screenshot({path:path.join(output,'launcher.png')});
  await page.locator('#start').click();
- await page.waitForFunction(()=>document.body.classList.contains('playing')&&Module.FS.analyzePath('/persist/development-v331/settings.json').exists || document.getElementById('error').textContent,null,{timeout:20000});
+ await page.waitForFunction(()=>document.body.classList.contains('playing')&&Module.FS.analyzePath('/persist-pvz95/game/settings.json').exists || document.getElementById('error').textContent,null,{timeout:20000});
  if(await page.locator('#error').textContent())throw Error(await page.locator('#error').textContent());
- const state=await page.evaluate(()=>({settings:JSON.parse(Module.FS.readFile('/persist/development-v331/settings.json',{encoding:'utf8'})),fullscreen:!!document.fullscreenElement,width:document.getElementById('stage').clientWidth,height:document.getElementById('stage').clientHeight}));
+ const state=await page.evaluate(()=>({settings:JSON.parse(Module.FS.readFile('/persist-pvz95/game/settings.json',{encoding:'utf8'})),fullscreen:!!document.fullscreenElement,width:document.getElementById('stage').clientWidth,height:document.getElementById('stage').clientHeight}));
  if(state.fullscreen || (!portrait&&(state.width!==1440 || state.height!==900)))throw Error('Game must fill the webpage, not enter display fullscreen');
  if(portrait&&!await page.evaluate(()=>document.body.classList.contains('portrait-game')&&Module.pvzViewport.width===1400))throw Error('Portrait phone did not retain landscape dimensions');
  if(state.settings.targetFps!==240 || state.settings.sfxVolume!==37)throw Error('Launcher settings not applied');
@@ -72,7 +73,7 @@ try {
   if(await page.locator('#game-fps').isVisible())throw Error('FPS overlay remained after Quit');
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('cover')).display!=='none');
   await page.screenshot({path:path.join(output,'after-quit.png')});
-  const settings=await page.evaluate(()=>JSON.parse(Module.FS.readFile('/persist/development-v331/settings.json',{encoding:'utf8'})));
+  const settings=await page.evaluate(()=>JSON.parse(Module.FS.readFile('/persist-pvz95/game/settings.json',{encoding:'utf8'})));
   if(settings.targetFps!==240 || settings.sfxVolume!==37)throw Error('Settings did not survive page reload');
  }
  const errors=events.filter(e=>e.type==='error'||e.type==='pageerror');if(errors.length)throw Error(JSON.stringify(errors));

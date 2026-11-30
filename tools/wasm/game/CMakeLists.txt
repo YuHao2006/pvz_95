@@ -79,12 +79,14 @@ target_link_options(pvz-perf PRIVATE -Oz -flto ${PVZ_WEB_SIMD_FLAGS} -fexception
     --emit-symbol-map
     -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=134217728
     -sSTACK_SIZE=4194304 -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=131072 -sEXIT_RUNTIME=0
-    "-sEXPORTED_RUNTIME_METHODS=['FS','IDBFS','callMain','addRunDependency','removeRunDependency']" -sINVOKE_RUN=0 -lidbfs.js
-    "--preload-file=${PVZ_WEB_PAK}@/main.pak64")
-# --preload-file is a linker argument, not an inferred Ninja input.
-# Rebuild the data archive whenever the resource package changes.
-set_property(TARGET pvz-perf APPEND PROPERTY LINK_DEPENDS "${PVZ_WEB_PAK}")
-# Adopt the launcher-validated canvas context instead of requesting another EGL context.
+    "-sEXPORTED_RUNTIME_METHODS=['FS','IDBFS','callMain','addRunDependency','removeRunDependency']" -sINVOKE_RUN=0 -lidbfs.js)
+# The launcher mounts the selected PAK. Changing textures does not relink Wasm.
+add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/site/pvz-perf.data"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_BINARY_DIR}/site"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${PVZ_WEB_PAK}" "${CMAKE_BINARY_DIR}/site/pvz-perf.data"
+    DEPENDS "${PVZ_WEB_PAK}" VERBATIM)
+add_custom_target(pvz-web-resources ALL DEPENDS "${CMAKE_BINARY_DIR}/site/pvz-perf.data")
+add_dependencies(pvz-perf pvz-web-resources)
 if(PVZ_WEB_BACKEND STREQUAL "WEBGL")
     target_link_options(pvz-perf PRIVATE -sGL_PREINITIALIZED_CONTEXT=1)
 endif()

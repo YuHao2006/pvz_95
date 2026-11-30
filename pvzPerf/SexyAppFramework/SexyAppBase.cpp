@@ -1337,10 +1337,10 @@ void SexyAppBase::WriteToRegistry()
 	JsonDoc aDoc;
 	aDoc.SetInt("targetFps", mFrameTiming.mTargetFps);
 	aDoc.SetBool("autoDetectFrameRate",mAutoDetectFrameRate);
+	aDoc.SetBool("unlockAllLevels",mUnlockAllLevels);
     aDoc.SetBool("landscapeUI",mLandscapeUI);
     aDoc.SetBool("hdr",mHdrRequested);
     aDoc.SetFloat("hdrStrength",mScaleHDRStrength);
-    aDoc.SetBool("unlockAllLevels",mUnlockAllLevels);
 #if defined(__ANDROID__)
     aDoc.SetBool("hdr", false);
 #endif
@@ -1711,11 +1711,16 @@ void SexyAppBase::ReadFromRegistry()
 	JsonDoc aDoc;
 	if (!aDoc.LoadFile(SettingsPath().c_str()))
 		return;
-	mAutoDetectFrameRate=aDoc.GetBool("autoDetectFrameRate",true);
+#if defined(SEXY_WINDOW_BROWSER)
+	mAutoDetectFrameRate = false;
+#else
+	mAutoDetectFrameRate = aDoc.GetBool("autoDetectFrameRate", true);
+#endif
     mLandscapeUI=aDoc.GetBool("landscapeUI",false);
-    mUnlockAllLevels=aDoc.GetBool("unlockAllLevels",false);
-	bool settingsChanged=!aDoc.Has("autoDetectFrameRate");
-	if (settingsChanged) aDoc.SetBool("autoDetectFrameRate",true);
+    mUnlockAllLevels = aDoc.GetBool("unlockAllLevels", false);
+	bool settingsChanged = !aDoc.Has("autoDetectFrameRate") ||
+		aDoc.GetBool("autoDetectFrameRate", true) != mAutoDetectFrameRate;
+	if (settingsChanged) aDoc.SetBool("autoDetectFrameRate", mAutoDetectFrameRate);
 
 	if (aDoc.GetType("targetFps") == JsonDoc::Type::Number)
 	{
@@ -3307,17 +3312,20 @@ bool SexyAppBase::Process(bool allowSleep)
 						}
 					}
 					
-					// Wall time controls presentation; unconsumed simulation time
-					// survives the batch. Overshoot shortens the next interval.
+					mFramePacingPhaseNs = (mFramePacingPhaseNs + mUpdateFTimeAccNs % aFrameIntervalNs) % aFrameIntervalNs;
+#if defined(SEXY_WINDOW_BROWSER)
+					// Timer delays can slow the game, but never enlarge the step or queue catch-up updates.
+					mUpdateFTimeAccNs = 0;
+					const auto stepNs = mFrameTiming.mIntervalNs;
+#else
 					const auto advanceNs = SimulationTimeFromWallTime(mUpdateFTimeAccNs, mUpdateMultiplier);
 					if (mPendingUpdatesAccNs > UINT64_MAX - advanceNs)
 						throw std::overflow_error("simulation backlog exceeds nanosecond range");
 					mPendingUpdatesAccNs += advanceNs;
-					mFramePacingPhaseNs = (mFramePacingPhaseNs % aFrameIntervalNs +
-						mUpdateFTimeAccNs % aFrameIntervalNs) % aFrameIntervalNs;
 					mUpdateFTimeAccNs = 0;
 					const auto stepNs = TakeSimulationStep(mPendingUpdatesAccNs,
 						mFrameTiming.mIntervalNs, mSimulationPhaseNs);
+#endif
 					if (stepNs) ApplySimulationStep(stepNs);
 					bool hadRealUpdate = stepNs == 0 || DoUpdateFrames();
 					if (hadRealUpdate)

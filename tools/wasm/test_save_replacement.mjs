@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('./game/launcher.js',import.meta.url),'utf8');
 const functions=source.slice(source.indexOf('function clearUserSaves()'),source.indexOf('function syncSaves('));
-const root='/persist/development-v331';
+const root='/persist-pvz95/game';
 const entries=new Map([[root,null],[root+'/settings.json','settings'],[root+'/users.dat','old-users'],[root+'/user2.dat64','old-profile'],[root+'/game2_58.dat64','old-game'],[root+'/old',null],[root+'/old/save','nested']]);
 let fail=false;
 const context=vm.createContext({running:false,saveRoot:root,syncSaves:async()=>{},saveToolsReady:Promise.resolve({loadSaveBundle:async()=>{if(fail)throw Error('download failed');return {'users.dat':'users','user1.dat64':'profile','game1_58.dat64':'checkpoint'}}}),Module:{FS:{lstat(path){return {mode:entries.get(path)===null?1:0}},isDir(mode){return mode===1},readdir(path){return ['.','..',...Array.from(entries.keys()).filter(p=>p.startsWith(path+'/')&&!p.slice(path.length+1).includes('/')).map(p=>p.slice(path.length+1))]},unlink(path){entries.delete(path)},rmdir(path){entries.delete(path)},writeFile(path,bytes){entries.set(path,bytes)},syncfs(populate,done){done(null)}}}});

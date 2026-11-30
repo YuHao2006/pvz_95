@@ -3,8 +3,8 @@ import {LineupLibrary,normalizeLineupLibrary} from './lineup-library.js';
 import {defaultLineups,decodeLineup} from './lineups.js';
 import {encode,decode,digest,unpack,cloudCall,deadline} from './progress-storage.js';
 export {LineupLibrary};
-const headKey='pvz_lineups_v1',chunkSize=1000,chunkCount=60;
-const chunkKey=(slot,index)=>'pvz_lineups_'+slot+'_'+index;
+const headKey='pvz95_lineups_v1',chunkSize=1000,chunkCount=60;
+const chunkKey=(slot,index)=>'pvz95_lineups_'+slot+'_'+index;
 // This is a complete JSON library, not per-row integer IDs. Publishing the
 // index last also commits deletions (including a deliberately empty library).
 export class LineupStorage {
@@ -63,7 +63,7 @@ export class LineupStorage {
    const head={format:2,slot,count,digest:await digest(bytes),modifiedAt,savedAt:Date.now(),previous:previousSnapshot(previous)};
    // Reclaim the older backup before allocating a new version, so normal
   // uploads need at most current + staged chunks within the KV quota.
-  await deadline(cloudCall(()=>discardOldSnapshot(toy,'pvz_lineups_',previous?.previous)));
+  await deadline(cloudCall(()=>discardOldSnapshot(toy,'pvz95_lineups_',previous?.previous)));
   await deadline(cloudCall(()=>toy.setCloudStorage(values)));
    const current=await deadline(cloudCall(()=>toy.getCloudStorage([headKey])));
    if((current[headKey]||'')!==expectedHead){this.report('云端阵型库已更新，稍后自动同步');return}

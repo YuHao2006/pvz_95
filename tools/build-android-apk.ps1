@@ -71,6 +71,11 @@ Get-ChildItem -LiteralPath $shaderAssets -Filter '*.spv' -File | Remove-Item -Fo
 foreach ($shader in $shaderFiles) {
     Copy-Item -LiteralPath $shader.FullName -Destination (Join-Path $shaderAssets $shader.Name) -Force
 }
+$noticeDir = Join-Path $assetDir 'licenses/pvz95'
+New-Item -ItemType Directory -Force (Join-Path $noticeDir 'LICENSES') | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'LICENSE'), (Join-Path $root 'LICENSING.md') -Destination $noticeDir -Force
+Get-ChildItem -LiteralPath (Join-Path $root 'LICENSES') -Filter '*.txt' -File |
+    Copy-Item -Destination (Join-Path $noticeDir 'LICENSES') -Force
 Copy-Item -LiteralPath $PakFile -Destination (Join-Path $assetDir 'main.pak64') -Force
 $nativeLibrary = Join-Path $build 'Release\libpvz_perf.so'
 if (!(Test-Path -LiteralPath $nativeLibrary)) { throw "Android native library not found: $nativeLibrary" }

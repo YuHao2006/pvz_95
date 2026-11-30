@@ -1271,7 +1271,7 @@ int Challenge::UpdateToolTip(int theX, int theY)
 //0x421B10
 void Challenge::MouseDownWhackAZombie(int theX, int theY)
 {
-	mApp->ReanimationTryToGet(mBoard->mCursorObject->mReanimCursorID)->Seek(200);
+	mBoard->mCursorObject->EnsureHammerAnimation().Seek(200);
 	mApp->PlayFoley(FOLEY_SWING);
 
 	Zombie* aZombie = nullptr;
@@ -1445,7 +1445,9 @@ int MouseDownChallengePlaying(Challenge& c, int x, int y, int clicks, HitResult&
 	if (hit.mObjectType != OBJECT_TYPE_SCARY_POT)
 		return false;
 	c.ScaryPotterMalletPot(static_cast<GridItem*>(hit.mObject));
-	c.mBoard->ClearCursor();
+	// Mouse hits require a normal cursor. A touch can break a vase while holding a card.
+	if (c.mBoard->mCursorObject->mCursorType == CURSOR_TYPE_NORMAL)
+		c.mBoard->ClearCursor();
 	return true;
 }
 }

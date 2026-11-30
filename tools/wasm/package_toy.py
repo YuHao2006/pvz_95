@@ -71,7 +71,7 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'out/wasm/toy')
     parser.add_argument('--config', type=Path, default=ROOT / 'tools/wasm/game/web-config.json')
     parser.add_argument('--save-bundle', type=Path, help='Matching completed-profile/endless ZIP; defaults to the current native version')
-    parser.add_argument('--version', help='Explicit preview version; defaults to the native product version')
+    parser.add_argument('--version', help='Web version override; defaults to web-version.txt')
     parser.add_argument('--bilibili', action='store_true', help='Disable API bypass; game files remain identical')
     parser.add_argument('--diagnostics', action='store_true', help='Separate diagnostic distribution with recording enabled by default')
     parser.add_argument('--memory64', action='store_true', help='Require native Wasm Memory64 (diagnostic package, no wasm32 fallback)')
@@ -83,7 +83,7 @@ def main():
     args = parser.parse_args()
     version_source = (ROOT / 'pvzPerf/LawnApp.cpp').read_text(encoding='utf-8')
     native_version = re.search(r'mProductVersion\s*=\s*"([^"]+)"', version_source).group(1)
-    version = args.version or native_version
+    version = args.version or Path(__file__).with_name('web-version.txt').read_text(encoding='utf-8').strip()
     config = json.loads(args.config.read_text(encoding='utf-8'))
     if not isinstance(config.get('bypassBilibiliChecks'), bool):
         raise ValueError('bypassBilibiliChecks must be a boolean')
@@ -93,9 +93,6 @@ def main():
         config['bypassBilibiliChecks'] = False
     config['diagnosticsDefault'] = args.diagnostics
     required = ['pvz-perf.js', 'pvz-perf.wasm', 'pvz-perf.data']
-    for name in required:
-        if not (args.build / name).is_file():
-            raise FileNotFoundError(args.build / name)
     if args.memory64 and (args.wasm64_build or args.wasm64_webgl_build):
         parser.error('--memory64 is a standalone diagnostic mode; do not combine with optional runtimes')
     if args.webgl_build and not args.webgpu:
@@ -109,10 +106,14 @@ def main():
     if args.wasm64_build: builds.append((args.wasm64_build, True))
     if args.wasm64_webgl_build: builds.append((args.wasm64_webgl_build, True))
     resource_build = args.webgl_build if args.omit_wasm32_webgpu else args.build
+    config['renderHeight'] = 600
+    config['renderPacks'] = {600: 'pvz-perf.data'}
     resource_hash = hashlib.sha256((resource_build / 'pvz-perf.data').read_bytes()).digest()
     for build, is64 in builds:
         for name in required:
             if not (build / name).is_file(): raise FileNotFoundError(build / name)
+        if 'remote_package_size' in (build / 'pvz-perf.js').read_text(encoding='utf-8'):
+            raise ValueError(f'Rebuild the runtime without embedded preload metadata: {build}')
         if memory64_runtime(build / 'pvz-perf.wasm') != is64:
             raise ValueError(f'Unexpected Wasm memory model: {build}')
         if hashlib.sha256((build / 'pvz-perf.data').read_bytes()).digest() != resource_hash:
@@ -121,7 +122,7 @@ def main():
     (args.output / "save-tool.html").unlink(missing_ok=True)
     (args.output / "save-tool-runtime.js").unlink(missing_ok=True)
     (args.output / "save-initial-records-v4.json.gz").unlink(missing_ok=True)
-    support_files = ['index.html', 'launcher.js', 'launcher.css', 'startup.js', 'diagnostics.js', 'rewards.js', 'lineups.js', 'lineup-storage.js', 'frame-rate.js', 'graphics.js', 'runtime-selection.js', 'save-tools.js', 'save-maintenance.js', 'save-editor-host.js', 'progress-storage.js', 'shared-storage.js', 'local-save-storage.js', 'text-input.js', 'serve.py',
+    support_files = ['pak-loader.js', 'index.html', 'launcher.js', 'launcher.css', 'startup.js', 'diagnostics.js', 'rewards.js', 'lineups.js', 'lineup-storage.js', 'frame-rate.js', 'graphics.js', 'runtime-selection.js', 'save-tools.js', 'save-maintenance.js', 'save-editor-host.js', 'progress-storage.js', 'shared-storage.js', 'local-save-storage.js', 'text-input.js', 'serve.py',
                      'start-local.cmd', 'start-local.sh', 'README.txt']
     for name in support_files:
         shutil.copyfile(ROOT / 'tools/wasm/game' / name, args.output / name)
@@ -168,6 +169,13 @@ def main():
                 'webgpuMemory64Only': args.omit_wasm32_webgpu}
     (args.output / 'graphics-config.js').write_text('window.PVZGraphicsConfig = ' + json.dumps(graphics) + ';\n', encoding='utf-8')
     files.append('graphics-config.js')
+    project_notices = [ROOT / 'LICENSE', ROOT / 'LICENSING.md', *sorted((ROOT / 'LICENSES').glob('*.txt'))]
+    for source in project_notices:
+        relative = Path('licenses/pvz95') / source.relative_to(ROOT)
+        destination = args.output / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+        files.append(relative.as_posix())
     license_path = args.output / 'licenses/stb-vorbis.txt'
     license_path.parent.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / 'tools/wasm/licenses/stb-vorbis.txt', license_path)

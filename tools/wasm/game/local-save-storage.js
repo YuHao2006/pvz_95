@@ -1,10 +1,18 @@
 // IndexedDB owns durable files. MEMFS only provides the synchronous file API
 // required by C++; IDBFS is used once to import the existing browser saves.
-const databaseName='pvz_perf_local_saves_v1';
+const databaseName='pvz95_local_saves_v1';
 export function openLocalSaveDatabase(){return new Promise((resolve,reject)=>{
  const request=indexedDB.open(databaseName,1);
- request.onupgradeneeded=()=>{request.result.createObjectStore('files');request.result.createObjectStore('meta')};
- request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+ let abandoned=false;
+ const fail=error=>{abandoned=true;clearTimeout(timer);reject(error)};
+ const timer=setTimeout(()=>fail(Error('打开本地存档数据库超时')),8000);
+ request.onupgradeneeded=()=>{
+  if(abandoned){request.transaction.abort();return}
+  request.result.createObjectStore('files');request.result.createObjectStore('meta');
+ };
+ request.onblocked=()=>fail(Error('本地存档数据库正被其他页面占用'));
+ request.onsuccess=()=>{clearTimeout(timer);if(abandoned)request.result.close();else resolve(request.result)};
+ request.onerror=()=>fail(request.error);
 })}
 function transaction(db,stores,mode){
  if(mode==='readonly')return db.transaction(stores,mode);
@@ -42,20 +50,20 @@ export class LocalSaveStorage {
    return use(tx);
   }
  }
- valid(path){return typeof path==='string'&&path.startsWith('/persist/')&&!path.split('/').some(part=>part==='.'||part==='..')}
+ valid(path){return typeof path==='string'&&path.startsWith('/persist-pvz95/')&&!path.split('/').some(part=>part==='.'||part==='..')}
  snapshot(){
   const rows=new Map(),fs=this.fs;
   const visit=path=>{for(const name of fs.readdir(path)){if(name==='.'||name==='..')continue;const child=path+'/'+name,stat=fs.stat(child);if(fs.isDir(stat.mode))visit(child);else rows.set(child,{bytes:fs.readFile(child),mtime:Number(stat.mtime),mode:stat.mode})}};
-  visit('/persist');return rows;
+  visit('/persist-pvz95');return rows;
  }
  async prepare(){
   const migrated=await this.withTransaction('meta','readonly',tx=>requested(tx.objectStore('meta').get('idbfsImported')));
   if(!migrated){
    // Do not mark migration complete until the entire import transaction commits.
-   this.fs.mount(this.legacyFileSystem,{autoPersist:false},'/persist');
+   this.fs.mount(this.legacyFileSystem,{autoPersist:false},'/persist-pvz95');
    let rows;
    try{await new Promise((resolve,reject)=>this.fs.syncfs(true,error=>error?reject(error):resolve()));rows=this.snapshot()}
-   finally{this.fs.unmount('/persist')}
+   finally{this.fs.unmount('/persist-pvz95')}
    await this.withTransaction(['files','meta'],'readwrite',tx=>{
     const done=completed(tx),marker=tx.objectStore('meta').get('idbfsImported');
     marker.onsuccess=()=>{if(!marker.result){for(const [path,value] of rows)tx.objectStore('files').put(value,path);tx.objectStore('meta').put(true,'idbfsImported')}};

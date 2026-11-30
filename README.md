@@ -4,6 +4,8 @@
 
 [普通版源码（main）](https://github.com/YuHao2006/pvz_95/tree/main) · [高清版源码（high-resolution-v4.0.3）](https://github.com/YuHao2006/pvz_95/tree/high-resolution-v4.0.3) · [项目许可](LICENSING.md)
 
+本仓库采用混合许可。首次按新条款发布的 95 版原创增量限非商业使用。详见[许可适用范围](LICENSING.md)。
+
 上游项目为 [pvz_perf](https://github.com/YuHao2006/pvz_perf) 和 [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable)。
 
 **普通版基底：[v4.0.8](https://github.com/YuHao2006/pvz_perf/releases/tag/v4.0.8)。**
@@ -97,4 +99,4 @@ Android 不需要安装 Android Studio；可使用命令行 SDK、NDK、JDK、CM
 This product includes portions of the PopCap Games Framework, (c) 2005-2009 PopCap Games, Inc. All rights reserved.
 框架许可见 [PopCap Framework License](pvzPerf/SexyAppFramework/PopCap%20Framework%20License.txt)。游戏素材、依赖和外部效果保留各自权利与许可；根目录 LICENSE 不代替它们。
 
-95 版项目的原创代码许可见 [LICENSING.md](LICENSING.md)。
+95 版原创增量与此前发布版本的许可范围见 [LICENSING.md](LICENSING.md)。

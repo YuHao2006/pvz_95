@@ -2,8 +2,8 @@ import {sharedStorage,validModifiedAt,nextModifiedAt,hasOwn,savedTime,preferClou
 // Profile cloud persistence is event-driven, outside update/draw. Battle DAT64
 // files belong to LocalSaveStorage and must never be replaced by profile sync.
 const profileName=name=>/^(users\.dat|user[1-9]\d*\.dat64)$/.test(name);
-const headKey='pvz_progress_v1',chunkSize=1000,chunkCount=60;
-const key=(slot,index)=>'pvz_progress_'+slot+'_'+index;
+const headKey='pvz95_progress_v1',chunkSize=1000,chunkCount=60;
+const key=(slot,index)=>'pvz95_progress_'+slot+'_'+index;
 export const encode=bytes=>{let text='';for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(text)};
 export const decode=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
 export async function digest(bytes){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -23,7 +23,7 @@ function validate(files){
  return Object.fromEntries(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)));
 }
 function localDatabase(){return new Promise((resolve,reject)=>{
- const open=indexedDB.open('pvz_perf_progress_backup_v1',1);
+ const open=indexedDB.open('pvz95_progress_backup_v1',1);
  open.onupgradeneeded=()=>open.result.createObjectStore('backup');open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
 })}
 async function backup(operation,value,record='profiles'){
@@ -42,7 +42,7 @@ export async function cloudCall(operation){
 }
 export function deadline(operation){let timer;return Promise.race([operation,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('云端进度请求超时')),15000)})]).finally(()=>clearTimeout(timer))}
 export class ProgressStorage {
- constructor(fs,root,{cloudEnabled,provideToy,report,sharedStorageId='',canApplyRemote=()=>true,onRestore=async()=>{},uploadState=()=>{}}){Object.assign(this,{fs,root,cloudEnabled,provideToy,report,sharedStorageId,canApplyRemote,onRestore,uploadState});this.head=null;this.saving=null;this.pending=null;this.lastLocal='';this.lastCloud='';this.localText='';this.modifiedAt=0;this.applying=false}
+ constructor(fs,root,{cloudEnabled,provideToy,report,sharedStorageId='',sharedOnly=false,canApplyRemote=()=>true,onRestore=async()=>{},uploadState=()=>{}}){Object.assign(this,{fs,root,cloudEnabled,provideToy,report,sharedStorageId,sharedOnly,canApplyRemote,onRestore,uploadState});this.head=null;this.saving=null;this.pending=null;this.lastLocal='';this.lastCloud='';this.localText='';this.modifiedAt=0;this.applying=false}
  snapshot(){
   const files={};for(const name of this.fs.readdir(this.root).filter(profileName).sort())files[name]=encode(this.fs.readFile(this.root+'/'+name));
   return hasOwn(files,'users.dat')?files:null;
@@ -58,8 +58,8 @@ export class ProgressStorage {
  async remote(){
   if(!this.cloudEnabled)throw Error('云端进度仅在登录后的 B 站 Toy 中可用');
   const toy=await deadline(this.provideToy());
-  if(typeof toy?.getCloudStorage!=='function'||typeof toy?.setCloudStorage!=='function')throw Error('当前宿主未开放云存储');
-  return this.sharedStorageId?sharedStorage(toy,this.sharedStorageId,this.uploadState):toy;
+  if(!this.sharedOnly&&(typeof toy?.getCloudStorage!=='function'||typeof toy?.setCloudStorage!=='function'))throw Error('当前宿主未开放云存储');
+  return this.sharedStorageId?sharedStorage(toy,this.sharedStorageId,this.uploadState,this.sharedOnly):toy;
  }
  async readCloud(){
   const toy=await this.remote(),rows=await deadline(cloudCall(()=>toy.getCloudStorage([headKey]))),raw=rows[headKey];
@@ -116,7 +116,7 @@ export class ProgressStorage {
   // replace the last complete snapshot with missing or truncated chunks.
   // Reclaim the older backup before allocating a new version, so normal
   // uploads need at most current + staged chunks within the KV quota.
-  await deadline(cloudCall(()=>discardOldSnapshot(toy,'pvz_progress_',previous?.previous)));
+  await deadline(cloudCall(()=>discardOldSnapshot(toy,'pvz95_progress_',previous?.previous)));
   await deadline(cloudCall(()=>toy.setCloudStorage(values)));
   const current=await deadline(cloudCall(()=>toy.getCloudStorage([headKey])));
   if((current[headKey]||'')!==expectedHead){this.report('上传期间云端已更新，稍后自动同步');return 'deferred'}

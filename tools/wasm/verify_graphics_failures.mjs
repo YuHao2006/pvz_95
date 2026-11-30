@@ -22,7 +22,7 @@ try{
  for(const test of cases.filter(test=>!process.env.PVZ_GRAPHICS_CASES||process.env.PVZ_GRAPHICS_CASES.split(',').includes(test.name))){
   const context=await browser.newContext();
   await context.addInitScript(test=>{
-   if(test.saved&&!localStorage.getItem('pvz_graphics_backend'))localStorage.setItem('pvz_graphics_backend',test.saved);
+   if(test.saved&&!localStorage.getItem('pvz95_graphics_backend'))localStorage.setItem('pvz95_graphics_backend',test.saved);
    if(test.gpu===false)Object.defineProperty(navigator,'gpu',{value:undefined});
    const original=HTMLCanvasElement.prototype.getContext;
    HTMLCanvasElement.prototype.getContext=function(type,...args){
@@ -72,7 +72,7 @@ try{
    assert.deepEqual(options,test.options);
    assert.equal(await page.locator('#graphics-backend').isDisabled(),test.options.length===1);
    assert.equal(await page.evaluate(()=>Module.pvzSelectedBackend),test.backend);
-   if(test.reset)assert.equal(await page.evaluate(()=>localStorage.getItem('pvz_graphics_backend')),'auto');
+   if(test.reset)assert.equal(await page.evaluate(()=>localStorage.getItem('pvz95_graphics_backend')),'auto');
    await page.locator('#start').click();
    if(test.nativeError){
     await page.locator('#error').waitFor({state:'visible',timeout:60000});

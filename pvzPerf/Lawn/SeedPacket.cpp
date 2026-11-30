@@ -330,7 +330,7 @@ void DrawSeedPacket(Graphics* g, float x, float y, SeedType theSeedType, SeedTyp
 		{ 0.35f, -3.0f, -10.0f, true },  // SEED_ZOMBIE_SCREEN_DOOR
 		{ 0.23f, 12.0f,   3.0f, true },  // SEED_ZOMBONI
 		{ 0.35f, -3.0f, -10.0f, true },  // SEED_ZOMBIE_POGO
-		{ 0.37f, -18.0f, -38.0f, true }, // SEED_ZOMBIE_DANCER
+		{ 0.35f, -3.0f,  -7.0f, true },  // SEED_ZOMBIE_DANCER (1051)
 		{ 0.23f,  4.0f,   3.0f, true },  // SEED_ZOMBIE_GARGANTUAR
 		{ 0.4f, -12.0f, -17.0f, true },  // SEED_ZOMBIE_IMP
 	};

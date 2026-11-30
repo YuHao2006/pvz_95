@@ -3,10 +3,10 @@ import {LocalSaveStorage} from './game/local-save-storage.js';
 // Test dependency only; no npm dependencies are shipped in the game package.
 const {IDBFactory,forceCloseDatabase}=await import(process.env.PVZ_INDEXEDDB_TEST_MODULE||'../../out/verification/browser-storage-deps/node_modules/fake-indexeddb/build/esm/index.js');
 globalThis.indexedDB=new IDBFactory();
-const path='/persist/development-v331/game1_58.dat64',profile='/persist/development-v331/users.dat';
+const path='/persist-pvz95/game/game1_58.dat64',profile='/persist-pvz95/game/users.dat';
 const bytes=text=>new TextEncoder().encode(text),text=value=>new TextDecoder().decode(value);
 function fileSystem(legacy={}){
- const nodes=new Map([['/persist',{dir:true}]]);let imports=0,mounts=0;
+ const nodes=new Map([['/persist-pvz95',{dir:true}]]);let imports=0,mounts=0;
  const fs={nodes,get imports(){return imports},get mounts(){return mounts},
   isDir:mode=>mode===1,stat:p=>{const row=nodes.get(p);if(!row)throw Error('ENOENT '+p);return {mode:row.dir?1:2,mtime:new Date(row.mtime||0)}},
   readdir:p=>['.','..',...Array.from(nodes.keys()).filter(k=>k.startsWith(p+'/')&&!k.slice(p.length+1).includes('/')).map(k=>k.slice(p.length+1))],
@@ -14,7 +14,7 @@ function fileSystem(legacy={}){
   close(){},readFile:p=>{const value=nodes.get(p).data.slice();fs.close({path:p,flags:0});return value},
   writeFile(p,data){fs.mkdirTree(p.slice(0,p.lastIndexOf('/')));nodes.set(p,{data:data.slice(),mtime:Date.now()});fs.close({path:p,flags:2})},
   utime(p,atime,mtime){nodes.get(p).mtime=mtime},unlink(p){if(!nodes.delete(p))throw Error('ENOENT '+p)},rename(from,to){nodes.set(to,nodes.get(from));nodes.delete(from)},
-  mount(){mounts++},unmount(){for(const key of nodes.keys())if(key.startsWith('/persist/'))nodes.delete(key)},
+  mount(){mounts++},unmount(){for(const key of nodes.keys())if(key.startsWith('/persist-pvz95/'))nodes.delete(key)},
   syncfs(populate,done){assert.equal(populate,true,'IDBFS must only be read during migration');imports++;for(const [p,data] of Object.entries(legacy))fs.writeFile(p,data);done(null)}
  };return fs;
 }
@@ -72,7 +72,7 @@ console.log('PASS closing IndexedDB connection: retry, latest write, deletion an
 
 // Exercise the actual bundled editor mutation plan through durable storage.
 const {ProfileStore,encodeSummary,newProfile}=await import('../bin/web/save-codec.js');
-const root='/persist/development-v331';
+const root='/persist-pvz95/game';
 fs4.analyzePath=path=>({exists:fs4.nodes.has(path)});
 fs4.writeFile(root+'/users.dat',encodeSummary([{id:1,name:'Player1',useSeq:1},{id:11,name:'Player11',useSeq:2}]));
 for(const id of [1,11]){

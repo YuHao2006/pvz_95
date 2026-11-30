@@ -19,6 +19,15 @@ export async function authorizeReward(config,provideToy){
   throw Error('尚未检测到给 '+bvid+' 投满两个币。投币后可再次点击领取。');
 }
 
+export async function authorizeFollower(provideToy){
+ const toy=await provideToy();
+ if(typeof toy?.getAuthorRelation!=='function')throw Error('请在支持关注验证的 B 站 Toy 中打开。');
+ const relation=await toy.getAuthorRelation();
+ if(relation?.status!=='ok')throw Error('无法验证关注状态，请登录 B 站后重试。');
+ if(relation.data?.isFollowing!==true&&relation.data?.isAuthor!==true)
+  throw Error('请先关注作者，再验证关注状态。');
+}
+
 let sdk;
 export function provideBilibiliToy(){
  if(globalThis.toy)return Promise.resolve(globalThis.toy);
