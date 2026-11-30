@@ -5,6 +5,7 @@
 #include <cstring>
 #include <memory>
 #include <new>
+#include <span>
 #include "TodDebug.h"
 #include "TodCommon.h"
 
@@ -51,7 +52,7 @@ public:
 			T					mItem;
 			Storage				mStorage;
 		};
-		// Free slots store the former 32-bit free-list link across both halves.
+		// The legacy wire format uses these halves for links in free slots.
 		alignas(unsigned int) unsigned short mIndex;
 		unsigned short			mGeneration;
 
@@ -103,10 +104,12 @@ public:
 	DataArrayItem*			mBlock;
 	unsigned int			mMaxUsedCount;
 	unsigned int			mMaxSize;
-	unsigned int			mFreeListHead;
+	unsigned int			mFreeCount;
 	unsigned int			mSize;
 	unsigned int			mNextKey;
-	DataArrayKind			mKind;
+	// Slot zero stores the diagnostic kind. The remaining allocation is a
+	// LIFO stack of reusable indices, in bottom-to-top order.
+	unsigned short*			mFreeSlots;
 
 public:
 	DataArray()
@@ -114,10 +117,10 @@ public:
 		mBlock = nullptr;
 		mMaxUsedCount = 0U;
 		mMaxSize = 0U;
-		mFreeListHead = 0U;
+		mFreeCount = 0U;
 		mSize = 0U;
 		mNextKey = 1U;
-		mKind = DataArrayKind::Unknown;
+		mFreeSlots = nullptr;
 	}
 
 	~DataArray()
@@ -132,13 +135,32 @@ public:
 	{
 		TOD_ASSERT(mBlock == nullptr);
 		TOD_ASSERT(theMaxSize > 0U && theMaxSize <= DATA_ARRAY_MAX_SIZE);
-		mBlock = new DataArrayItem[theMaxSize];
+		std::unique_ptr<DataArrayItem[]> aBlock(new DataArrayItem[theMaxSize]);
+		std::unique_ptr<unsigned short[]> aFreeSlots(new unsigned short[theMaxSize + 1]);
+		aFreeSlots[0] = static_cast<unsigned short>(theKind);
+		mBlock = aBlock.release();
+		mFreeSlots = aFreeSlots.release();
 		mMaxUsedCount = 0U;
 		mMaxSize = theMaxSize;
-		mFreeListHead = 0U;
+		mFreeCount = 0U;
 		mSize = 0U;
 		mNextKey = 1001U;
-		mKind = theKind;
+	}
+
+	DataArrayKind Kind() const noexcept
+	{
+		return mFreeSlots ? static_cast<DataArrayKind>(mFreeSlots[0]) : DataArrayKind::Unknown;
+	}
+
+	unsigned int LegacyFreeHead() const noexcept
+	{
+		return mFreeCount ? mFreeSlots[mFreeCount] : mMaxUsedCount;
+	}
+
+	std::span<const unsigned short> FreeSlots() const noexcept
+	{
+		return mFreeCount ? std::span<const unsigned short>(mFreeSlots + 1, mFreeCount)
+			: std::span<const unsigned short>();
 	}
 
 	void DataArrayDispose()
@@ -147,12 +169,13 @@ public:
 		{
 			DataArrayFreeAll();
 			delete[] mBlock;
+			delete[] mFreeSlots;
 			mBlock = nullptr;
+			mFreeSlots = nullptr;
 			mMaxUsedCount = 0U;
 			mMaxSize = 0U;
-			mFreeListHead = 0U;
+			mFreeCount = 0U;
 			mSize = 0U;
-			mKind = DataArrayKind::Unknown;
 		}
 	}
 
@@ -177,11 +200,11 @@ public:
 		DataArrayItem& aItem = mBlock[anIndex];
 		TOD_ASSERT(DataArrayGet(aItem.PackedID()) == theItem,
 			"Failed: DataArrayFree(%p) in %llu", static_cast<void*>(theItem),
-			static_cast<unsigned long long>(mKind));
+			static_cast<unsigned long long>(Kind()));
 		aItem.DestroyItem();
-		aItem.mIndex = static_cast<unsigned short>(mFreeListHead);
-		aItem.mGeneration = static_cast<unsigned short>(mFreeListHead >> DATA_ARRAY_KEY_SHIFT);
-		mFreeListHead = anIndex;
+		aItem.mIndex = 0;
+		aItem.mGeneration = 0;
+		mFreeSlots[++mFreeCount] = static_cast<unsigned short>(anIndex);
 		mSize--;
 	}
 
@@ -196,7 +219,7 @@ public:
 			aItem.mGeneration = 0;
 		}
 
-		mFreeListHead = 0U;
+		mFreeCount = 0U;
 		mMaxUsedCount = 0U;
 		mSize = 0U;
 	}
@@ -206,7 +229,7 @@ public:
 		DataArrayItem& aItem = mBlock[DataArrayIndexOf(theItem)];
 		TOD_ASSERT(DataArrayGet(aItem.PackedID()) == theItem,
 			"Failed: DataArrayGetID(%p) for %llu", static_cast<void*>(theItem),
-			static_cast<unsigned long long>(mKind));
+			static_cast<unsigned long long>(Kind()));
 		return aItem.PackedID();
 	}
 
@@ -235,23 +258,14 @@ public:
 		// 部分僵尸动画避免走到这里；本复刻当前没有会触达该状态的调用方
 		// （僵尸生成被 AddZombieInRow 的 1023 上限挡住），这里改为干净
 		// 返回空指针 + 一次性日志，把潜在堆损坏变成确定性的可查事件。
-		if (mSize >= mMaxSize)
+		if (mMaxUsedCount == mMaxSize && mFreeCount == 0)
 		{
 			TodTrace("DataArrayAlloc full: %llu (size=%u)\n",
-				static_cast<unsigned long long>(mKind), mSize);
+				static_cast<unsigned long long>(Kind()), mSize);
 			return nullptr;
 		}
-		TOD_ASSERT(mFreeListHead <= mMaxUsedCount, "DataArrayAlloc error in %llu",
-			static_cast<unsigned long long>(mKind));
-		unsigned int aNext = mMaxUsedCount;
-		const bool aFromUnusedTail = mFreeListHead == mMaxUsedCount;
-		if (aFromUnusedTail)
-			mFreeListHead = ++mMaxUsedCount;
-		else
-		{
-			aNext = mFreeListHead;
-			mFreeListHead = mBlock[mFreeListHead].PackedID();
-		}
+		const bool aFromUnusedTail = mFreeCount == 0;
+		const unsigned int aNext = aFromUnusedTail ? mMaxUsedCount++ : mFreeSlots[mFreeCount--];
 
 		DataArrayItem& aNewItem = mBlock[aNext];
 		T* aValue;
@@ -265,18 +279,13 @@ public:
 			// If the constructor allocated another item in this same pool,
 			// retain that item and its key; return only our failed reservation.
 			if (aFromUnusedTail && mMaxUsedCount == aNext + 1U &&
-				mFreeListHead == mMaxUsedCount)
+				mFreeCount == 0)
 			{
 				mMaxUsedCount = aNext;
-				mFreeListHead = aNext;
-				aNewItem.mIndex = 0;
-				aNewItem.mGeneration = 0;
 			}
 			else
 			{
-				aNewItem.mIndex = static_cast<unsigned short>(mFreeListHead);
-				aNewItem.mGeneration = static_cast<unsigned short>(mFreeListHead >> DATA_ARRAY_KEY_SHIFT);
-				mFreeListHead = aNext;
+				mFreeSlots[++mFreeCount] = static_cast<unsigned short>(aNext);
 			}
 			throw;
 		}
@@ -286,6 +295,17 @@ public:
 			mNextKey = 1U;
 		mSize++;
 		return aValue;
+	}
+
+	// The save reader validates the complete legacy chain before staging slots.
+	void DataArrayRestoreFreeStack(unsigned int theHead) noexcept
+	{
+		mFreeCount = mMaxUsedCount - mSize;
+		for (unsigned int i = mFreeCount; i > 0; --i)
+		{
+			mFreeSlots[i] = static_cast<unsigned short>(theHead);
+			theHead = mBlock[theHead].PackedID();
+		}
 	}
 
 	// Rebuild one slot while reading dat/dat64. Constructors establish a real
@@ -319,7 +339,7 @@ public:
 	// Successful reads retain the exact serialized free-list order.
 	void DataArrayRepairAfterFailedLoad() noexcept
 	{
-		mFreeListHead = mMaxUsedCount;
+		mFreeCount = 0;
 		mSize = 0U;
 		for (unsigned int i = mMaxUsedCount; i-- > 0U;)
 		{
@@ -328,16 +348,14 @@ public:
 				++mSize;
 			else
 			{
-				aItem.mIndex = static_cast<unsigned short>(mFreeListHead);
-				aItem.mGeneration = static_cast<unsigned short>(mFreeListHead >> DATA_ARRAY_KEY_SHIFT);
-				mFreeListHead = i;
+				mFreeSlots[++mFreeCount] = static_cast<unsigned short>(i);
 			}
 		}
 	}
 
 	T* DataArrayTryToGet(unsigned int theId)
 	{
-		if (!theId || (theId & DATA_ARRAY_INDEX_MASK) >= mMaxSize)
+		if (!(theId & DATA_ARRAY_KEY_MASK) || (theId & DATA_ARRAY_INDEX_MASK) >= mMaxSize)
 			return nullptr;
 
 		DataArrayItem& aBlock = mBlock[theId & DATA_ARRAY_INDEX_MASK];
@@ -350,7 +368,7 @@ public:
 	{
 		TOD_ASSERT(DataArrayTryToGet(theId) != nullptr,
 			"Failed: DataArrayGet(0x%x) for %llu", theId,
-			static_cast<unsigned long long>(mKind));
+			static_cast<unsigned long long>(Kind()));
 		return std::addressof(mBlock[theId & DATA_ARRAY_INDEX_MASK].mItem);
 	}
 };

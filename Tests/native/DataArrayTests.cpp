@@ -5,8 +5,6 @@
 #include <cstdlib>
 #include <stdexcept>
 
-void TodTrace(const char*, ...) {}
-
 namespace
 {
 void Require(bool condition)
@@ -30,6 +28,22 @@ struct ThrowingItem
 	ThrowingItem() { throw std::runtime_error("constructor"); }
 };
 
+struct ReentrantItem
+{
+	static inline DataArray<ReentrantItem>* sPool = nullptr;
+	static inline bool sFailAfterAllocating = false;
+
+	ReentrantItem()
+	{
+		if (sFailAfterAllocating)
+		{
+			sFailAfterAllocating = false;
+			Require(sPool->DataArrayAlloc() != nullptr);
+			throw std::runtime_error("constructor after reentrant allocation");
+		}
+	}
+};
+
 template <typename T>
 struct OldSlot
 {
@@ -41,10 +55,18 @@ template <typename T>
 void CheckLayout()
 {
 	using Slot = typename DataArray<T>::DataArrayItem;
+	struct OldPoolHeader
+	{
+		Slot* block;
+		unsigned int used, capacity, freeHead, size, nextKey;
+		DataArrayKind kind;
+	};
 	static_assert(sizeof(Slot) == sizeof(OldSlot<T>));
 	static_assert(alignof(Slot) == alignof(OldSlot<T>));
 	static_assert(offsetof(Slot, mIndex) == offsetof(OldSlot<T>, id));
 	static_assert(offsetof(Slot, mGeneration) == offsetof(Slot, mIndex) + 2);
+	static_assert(sizeof(DataArray<T>) == sizeof(OldPoolHeader));
+	static_assert(offsetof(DataArray<T>, mFreeSlots) == offsetof(OldPoolHeader, kind));
 }
 }
 
@@ -66,7 +88,7 @@ int main()
 	Require(bytes == secondID);
 	pool.DataArrayFree(first);
 	Require(pool.DataArrayTryToGet(firstID) == nullptr);
-	Require(pool.mBlock[0].mIndex == 2 && pool.mBlock[0].mGeneration == 0);
+	Require(pool.LegacyFreeHead() == 0 && pool.mBlock[0].mGeneration == 0);
 	Item* reused = pool.DataArrayAlloc();
 	Require(reused == first && reused->value == 17);
 	Require(pool.DataArrayGetID(reused) == (1003U << 16));
@@ -83,7 +105,6 @@ int main()
 
 	pool.DataArrayFreeAll();
 	pool.mMaxUsedCount = 3;
-	pool.mFreeListHead = 1;
 	pool.mSize = 2;
 	Require(pool.DataArrayPrepareItemForLoad(0, 0x12340000U) != nullptr);
 	Require(pool.DataArrayPrepareItemForLoad(1, 3U) == nullptr);
@@ -92,9 +113,25 @@ int main()
 	Require(pool.mBlock[1].PackedID() == 3U);
 	Require(pool.mBlock[2].PackedID() == 0xabcd0002U);
 	pool.DataArrayRepairAfterFailedLoad();
-	Require(pool.mSize == 2 && pool.mFreeListHead == 1);
+	Require(pool.mSize == 2 && pool.LegacyFreeHead() == 1);
 	Require(pool.mBlock[1].PackedID() == 3U);
 	Require(pool.DataArrayAlloc() == &pool.mBlock[1].mItem);
+	pool.DataArrayFreeAll();
+
+	pool.mMaxUsedCount = 5;
+	pool.mSize = 2;
+	Require(pool.DataArrayPrepareItemForLoad(0, 0x12340000U) != nullptr);
+	Require(pool.DataArrayPrepareItemForLoad(1, 4) == nullptr);
+	Require(pool.DataArrayPrepareItemForLoad(2, 1) == nullptr);
+	Require(pool.DataArrayPrepareItemForLoad(3, 0x12350003U) != nullptr);
+	Require(pool.DataArrayPrepareItemForLoad(4, 5) == nullptr);
+	pool.DataArrayRestoreFreeStack(2);
+	const auto freeSlots = pool.FreeSlots();
+	Require(freeSlots.size() == 3 && freeSlots[0] == 4 && freeSlots[1] == 1 && freeSlots[2] == 2);
+	Require(pool.DataArrayAlloc() == &pool.mBlock[2].mItem);
+	Require(pool.DataArrayAlloc() == &pool.mBlock[1].mItem);
+	Require(pool.DataArrayAlloc() == &pool.mBlock[4].mItem);
+	Require(pool.DataArrayAlloc() == &pool.mBlock[5].mItem);
 	pool.DataArrayFreeAll();
 
 	DataArray<ThrowingItem> throwing;
@@ -109,5 +146,20 @@ int main()
 		Require(throwing.mSize == 0 && throwing.mMaxUsedCount == 0);
 		Require(throwing.mBlock[0].PackedID() == 0);
 	}
-	std::puts("PASS: slot layout/ID bytes, stale handles, free list, iteration, generation wrap, load and failed construction");
+
+	DataArray<ReentrantItem> reentrant;
+	reentrant.DataArrayInitialize(3);
+	ReentrantItem::sPool = &reentrant;
+	ReentrantItem::sFailAfterAllocating = true;
+	try
+	{
+		reentrant.DataArrayAlloc();
+		std::abort();
+	}
+	catch (const std::runtime_error&)
+	{
+		Require(reentrant.mSize == 1 && reentrant.mMaxUsedCount == 2 && reentrant.LegacyFreeHead() == 0);
+		Require(reentrant.DataArrayAlloc() == &reentrant.mBlock[0].mItem);
+	}
+	std::puts("PASS: layouts, IDs, generation wrap, LIFO, legacy load and reentrant failed construction");
 }
