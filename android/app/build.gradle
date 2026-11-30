@@ -27,7 +27,7 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
         buildConfigField 'boolean', 'VULKAN_COMPATIBILITY', compatibility
         buildConfigField 'boolean', 'HIGH_RESOLUTION', providers.gradleProperty('pvzHighResolution').getOrElse('false')
         manifestPlaceholders = [pvzVulkanCompatibility: compatibility]
-        versionCode 39
+        versionCode 40
         def publicRelease = providers.gradleProperty('pvzPublicRelease').getOrElse('false').toBoolean()
         versionName rootProject.file('../tools/wasm/web-version.txt').text.trim()
         manifestPlaceholders = [pvzDebuggable: (!publicRelease).toString()]

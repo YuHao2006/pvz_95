@@ -166,10 +166,10 @@ LawnApp::LawnApp()
 	mDebugKeysEnabled = false;
 	mFullCompanyName = "PopCap Games";
 	mProdName = "PopCap\\PlantsVsZombies";
-    mProductVersion = "0.1.2";
+    mProductVersion = "1.0.0";
 	std::string aTitleName = "PlantsVsZombies Plus Version 95 HD";
 #ifdef _DEBUG
-	aTitleName += " BETA ";
+	aTitleName += " ";
 	aTitleName += mProductVersion;
 #endif
 	mTitle = StringToSexyStringFast(aTitleName);
