@@ -1,5 +1,6 @@
 #include "BattleCardAtlas.h"
 #include <array>
+#include <vector>
 #include <time.h>
 #include <type_traits>
 #include "ZenGarden.h"
@@ -2399,11 +2400,18 @@ struct PlantCellBucket
 	// 结构内索引恒为活槽：摘链先于 free）
 	uint16_t mCells[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X][PLANT_CELL_COUNT];
 	uint16_t mNext[2][PLANT_POOL_SLOTS];
-	PlantCellBucket() { Clear(); }
+	// Keep IDs because a highlighted plant may be freed and its slot reused.
+	std::vector<unsigned int> mHighlightedPlants;
+	PlantCellBucket()
+	{
+		mHighlightedPlants.reserve(PLANT_POOL_SLOTS);
+		Clear();
+	}
 	void Clear()
 	{
 		std::memset(mCells, 0xFF, sizeof(mCells));
 		std::memset(mNext, 0xFF, sizeof(mNext));
+		mHighlightedPlants.clear();
 	}
 };
 
@@ -2411,6 +2419,14 @@ PlantCellBucket& ThePlantCellBucket()
 {
 	static PlantCellBucket sBucket;
 	return sBucket;
+}
+
+void HighlightPlant(Board& theBoard, Plant& thePlant)
+{
+	if (thePlant.mHighlighted)
+		return;
+	ThePlantCellBucket().mHighlightedPlants.push_back(theBoard.mPlants.DataArrayGetID(&thePlant));
+	thePlant.mHighlighted = true;
 }
 
 
@@ -2696,11 +2712,15 @@ void Board::MovePlantCellBucket(Plant* thePlant, int theOldRow, int theOldCol)
 
 void Board::RebuildPlantCellBucket()
 {
-	ThePlantCellBucket().Clear();
+	auto& aBucket = ThePlantCellBucket();
+	aBucket.Clear();
 	Plant* aPlant = nullptr;
 	while (IteratePlants(aPlant))
 	{
 		RegisterPlantCellBucket(aPlant);
+		// A loaded save can contain highlights that the next pointer update must clear.
+		if (aPlant->mHighlighted)
+			aBucket.mHighlightedPlants.push_back(mPlants.DataArrayGetID(aPlant));
 	}
 }
 
@@ -3890,11 +3910,11 @@ void Board::HighlightPlantsForMouse(int theMouseX, int theMouseY)
 		{
 			if (IsPlantInGoldWateringCanRange(theMouseX, theMouseY, aPlant))
 			{
-				aPlant->mHighlighted = true;
+				HighlightPlant(*this, *aPlant);
 				Plant* aFlowerPot = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
 				if (aFlowerPot)
 				{
-					aFlowerPot->mHighlighted = true;
+					HighlightPlant(*this, *aFlowerPot);
 				}
 			}
 		}
@@ -3904,13 +3924,13 @@ void Board::HighlightPlantsForMouse(int theMouseX, int theMouseY)
 		Plant* aPlant = ToolHitTest(theMouseX, theMouseY);
 		if (aPlant)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 			if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN)
 			{
 				Plant* aFlowerPot = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
 				if (aFlowerPot)
 				{
-					aFlowerPot->mHighlighted = true;
+					HighlightPlant(*this, *aFlowerPot);
 				}
 			}
 		}
@@ -3929,11 +3949,13 @@ void Board::UpdateMousePosition()
 
 void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 {
-	Plant* aPlant = nullptr;
-	while (IteratePlants(aPlant))
+	auto& aHighlightedPlants = ThePlantCellBucket().mHighlightedPlants;
+	for (const unsigned int aPlantID : aHighlightedPlants)
 	{
-		aPlant->mHighlighted = false;
+		if (Plant* aPlant = mPlants.DataArrayTryToGet(aPlantID); aPlant && !aPlant->mDead)
+			aPlant->mHighlighted = false;
 	}
+	aHighlightedPlants.clear();
 
 	// 原版模式号 0～60 均可高亮场上的花瓶。
 	if (mGridItems.mSize != 0 && !mApp->IsIZombieLevel() && mApp->mGameMode != GAMEMODE_INTRO)
@@ -3997,7 +4019,7 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mIsAsleep && CanPlantAt(aGridX, aGridY, SeedType::SEED_INSTANT_COFFEE) == PlantingReason::PLANTING_OK)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 		}
 	}
 	else if (aCursorSeedType == SeedType::SEED_WALLNUT || aCursorSeedType == SeedType::SEED_TALLNUT)
@@ -4008,7 +4030,7 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN);
 		if (aPlant && aPlant->mSeedType == aCursorSeedType && CanPlantAt(aGridX, aGridY, aCursorSeedType) == PlantingReason::PLANTING_OK)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 		}
 	}
 	else if (aCursorSeedType == SeedType::SEED_PUMPKINSHELL)
@@ -4019,7 +4041,7 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && CanPlantAt(aGridX, aGridY, SeedType::SEED_PUMPKINSHELL) == PlantingReason::PLANTING_OK)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 		}
 	}
 }
@@ -9446,13 +9468,13 @@ void Board::KeyChar(SexyChar theChar)
 					PottedPlantNeed aNeed = mApp->mZenGarden->GetPlantsNeed(aPottedPlant);
 					if (aNeed == PottedPlantNeed::PLANTNEED_WATER)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						mApp->mZenGarden->MouseDownWithFeedingTool((aPlant->mX), (aPlant->mY), CursorType::CURSOR_TYPE_WATERING_CAN);
 						return;
 					}
 					else if (aNeed == PottedPlantNeed::PLANTNEED_FERTILIZER)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						if (mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_FERTILIZER] <= PURCHASE_COUNT_OFFSET)
 						{
 							mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_FERTILIZER] = PURCHASE_COUNT_OFFSET + 1;
@@ -9462,7 +9484,7 @@ void Board::KeyChar(SexyChar theChar)
 					}
 					else if (aNeed == PottedPlantNeed::PLANTNEED_BUGSPRAY)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						if (mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_BUG_SPRAY] <= PURCHASE_COUNT_OFFSET)
 						{
 							mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_BUG_SPRAY] = PURCHASE_COUNT_OFFSET + 1;
@@ -9472,7 +9494,7 @@ void Board::KeyChar(SexyChar theChar)
 					}
 					else if (aNeed == PottedPlantNeed::PLANTNEED_PHONOGRAPH)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						mApp->mZenGarden->MouseDownWithFeedingTool((aPlant->mX), (aPlant->mY), CursorType::CURSOR_TYPE_PHONOGRAPH);
 						return;
 					}
