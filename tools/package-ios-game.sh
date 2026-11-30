@@ -27,8 +27,8 @@ python3 - "$app/Info.plist" "$version" "$edition" "${IPHONEOS_DEPLOYMENT_TARGET:
 import plistlib,sys
 with open(sys.argv[1],"wb") as f:
     hd=sys.argv[3]=="hd"
-    plistlib.dump(dict(CFBundleExecutable="pvz_perf",CFBundleName="pvz_perf",CFBundleDisplayName="pvz_perf",
-        CFBundleIdentifier="io.github.yuhao2006.pvz95"+(".hd" if hd else ""),
+    plistlib.dump(dict(CFBundleExecutable="pvz_perf",CFBundleName="pvz95HD" if hd else "pvz95",CFBundleDisplayName="pvz95HD" if hd else "pvz95",
+        CFBundleIdentifier="org.openpvz.95",
         CFBundlePackageType="APPL",CFBundleVersion=sys.argv[2],CFBundleShortVersionString=sys.argv[2],
         MinimumOSVersion=sys.argv[4],CFBundleSupportedPlatforms=["iPhoneOS"],LSRequiresIPhoneOS=True,
         UIDeviceFamily=[1,2],UIRequiresFullScreen=True,UILaunchScreen={},UIFileSharingEnabled=True,
