@@ -205,6 +205,7 @@ struct MetalRenderer::Impl {
     };
     id<MTLRenderCommandEncoder> targetPass;
     id<MTLTexture> passTarget;
+    int passDrawingWidth = 0, passDrawingHeight = 0;
     bool passGenerated = false;
     std::array<const void*, SlotCount> passTextures{};
     std::vector<uint32_t> passSlots;
@@ -496,7 +497,7 @@ struct MetalRenderer::Impl {
         const auto& state = pendingDraw.state;
         const auto& box = state.scissor;
         const MTLScissorRect scissor{box[0], box[1], box[2], box[3]};
-        const MetalSceneConstants constants{float(passTarget.width), float(passTarget.height),
+        const MetalSceneConstants constants{float(passDrawingWidth), float(passDrawingHeight),
             passGenerated ? 1u : 0u, state.coverage ? 1u : 0u};
         id<MTLBuffer> stream = frames[frameIndex].vertices;
         [targetPass setRenderPipelineState:pipelines[passGenerated ? 1 : 0][size_t(state.blend)]];
@@ -563,6 +564,8 @@ struct MetalRenderer::Impl {
             targetPass = [commands renderCommandEncoderWithDescriptor:desc];
             if (!targetPass) MetalError(nil, "Create Metal target pass");
             passTarget = target->resource;
+            passDrawingWidth = target->drawingWidth;
+            passDrawingHeight = target->drawingHeight;
             passGenerated = target->generated;
             const MTLViewport viewport{0, 0, double(target->width), double(target->height), 0, 1};
             [targetPass setViewport:viewport];
@@ -757,6 +760,15 @@ struct MetalRenderer::Impl {
         for (const auto& binding : drawBindings)
             MarkSampled(binding.image);
 
+        // Vertices and clips use logical coordinates. Metal scissors use target pixels.
+        if (target->width != target->drawingWidth) {
+            left = left * target->width / target->drawingWidth;
+            right = right * target->width / target->drawingWidth;
+        }
+        if (target->height != target->drawingHeight) {
+            top = top * target->height / target->drawingHeight;
+            bottom = bottom * target->height / target->drawingHeight;
+        }
         DrawState state{blend, {NSUInteger(left), NSUInteger(top),
             NSUInteger(right - left), NSUInteger(bottom - top)}, coverage, quads};
         if (directTextures) {
