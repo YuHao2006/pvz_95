@@ -30,6 +30,14 @@ kernel.GetExitCodeProcess.argtypes = (w.HANDLE, c.POINTER(w.DWORD))
 kernel.WaitForSingleObject.argtypes = (w.HANDLE, w.DWORD)
 user.GetClientRect.argtypes = (w.HWND, c.POINTER(w.RECT))
 user.GetClientRect.restype = w.BOOL
+set_thread_dpi_context = getattr(user, "SetThreadDpiAwarenessContext", None)
+if set_thread_dpi_context is not None:
+    set_thread_dpi_context.argtypes = (c.c_void_p,)
+    set_thread_dpi_context.restype = c.c_void_p
+get_dpi_for_window = getattr(user, "GetDpiForWindow", None)
+if get_dpi_for_window is not None:
+    get_dpi_for_window.argtypes = (w.HWND,)
+    get_dpi_for_window.restype = w.UINT
 user.GetForegroundWindow.restype = w.HWND
 user.GetWindowThreadProcessId.argtypes = (w.HWND, c.POINTER(w.DWORD))
 user.PostMessageW.argtypes = (w.HWND, w.UINT, SIZE, c.c_ssize_t)
@@ -173,10 +181,20 @@ class Game:
             result[field] = self.pointer(app + self.layout[field])
         if result["mGameScene"] > 7:
             raise RuntimeError("Scene value contradicts the verified layout")
-        client = w.RECT()
-        if result["mHWnd"] and user.GetClientRect(result["mHWnd"], c.byref(client)):
-            result["client_width"] = client.right - client.left
-            result["client_height"] = client.bottom - client.top
+        window = result["mHWnd"]
+        if window:
+            client = w.RECT()
+            # Match the game's physical pixel dimensions at Windows display scales above 100%.
+            previous_dpi_context = set_thread_dpi_context(-4) if set_thread_dpi_context is not None else None
+            try:
+                if user.GetClientRect(window, c.byref(client)):
+                    result["client_width"] = client.right - client.left
+                    result["client_height"] = client.bottom - client.top
+                if get_dpi_for_window is not None:
+                    result["window_dpi"] = get_dpi_for_window(window)
+            finally:
+                if previous_dpi_context:
+                    set_thread_dpi_context(previous_dpi_context)
         if "mScreenBounds" in self.layout:
             bounds = app + self.layout["mScreenBounds"]
             result["scene_width"] = self.read(bounds + 8, "<i")

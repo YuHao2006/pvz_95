@@ -135,8 +135,8 @@ public:
 	{
 		TOD_ASSERT(mBlock == nullptr);
 		TOD_ASSERT(theMaxSize > 0U && theMaxSize <= DATA_ARRAY_MAX_SIZE);
-		auto aBlock = std::make_unique_for_overwrite<DataArrayItem[]>(theMaxSize);
-		auto aFreeSlots = std::make_unique_for_overwrite<unsigned short[]>(theMaxSize + 1);
+		std::unique_ptr<DataArrayItem[]> aBlock(new DataArrayItem[theMaxSize]);
+		std::unique_ptr<unsigned short[]> aFreeSlots(new unsigned short[theMaxSize + 1]);
 		aFreeSlots[0] = static_cast<unsigned short>(theKind);
 		mBlock = aBlock.release();
 		mFreeSlots = aFreeSlots.release();

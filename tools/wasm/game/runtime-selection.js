@@ -25,8 +25,8 @@ export function runtimeStem(config,backend,memoryModel){
  return base+(memoryModel==='wasm64'&&!config.memory64?'-wasm64':'');
 }
 
-// Only advertise HD when its configured destination and all required features exist.
-export function highResolutionLink(config,memory64,simd128,webgpu){
- if(!memory64||!simd128||!webgpu||typeof config?.highResolutionUrl!=='string'||!config.highResolutionUrl.trim())return '';
+// The destination selects a runtime for the browser that opens it.
+export function highResolutionLink(config){
+ if(typeof config?.highResolutionUrl!=='string'||!config.highResolutionUrl.trim())return '';
  try{const url=new URL(config.highResolutionUrl);return ['https:','http:'].includes(url.protocol)?url.href:''}catch{return ''}
 }
