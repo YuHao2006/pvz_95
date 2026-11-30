@@ -19,7 +19,7 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
     lint { checkReleaseBuilds false }
     buildFeatures { buildConfig true }
     defaultConfig {
-        applicationId 'com.openpvz.pvz95.hd'
+        applicationId 'org.openpvz.pvz95'
         minSdk providers.gradleProperty('pvzMinSdk').getOrElse('34').toInteger()
         targetSdk 35
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
