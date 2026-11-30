@@ -464,16 +464,11 @@ void TodDrawImageRectScaled(Graphics* g, Image* theImage, int thePosX, int thePo
 
 static const int POOL_SIZE = 4096;
 static RenderCommand gRenderCommandPool[POOL_SIZE];
-static RenderCommand* gRenderTail[256];
-static RenderCommand* gRenderHead[256];
+static std::uint16_t gRenderCommandOrder[POOL_SIZE];
 
 //0x511E50
 void TodDrawStringMatrix(Graphics* g, const _Font* theFont, const SexyMatrix3& theMatrix, const SexyString& theString, const Color& theColor)
 {
-	SexyString aFinalString = theString;
-
-	memset(gRenderTail, 0, sizeof(gRenderTail));
-	memset(gRenderHead, 0, sizeof(gRenderHead));
 	ImageFont* aFont = (ImageFont*)theFont;
 	if (!aFont->mFontData->mInitialized)
 		return;
@@ -481,13 +476,15 @@ void TodDrawStringMatrix(Graphics* g, const _Font* theFont, const SexyMatrix3& t
 	aFont->Prepare();
 	int aCurXPos = 0;
 	int aCurPoolIdx = 0;
-	for (int aCharNum = 0; aCharNum < (int)aFinalString.size(); aCharNum++)
+	int aPreviousOrder = 0;
+	bool anOrderChanged = false;
+	for (int aCharNum = 0; aCharNum < (int)theString.size(); aCharNum++)
 	{
-		SexyChar aChar = aFont->GetMappedChar(aFinalString[aCharNum]);
+		SexyChar aChar = aFont->GetMappedChar(theString[aCharNum]);
 		SexyChar aNextChar = '\0';
-		if (aCharNum < (int)aFinalString.size() - 1)
+		if (aCharNum < (int)theString.size() - 1)
 		{
-			aNextChar = aFont->GetMappedChar(aFinalString[aCharNum + 1]);
+			aNextChar = aFont->GetMappedChar(theString[aCharNum + 1]);
 		}
 
 		int aMaxXPos = aCurXPos;
@@ -560,19 +557,10 @@ void TodDrawStringMatrix(Graphics* g, const _Font* theFont, const SexyMatrix3& t
 			aRenderCommand->mSourceRegion = aKernItr->mScaledCharImageRects[static_cast<std::size_t>(static_cast<unsigned char>(aChar))];
 			aRenderCommand->mMode = aLayer->mDrawMode;
 			aRenderCommand->mUseAlphaCorrection = aLayer->mUseAlphaCorrection;
-			aRenderCommand->mNext = nullptr;
-
-			int anOrderIdx = std::min(std::max(anOrder + 128, 0), 255);
-			if (gRenderTail[anOrderIdx])
-			{
-				gRenderTail[anOrderIdx]->mNext = aRenderCommand;
-				gRenderTail[anOrderIdx] = aRenderCommand;
-			}
-			else
-			{
-				gRenderHead[anOrderIdx] = aRenderCommand;
-				gRenderTail[anOrderIdx] = aRenderCommand;
-			}
+			const int anOrderIdx = std::clamp(anOrder + 128, 0, 255);
+			aRenderCommand->mOrder = static_cast<std::uint8_t>(anOrderIdx);
+			anOrderChanged |= anOrderIdx < aPreviousOrder;
+			aPreviousOrder = anOrderIdx;
 
 			//aCurXPos += aSpacing + aCharWidth;
 			//if (aCurXPos > aMaxXPos)
@@ -588,36 +576,25 @@ void TodDrawStringMatrix(Graphics* g, const _Font* theFont, const SexyMatrix3& t
 		aCurXPos = aMaxXPos;
 	}
 
-	for (int aPoolIdx = 0; aPoolIdx < 256; aPoolIdx++)
+	if (anOrderChanged)
+		BuildFontRenderCommandOrder(std::span(gRenderCommandPool).first(aCurPoolIdx), gRenderCommandOrder);
+	for (int i = 0; i < aCurPoolIdx; ++i)
 	{
-		RenderCommand* aRenderCommand = gRenderHead[aPoolIdx];
-
-		while (aRenderCommand)
+		const auto& aCommand = gRenderCommandPool[anOrderChanged ? gRenderCommandOrder[i] : i];
+		const int aDrawMode = aCommand.mMode == -1 ? g->mDrawMode : aCommand.mMode;
+		if (auto* image = aCommand.mImage)
 		{
-			int aDrawMode = g->mDrawMode;
-			if (aRenderCommand->mMode != -1)
-			{
-				aDrawMode = aRenderCommand->mMode;
-			}
-
-			if (aRenderCommand->mImage)
-			{
-				const auto& aSrcRect=aRenderCommand->mSourceRegion;
-				SexyTransform2D aTransform;
-				float aPosX = aSrcRect.mWidth * 0.5f + aRenderCommand->mDest[0];
-				float aPosY = aSrcRect.mHeight * 0.5f + aRenderCommand->mDest[1];
-				SexyMatrix3Translation(aTransform, aPosX, aPosY);
-				SexyMatrix3Multiply(aTransform, theMatrix, aTransform);
-				if (!g->mDestImage || !g->mDestImage->IsGpuDrawTarget())
-					throw NonScreenDrawError(DrawOperation::BltMatrix);
-				auto& render=*g->mDestImage->mRenderOwner;
-				auto* image=aRenderCommand->mImage;
-				if (auto* texture=render.CreateImageTexture(image))
-					TodBltMatrix(g, TextureSource{texture,image->mGpuSamplingFlags}, aTransform,
-						g->mClipRect, aRenderCommand->mColor, aDrawMode, aSrcRect);
-			}
-			
-			aRenderCommand = aRenderCommand->mNext;
+			const auto& aSrcRect = aCommand.mSourceRegion;
+			SexyTransform2D aTransform;
+			SexyMatrix3Translation(aTransform, aSrcRect.mWidth * 0.5f + aCommand.mDest[0],
+				aSrcRect.mHeight * 0.5f + aCommand.mDest[1]);
+			SexyMatrix3Multiply(aTransform, theMatrix, aTransform);
+			if (!g->mDestImage || !g->mDestImage->IsGpuDrawTarget())
+				throw NonScreenDrawError(DrawOperation::BltMatrix);
+			auto& render = *g->mDestImage->mRenderOwner;
+			if (auto* texture = render.CreateImageTexture(image))
+				TodBltMatrix(g, TextureSource{texture, image->mGpuSamplingFlags}, aTransform,
+					g->mClipRect, aCommand.mColor, aDrawMode, aSrcRect);
 		}
 	}
 }

@@ -204,7 +204,7 @@ void SyncDat64DataArray(
 {
 	if (theContext.mFailed)
 		return;
-	unsigned int aFreeListHead = theDataArray.mFreeListHead;
+	unsigned int aFreeListHead = theDataArray.LegacyFreeHead();
 	unsigned int aMaxUsedCount = theDataArray.mMaxUsedCount;
 	unsigned int aSize = theDataArray.mSize;
 	theContext.SyncUint(aFreeListHead);
@@ -242,12 +242,16 @@ void SyncDat64DataArray(
                         particleTimes[system->mParticleHolder->mParticleSystems.DataArrayIndexOf(system)]);
                 }
                 else Dat64Layout<T>::Write(aDat64Item, aNativeItem.mItem);
+				const unsigned int anID = aNativeItem.PackedID();
+				std::memcpy(aDat64Item + Dat64Layout<T>::Size(), &anID, sizeof(anID));
 			}
-			const unsigned int anID = aNativeItem.PackedID();
-			std::memcpy(
-				aDat64Item + Dat64Layout<T>::Size(),
-				&anID,
-				sizeof(anID));
+		}
+		unsigned int aNextFree = aMaxUsedCount;
+		for (unsigned int aSlot : theDataArray.FreeSlots())
+		{
+			LegacyByte* aDat64Item = aDat64Block.data() + aSlot * aDat64ItemSize;
+			std::memcpy(aDat64Item + Dat64Layout<T>::Size(), &aNextFree, sizeof(aNextFree));
+			aNextFree = aSlot;
 		}
 	}
 
@@ -266,7 +270,6 @@ void SyncDat64DataArray(
 		return;
 	}
 	theDataArray.DataArrayFreeAll();
-	theDataArray.mFreeListHead = aFreeListHead;
 	theDataArray.mMaxUsedCount = aMaxUsedCount;
 	theDataArray.mSize = aSize;
 	try
@@ -290,6 +293,7 @@ void SyncDat64DataArray(
 					Dat64Layout<T>::Read(*aNativeItem, aDat64Item);
 			}
 		}
+		theDataArray.DataArrayRestoreFreeStack(aFreeListHead);
 	}
 	catch (...)
 	{
@@ -1014,7 +1018,7 @@ template <typename T>
 bool ValidateNextDat64Pool(const LegacyByte* thePayload, size_t thePayloadSize,
     size_t& theOffset, const DataArray<T>& thePool, DataArrayKind& theFailedPool)
 {
-    theFailedPool = thePool.mKind;
+    theFailedPool = thePool.Kind();
     if (theOffset > thePayloadSize || thePayloadSize - theOffset < 16)
         return false;
     const auto ReadWord = [&](size_t theRelativeOffset)
