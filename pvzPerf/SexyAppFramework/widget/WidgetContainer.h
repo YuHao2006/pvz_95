@@ -4,6 +4,7 @@
 #include "misc/Rect.h"
 #include "misc/Flags.h"
 #include <cstdint>
+#include <list>
 
 namespace Sexy
 {
@@ -12,6 +13,9 @@ class Graphics;
 class Widget;
 class WidgetManager;
 
+// Keep the UI tree in std::list: update callbacks may insert, remove, or
+// reorder siblings while mUpdateIterator is live. Iterators to unaffected
+// children must stay valid.
 typedef std::list<Widget*> WidgetList;
 
 
