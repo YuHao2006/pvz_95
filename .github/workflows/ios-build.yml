@@ -1,7 +1,7 @@
 name: Native iOS IPA
 on:
   push:
-    branches: [build/pvz95-v1.0.0-hd]
+    branches: [build/pvz95-v1.0.1-hd-ios]
   workflow_dispatch:
 permissions:
   contents: read
