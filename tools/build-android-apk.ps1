@@ -160,7 +160,7 @@ try {
     Push-Location $project
     try {
         $arguments = @(":app:assemble$Configuration", "-PpvzMinSdk=$minSdk", "-PpvzStagingDir=$staging",
-            "-PpvzHdrTest=$hdrTest", "-PpvzVulkanCompatibility=true", "-PpvzHighResolution=$highResolutionFlag")
+            "-PpvzHdrTest=$hdrTest", "-PpvzVulkanCompatibility=true", "-PpvzHighResolution=$highResolutionFlag", "-PpvzPublicRelease=$($PublicRelease.IsPresent.ToString().ToLowerInvariant())")
         & $gradle @arguments
         if ($LASTEXITCODE) { throw "Gradle failed with exit code $LASTEXITCODE" }
         $apkDirectory = Join-Path $staging "build/outputs/apk/$($Configuration.ToLowerInvariant())"
