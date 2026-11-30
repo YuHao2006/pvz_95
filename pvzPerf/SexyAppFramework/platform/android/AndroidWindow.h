@@ -3,6 +3,7 @@
 #include <android/keycodes.h>
 #include <cstdint>
 #include "misc/KeyCodes.h"
+#include "../WindowGeometry.h"
 struct android_app;
 struct AInputEvent;
 namespace Sexy {
@@ -14,6 +15,11 @@ void SyncAndroidTextInput(EditWidget* editor);
 void BindAndroidApp(android_app* state);
 void AttachAndroidNativeWindow(ANativeWindow* window);
 ANativeWindow* AttachedAndroidNativeWindow();
+void SetAndroidFrameRatePreference(float framesPerSecond);
+void SetAndroidOutputHeightLimit(int height);
+NativeClientExtent QueryAndroidViewExtent(ANativeWindow* window);
+bool AndroidFrameTimelineAvailable();
+uint64_t TakeAndroidDesiredPresentTime();
 // native_app_glue 回调：命令与输入事件换算成 NativeWindowEvent 走统一 FIFO。
 void AndroidAppCommand(android_app* state, int32_t command);
 int32_t AndroidAppInput(android_app* state, AInputEvent* event);

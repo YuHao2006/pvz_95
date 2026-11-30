@@ -9,6 +9,16 @@
 #include <stdexcept>
 
 namespace Sexy {
+bool SupportsMetal4(void* device) {
+#if __has_include(<Metal/MTL4CommandQueue.h>)
+    if (@available(macOS 26.0, iOS 26.0, *))
+        return [(__bridge id<MTLDevice>)device supportsFamily:MTLGPUFamilyMetal4];
+#else
+    (void)device;
+#endif
+    return false;
+}
+
 #if TARGET_OS_IOS
 void* IosMetalLayer(NativeWindowHandle window);
 #endif

@@ -290,6 +290,7 @@ void SexyAppBase::MakeWindow()
     config.title = mTitle;
     config.width = GameViewport::MaximumWidth;
     config.height = mHeight;
+    config.iosDrawableHeightLimit = mResolution.height;
     config.callback = QueueEvent;
     config.callbackContext = this;
     mNativeWindow = std::make_unique<MacWindow>(config);

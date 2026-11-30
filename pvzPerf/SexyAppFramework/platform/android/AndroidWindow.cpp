@@ -10,13 +10,48 @@
 #include <mutex>
 #include <string>
 #include <android/input.h>
+#include <android/choreographer.h>
 #include <android/log.h>
 #include <android_native_app_glue.h>
+#include <dlfcn.h>
+#include <time.h>
 
 namespace Sexy {
 namespace {
 android_app* gApp = nullptr;
 ANativeWindow* gWindow = nullptr;
+float gPreferredFrameRate = 0.0f;
+struct FrameTimeline {
+    using Post = void (*)(AChoreographer*, AChoreographer_vsyncCallback, void*);
+    using Preferred = size_t (*)(const AChoreographerFrameCallbackData*);
+    using Time = int64_t (*)(const AChoreographerFrameCallbackData*, size_t);
+    Post post = reinterpret_cast<Post>(dlsym(RTLD_DEFAULT, "AChoreographer_postVsyncCallback"));
+    Preferred preferred = reinterpret_cast<Preferred>(
+        dlsym(RTLD_DEFAULT, "AChoreographerFrameCallbackData_getPreferredFrameTimelineIndex"));
+    Time expected = reinterpret_cast<Time>(
+        dlsym(RTLD_DEFAULT, "AChoreographerFrameCallbackData_getFrameTimelineExpectedPresentationTimeNanos"));
+    Time deadline = reinterpret_cast<Time>(
+        dlsym(RTLD_DEFAULT, "AChoreographerFrameCallbackData_getFrameTimelineDeadlineNanos"));
+    AChoreographer* choreographer = post && preferred && expected && deadline ? AChoreographer_getInstance() : nullptr;
+    bool pending = false;
+    int64_t expectedNs = 0;
+    int64_t deadlineNs = 0;
+
+    static void Receive(const AChoreographerFrameCallbackData* data, void* context)
+    {
+        auto& timeline = *static_cast<FrameTimeline*>(context);
+        const size_t index = timeline.preferred(data);
+        timeline.expectedNs = gWindow ? timeline.expected(data, index) : 0;
+        timeline.deadlineNs = timeline.deadline(data, index);
+        timeline.pending = false;
+    }
+};
+
+FrameTimeline& AndroidFrameTimeline()
+{
+    static thread_local FrameTimeline timeline;
+    return timeline;
+}
 NativeWindowEventCallback gEventCallback = nullptr;
 void* gEventContext = nullptr;
 // Physical mouse sampling is independent of finger/stylus contacts.
@@ -25,8 +60,30 @@ unsigned int gMouseButtons = 0;
 AndroidTouchInput gTouches;
 bool gGameGesture = false;
 std::atomic<unsigned long long> gSurfaceOrigin{0};
+std::atomic<unsigned long long> gViewExtent{0};
 // android.view.MotionEvent.FLAG_CANCELED (API 33); absent from NDK r27's enum.
 constexpr int MotionFlagCanceled = 0x20;
+
+void ApplyFrameRatePreference()
+{
+    if (!gWindow || gPreferredFrameRate <= 0.0f) return;
+
+    // Resolve on first use: the legacy APK can load on API 24.
+    using SetRateWithStrategy = int32_t (*)(ANativeWindow*, float, int8_t, int8_t);
+    using SetRate = int32_t (*)(ANativeWindow*, float, int8_t);
+    static const auto setRateWithStrategy = reinterpret_cast<SetRateWithStrategy>(
+        dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRateWithChangeStrategy"));
+    static const auto setRate = reinterpret_cast<SetRate>(
+        dlsym(RTLD_DEFAULT, "ANativeWindow_setFrameRate"));
+    // ANATIVEWINDOW_CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS is unavailable in the
+    // API 24 SDK view, but its ABI value is fixed.
+    constexpr int8_t seamlessOnly = 0;
+    if (setRateWithStrategy)
+        setRateWithStrategy(gWindow, gPreferredFrameRate, ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_DEFAULT,
+            seamlessOnly);
+    else if (setRate)
+        setRate(gWindow, gPreferredFrameRate, ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_DEFAULT);
+}
 EditWidget* gEditor = nullptr; // Only dereferenced on the native game thread.
 jlong gEditorSession = 0;
 std::string gEditorText;
@@ -119,12 +176,19 @@ void EmitEvent(const NativeWindowEvent& event)
 }
 }
 
-void BindAndroidApp(android_app* state) { gApp = state; }
+void BindAndroidApp(android_app* state)
+{
+    gApp = state;
+    gPreferredFrameRate = 0.0f;
+}
+
 extern "C" JNIEXPORT void JNICALL
-Java_com_openpvz_perf_PerfActivity_nativeSurfaceOriginChanged(JNIEnv*, jclass, jint left, jint top)
+Java_com_openpvz_perf_PerfActivity_nativeSurfaceGeometryChanged(JNIEnv*, jclass, jint left, jint top, jint width, jint height)
 {
     gSurfaceOrigin.store((static_cast<unsigned long long>(static_cast<unsigned int>(left)) << 32)
         | static_cast<unsigned int>(top), std::memory_order_relaxed);
+    gViewExtent.store((static_cast<unsigned long long>(static_cast<unsigned int>(width)) << 32)
+        | static_cast<unsigned int>(height), std::memory_order_relaxed);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -169,6 +233,57 @@ void SyncAndroidTextInput(EditWidget* editor)
 
 void AttachAndroidNativeWindow(ANativeWindow* window) { gWindow = window; }
 ANativeWindow* AttachedAndroidNativeWindow() { return gWindow; }
+void SetAndroidFrameRatePreference(float framesPerSecond)
+{
+    gPreferredFrameRate = framesPerSecond;
+    ApplyFrameRatePreference();
+}
+
+void SetAndroidOutputHeightLimit(int height)
+{
+    JNIEnv* env = nullptr;
+    auto* activity = gApp->activity;
+    if (activity->vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK)
+        return;
+    const auto cls = env->GetObjectClass(activity->clazz);
+    if (cls) {
+        const auto setter = env->GetMethodID(cls, "androidSetOutputHeightLimit", "(I)V");
+        if (setter) env->CallVoidMethod(activity->clazz, setter, height);
+        env->DeleteLocalRef(cls);
+    }
+    if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+NativeClientExtent QueryAndroidViewExtent(ANativeWindow* window)
+{
+    if (!window || !gWindow) return {0, 0};
+    const auto extent = gViewExtent.load(std::memory_order_relaxed);
+    if (extent) return {static_cast<int>(extent >> 32), static_cast<int>(extent & 0xffffffffu)};
+    return {ANativeWindow_getWidth(gWindow), ANativeWindow_getHeight(gWindow)};
+}
+
+bool AndroidFrameTimelineAvailable()
+{
+    return AndroidFrameTimeline().choreographer != nullptr;
+}
+
+uint64_t TakeAndroidDesiredPresentTime()
+{
+    auto& timeline = AndroidFrameTimeline();
+    if (!gWindow || !timeline.choreographer) return 0;
+    if (!timeline.pending) {
+        timeline.pending = true;
+        timeline.post(timeline.choreographer, FrameTimeline::Receive, &timeline);
+    }
+    const int64_t expected = timeline.expectedNs;
+    timeline.expectedNs = 0;
+    if (!expected) return 0;
+    timespec now{};
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return 0;
+    const int64_t nowNs = int64_t(now.tv_sec) * 1'000'000'000 + now.tv_nsec;
+    // Use a sample once, while its deadline is still in the future.
+    return nowNs < timeline.deadlineNs && nowNs < expected ? uint64_t(expected) : 0;
+}
 
 void AndroidAppCommand(android_app* state, int32_t command)
 {
@@ -179,14 +294,16 @@ void AndroidAppCommand(android_app* state, int32_t command)
         gTouches.CancelAll();
         gGameGesture = false;
         gWindow = state->window;
+        if (command == APP_CMD_INIT_WINDOW) ApplyFrameRatePreference();
 
         // Resize(未最小化) 驱动 NotifySurfaceSuspended(false) + 几何重建；
         // 挂起期间 BeginCommands 拒绝取图，恢复后交换链按脏标记重建。
         if (gWindow) {
             NativeWindowEvent event{};
             event.kind = NativeWindowEventKind::Resize;
-            event.width = ANativeWindow_getWidth(gWindow);
-            event.height = ANativeWindow_getHeight(gWindow);
+            const auto extent = QueryAndroidViewExtent(gWindow);
+            event.width = extent.width;
+            event.height = extent.height;
             EmitEvent(event);
         }
         break;
@@ -314,9 +431,9 @@ int32_t AndroidAppInput(android_app*, AInputEvent* event)
     }
     const auto pointerCount = AMotionEvent_getPointerCount(event);
     if (pointerCount == 0) return 0;
+    const auto extent = QueryAndroidViewExtent(gWindow);
     const auto inside = [&](double x, double y) {
-        return gWindow && x >= 0 && y >= 0 && x < ANativeWindow_getWidth(gWindow) &&
-            y < ANativeWindow_getHeight(gWindow);
+        return x >= 0 && y >= 0 && x < extent.width && y < extent.height;
     };
     if ((source & AINPUT_SOURCE_MOUSE) == AINPUT_SOURCE_MOUSE)
     {
@@ -403,8 +520,9 @@ int32_t AndroidAppInput(android_app*, AInputEvent* event)
 struct NativeWindow::Impl {};
 NativeWindow::NativeWindow(const NativeWindowConfig& config) : impl_(new Impl) {
     if (!gWindow) throw std::runtime_error("Android NativeWindow requires an attached ANativeWindow");
-    Width = ANativeWindow_getWidth(gWindow);
-    Height = ANativeWindow_getHeight(gWindow);
+    const auto extent = QueryAndroidViewExtent(gWindow);
+    Width = extent.width;
+    Height = extent.height;
     if (Width <= 0) Width = config.width;
     if (Height <= 0) Height = config.height;
     // 启动即前台；焦点由 GAINED/LOST_FOCUS 校正。
@@ -468,29 +586,14 @@ double NativeWindow::RefreshRate() const
     double refreshRate = 0.0;
     if (env->PushLocalFrame(8) == JNI_OK)
     {
-        // The default-display API also works on Android releases before API 30.
         // This query is made at window creation, outside the frame loop.
         do
         {
             const jclass activityClass = env->GetObjectClass(gApp->activity->clazz);
             if (env->ExceptionCheck() || !activityClass) break;
-            const jmethodID getWindowManager = env->GetMethodID(activityClass,
-                "getWindowManager", "()Landroid/view/WindowManager;");
-            if (env->ExceptionCheck() || !getWindowManager) break;
-            const jobject manager = env->CallObjectMethod(gApp->activity->clazz, getWindowManager);
-            if (env->ExceptionCheck() || !manager) break;
-            const jclass managerClass = env->GetObjectClass(manager);
-            if (env->ExceptionCheck() || !managerClass) break;
-            const jmethodID getDefaultDisplay = env->GetMethodID(managerClass,
-                "getDefaultDisplay", "()Landroid/view/Display;");
-            if (env->ExceptionCheck() || !getDefaultDisplay) break;
-            const jobject display = env->CallObjectMethod(manager, getDefaultDisplay);
-            if (env->ExceptionCheck() || !display) break;
-            const jclass displayClass = env->GetObjectClass(display);
-            if (env->ExceptionCheck() || !displayClass) break;
-            const jmethodID getRefreshRate = env->GetMethodID(displayClass, "getRefreshRate", "()F");
+            const jmethodID getRefreshRate = env->GetMethodID(activityClass, "androidDisplayRefreshRate", "()F");
             if (env->ExceptionCheck() || !getRefreshRate) break;
-            const jfloat value = env->CallFloatMethod(display, getRefreshRate);
+            const jfloat value = env->CallFloatMethod(gApp->activity->clazz, getRefreshRate);
             if (env->ExceptionCheck()) break;
             if (std::isfinite(value) && value > 0.0f)
                 refreshRate = value;

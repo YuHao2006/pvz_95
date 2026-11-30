@@ -1,15 +1,13 @@
 #include "ApplicationHost.h"
+#include "UserDirectories.h"
 #include "Common.h"
 #include "SexyAppBase.h"
 #include "sound/BassMusicInterface.h"
 #include "sound/DummyMusicInterface.h"
 #include "Sexy.TodLib/TodCommon.h"
 #include <thread>
-#if defined(__ANDROID__)
-#include "android/AndroidSaveUpgrade.h"
-#elif defined(_WIN32)
-#include "windows/WindowsSaveUpgrade.h"
-#endif
+#include <filesystem>
+#include <cstdlib>
 #include <vector>
 #include <stdexcept>
 #ifdef __APPLE__
@@ -35,6 +33,8 @@ std::string Sexy::GetExecutableDirectory()
 {
 #if defined(__APPLE__)
     return AddTrailingSlash(MacExecutableDirectory(), true);
+#elif defined(__OHOS__)
+    return AddTrailingSlash(GetCurDir(), true);
 #elif defined(_WIN32)
 	std::vector<char> aPath(MAX_PATH, '\0');
 	for (;;)
@@ -85,14 +85,43 @@ void HostSleepFor(unsigned int milliseconds) {
 }
 void HostSleepUntil(FrameDeadline::TimePoint deadline) { std::this_thread::sleep_until(deadline); }
 void HostYield() {}
-bool HostUpgradeLevelSaveFile(const std::string& path) {
+
+#if !defined(PVZ_IOS)
+void HostRunMainLoop(SexyAppBase& app)
+{
+    RunApplicationLoop(app, [](SexyAppBase& current) { current.UpdateApp(); });
+}
+#endif
+
+std::string HostResourceArchivePath()
+{
+    constexpr auto defaultArchive = "main.pak64";
+#if defined(PVZ_IOS)
+    if (const char* selected = std::getenv("PVZ_IOS_PAK"))
+        return selected;
+#elif defined(__APPLE__)
+    if (!std::filesystem::exists(defaultArchive))
+    {
+        const auto executable = std::filesystem::path(GetExecutableDirectory()).lexically_normal();
+        const auto macOS = executable.filename().empty() ? executable.parent_path() : executable;
+        const auto contents = macOS.parent_path();
+        const auto bundle = contents.parent_path();
+        if (macOS.filename() == "MacOS" && contents.filename() == "Contents" && bundle.extension() == ".app")
+            return (bundle.parent_path() / defaultArchive).string();
+    }
+#endif
+    return defaultArchive;
+}
+
+std::string HostInstanceLockPath()
+{
 #if defined(__ANDROID__)
-    return AndroidUpgradeLevelSaveFile(path);
-#elif defined(_WIN32)
-    return WindowsUpgradeLevelSaveFile(path);
+    // Player data may live on shared storage, where flock is unreliable.
+    return GetExecutableDirectory() + ".instance.lock";
+#elif defined(SEXY_WINDOW_LINUX)
+    return LinuxInstanceLockPath();
 #else
-    (void)path;
-    return false;
+    return GetAppDataFolder() + ".instance.lock";
 #endif
 }
 void HostStartLoading(SexyAppBase& app, void (*entry)(void*)) { app.mLoadingThread = std::thread(entry, &app); }

@@ -13,6 +13,7 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.SurfaceView;
@@ -28,15 +29,22 @@ import android.widget.LinearLayout;
 import java.nio.charset.StandardCharsets;
 
 /** Keeps NativeActivity's input view eligible for explicit keyboard requests. */
-public final class PerfActivity extends NativeActivity implements InputManager.InputDeviceListener {
+public class PerfActivity extends NativeActivity implements InputManager.InputDeviceListener {
     // NativeActivity's native dlopen does not register JNI lookup with ART's
     // application ClassLoader. Associate this library before Java callbacks run.
-    static { System.loadLibrary("pvz_perf"); }
+    protected String nativeLibrary() {
+        return "pvz_perf";
+    }
+    private AndroidSaveFiles saveAccess;
     private LinearLayout inputBar;
     private Dialog inputDialog;
     private EditText textInput;
     private View nativeInput;
     private final int[] surfaceOrigin = new int[2];
+    private SurfaceView gameSurface;
+    private int outputHeightLimit;
+    private int fixedBufferWidth;
+    private int fixedBufferHeight;
     private long inputSession;
     private boolean replacingText;
     // The game editor and its bitmap fonts currently accept printable ASCII.
@@ -50,11 +58,63 @@ public final class PerfActivity extends NativeActivity implements InputManager.I
         }
         return accepted == null ? null : accepted.toString();
     };
+    // Called by android_main before migration or access to player data.
+    public String androidSaveDirectory() {
+        return saveAccess == null ? null : saveAccess.directory.getAbsolutePath();
+    }
+
+    // Called once during native window initialization. The game surface votes
+    // for this rate later, so an idle 60 Hz display does not cap auto detection.
+    public float androidDisplayRefreshRate() {
+        Display display = Build.VERSION.SDK_INT >= 30 ? getDisplay() : getWindowManager().getDefaultDisplay();
+        if (display == null) return 0;
+        float refreshRate = display.getRefreshRate();
+        if (Build.VERSION.SDK_INT < 30) return refreshRate;
+        Display.Mode current = display.getMode();
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
+                    && mode.getPhysicalHeight() == current.getPhysicalHeight()) {
+                refreshRate = Math.max(refreshRate, mode.getRefreshRate());
+            }
+        }
+        return refreshRate;
+    }
+
     private static native void nativeTextChanged(long session, byte[] text, boolean done);
-    private static native void nativeSurfaceOriginChanged(int left, int top);
+    private static native void nativeSurfaceGeometryChanged(int left, int top, int width, int height);
+
+    public void androidSetOutputHeightLimit(int height) {
+        runOnUiThread(() -> {
+            outputHeightLimit = height;
+            updateSurfaceGeometry();
+        });
+    }
+
+    private void updateSurfaceGeometry() {
+        if (gameSurface == null) return;
+        final int width = gameSurface.getWidth();
+        final int height = gameSurface.getHeight();
+        if (width <= 0 || height <= 0) return;
+        gameSurface.getLocationInWindow(surfaceOrigin);
+        nativeSurfaceGeometryChanged(surfaceOrigin[0], surfaceOrigin[1], width, height);
+
+        final int bufferHeight = outputHeightLimit > 0 && height > outputHeightLimit ? outputHeightLimit : 0;
+        final int bufferWidth = bufferHeight != 0 ? Math.max(1, Math.round((float) width * bufferHeight / height)) : 0;
+        if (bufferWidth == fixedBufferWidth && bufferHeight == fixedBufferHeight) return;
+        fixedBufferWidth = bufferWidth;
+        fixedBufferHeight = bufferHeight;
+        if (bufferHeight != 0) gameSurface.getHolder().setFixedSize(bufferWidth, bufferHeight);
+        else gameSurface.getHolder().setSizeFromLayout();
+    }
 
     @Override
     protected void onCreate(Bundle state) {
+        try {
+            saveAccess = AndroidSaveFiles.open(this);
+        } catch (java.io.IOException e) {
+            android.widget.Toast.makeText(this, e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
+        System.loadLibrary(nativeLibrary());
         super.onCreate(state);
         if (BuildConfig.HDR_DEVICE_TEST && Build.VERSION.SDK_INT >= 26) {
             getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_HDR);
@@ -68,14 +128,11 @@ public final class PerfActivity extends NativeActivity implements InputManager.I
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         ViewGroup content = findViewById(android.R.id.content);
         content.getChildAt(0).getViewTreeObserver().removeOnGlobalLayoutListener(this);
-        SurfaceView gameSurface = new SurfaceView(this);
+        gameSurface = new SurfaceView(this);
         gameSurface.getHolder().addCallback(this);
         setContentView(gameSurface);
         nativeInput = gameSurface;
-        gameSurface.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-            gameSurface.getLocationInWindow(surfaceOrigin);
-            nativeSurfaceOriginChanged(surfaceOrigin[0], surfaceOrigin[1]);
-        });
+        gameSurface.getViewTreeObserver().addOnGlobalLayoutListener(this::updateSurfaceGeometry);
         nativeInput.setFocusableInTouchMode(true);
         nativeInput.requestFocus();
         updateWindowDecor();
@@ -265,6 +322,9 @@ public final class PerfActivity extends NativeActivity implements InputManager.I
     protected void onDestroy() {
         ((InputManager)getSystemService(Context.INPUT_SERVICE)).unregisterInputDeviceListener(this);
         super.onDestroy();
+        if (saveAccess != null) {
+            try { saveAccess.close(); } catch (java.io.IOException ignored) {}
+        }
         // NativeActivity.onDestroy waits for native_app_glue to finish. At
         // this point the game has saved and released audio/GPU resources.
         // Explicit Quit must not leave an empty cached game process behind.

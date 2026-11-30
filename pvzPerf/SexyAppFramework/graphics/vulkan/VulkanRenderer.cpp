@@ -138,7 +138,23 @@ struct Buffer {
             VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         VK_REQUIRE(vkAllocateMemory(VulkanContext::device, &alloc, nullptr, &memory));
         VK_REQUIRE(vkBindBufferMemory(VulkanContext::device, buffer, memory, 0));
-        if (host) VK_REQUIRE(vkMapMemory(VulkanContext::device, memory, 0, size, 0, &mapped));
+        if (host) {
+#if defined(__OHOS__) && defined(__x86_64__) && defined(PVZ_VULKAN_LEGACY)
+            VK_REQUIRE(vkMapMemory(VulkanContext::device, memory, 0, VK_WHOLE_SIZE, 0, &mapped));
+#else
+            VK_REQUIRE(vkMapMemory(VulkanContext::device, memory, 0, size, 0, &mapped));
+#endif
+        }
+    }
+
+    void FlushHostWritesForHarmonyEmulator() const {
+#if defined(__OHOS__) && defined(__x86_64__) && defined(PVZ_VULKAN_LEGACY)
+        if (!mapped) return;
+        // The PC emulator needs an explicit flush even for coherent mappings.
+        const VkMappedMemoryRange range{VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,nullptr,
+            memory,0,VK_WHOLE_SIZE};
+        VK_REQUIRE(vkFlushMappedMemoryRanges(VulkanContext::device,1,&range));
+#endif
     }
 };
 
@@ -351,6 +367,7 @@ struct VulkanRenderer::Impl {
     VulkanContext& window;
     TextureMemoryPool texturePool;
     VkDevice device;
+    VkPhysicalDeviceProperties deviceProperties{};
     int width, height;
     bool sceneInitialized = false;
     uint64_t frameSerial = 0;
@@ -558,7 +575,10 @@ struct VulkanRenderer::Impl {
         mode.reset(); // borrowed image lives in the scale pipeline.
     }
 
-    Impl(VulkanContext& w, int sw, int sh) : window(w), device(w.device), width(sw), height(sh) {}
+    Impl(VulkanContext& w, int sw, int sh) : window(w), device(w.device), width(sw), height(sh)
+    {
+        vkGetPhysicalDeviceProperties(w.physicalDevice, &deviceProperties);
+    }
     ~Impl() {
         if (frame.valid) window.AbortFrame();
         // Lifetime failure is not a fallback: this only releases partial or
@@ -937,6 +957,14 @@ struct VulkanRenderer::Impl {
     }
 
     void RecordTextureUploads(VkCommandBuffer cmd) {
+#if defined(__OHOS__) && defined(__x86_64__) && defined(PVZ_VULKAN_LEGACY)
+        std::array<bool,kStagingRingSize> flushed{};
+        for (const auto& upload:pendingUploads) {
+            if (flushed[upload.arena]) continue;
+            stagingRing[upload.arena]->FlushHostWritesForHarmonyEmulator();
+            flushed[upload.arena]=true;
+        }
+#endif
         for (const auto& upload:pendingUploads) {
             const auto& image=*upload.texture;
             // An updated resident image can have earlier fragment reads or a
@@ -1179,6 +1207,7 @@ void VulkanRenderer::Impl::Initialize(const std::string& vsPath, const std::stri
     auto* quad=table+65536;
     for (unsigned int i=0;i<65536;i+=4)
         for (unsigned int corner : {0u,1u,2u,1u,2u,3u}) *quad++=static_cast<unsigned short>(i+corner);
+    staticIndices.FlushHostWritesForHarmonyEmulator();
 #if defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
     generateIndexPrefixExperiment=VulkanRenderer::benchmarkGenerateIndexPrefix;
     presentCopyExperiment=VulkanRenderer::benchmarkPresentCopy;
@@ -1452,6 +1481,15 @@ void VulkanRenderer::Impl::Initialize(const std::string& vsPath, const std::stri
     RefreshPresentPipeline();
 }
 
+// The HarmonyOS compatibility path also serves drivers without RGBA16F storage.
+#if defined(__OHOS__) && defined(PVZ_VULKAN_LEGACY)
+static constexpr VkFormat kRenderImageFormat = VK_FORMAT_R8G8B8A8_UNORM;
+static constexpr const char* kRenderImageFormatName = "RGBA8";
+#else
+static constexpr VkFormat kRenderImageFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+static constexpr const char* kRenderImageFormatName = "RGBA16F";
+#endif
+
 void VulkanRenderer::Impl::InitImagePass() {
     if (imagePass) return;
     constexpr VkFormatFeatureFlags required = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT |
@@ -1463,14 +1501,15 @@ void VulkanRenderer::Impl::InitImagePass() {
     constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
         VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT |
         VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT;
-    constexpr VkFormat format = VK_FORMAT_R16G16B16A16_SFLOAT;
+    constexpr VkFormat format = kRenderImageFormat;
     VkFormatProperties properties{};
     vkGetPhysicalDeviceFormatProperties(window.physicalDevice, format, &properties);
     VkImageFormatProperties imageProperties{};
     if ((properties.optimalTilingFeatures & required) != required ||
         vkGetPhysicalDeviceImageFormatProperties(window.physicalDevice, format,
             VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL, usage, 0, &imageProperties) != VK_SUCCESS)
-        throw std::runtime_error("GPU render images require RGBA16F attachment, blend, sampling, linear filtering, storage and transfers");
+        throw std::runtime_error(std::string("GPU render images require ") + kRenderImageFormatName +
+            " attachment, blend, sampling, linear filtering, storage and transfers");
     VkAttachmentDescription attachment{};
     attachment.format = format;
     attachment.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -1517,15 +1556,13 @@ std::unique_ptr<VulkanTexture> VulkanRenderer::Impl::RenderImage(int w, int h) {
         VK_IMAGE_USAGE_STORAGE_BIT;
     VkImageFormatProperties properties{};
     VK_REQUIRE(vkGetPhysicalDeviceImageFormatProperties(window.physicalDevice,
-        VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL, usage, 0, &properties));
-    VkPhysicalDeviceProperties deviceProperties{};
-    vkGetPhysicalDeviceProperties(window.physicalDevice, &deviceProperties);
+        kRenderImageFormat, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL, usage, 0, &properties));
     if (uint32_t(w) > std::min(properties.maxExtent.width, deviceProperties.limits.maxFramebufferWidth) ||
         uint32_t(h) > std::min(properties.maxExtent.height, deviceProperties.limits.maxFramebufferHeight) ||
         uint32_t(w) > deviceProperties.limits.maxViewportDimensions[0] ||
         uint32_t(h) > deviceProperties.limits.maxViewportDimensions[1])
         throw std::invalid_argument("GPU render image exceeds device image/framebuffer limits");
-    auto image = Image(w, h, usage, false, VK_FORMAT_R16G16B16A16_SFLOAT);
+    auto image = Image(w, h, usage, false, kRenderImageFormat);
     image->generated = true;
     VkFramebufferCreateInfo framebuffer{VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
     framebuffer.renderPass = imagePass;
@@ -1661,6 +1698,10 @@ void VulkanRenderer::Impl::FinishImageBatch() {
     if (VulkanRenderer::benchmarkQueries)
         vkCmdWriteTimestamp(imageCommand,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,VulkanRenderer::benchmarkQueries,1);
 #endif
+    if (const auto* stream=drawStreams[frame.resourceIndex]) {
+        if (stream->vertices.used) stream->vertices.FlushHostWritesForHarmonyEmulator();
+        if (stream->indices.used) stream->indices.FlushHostWritesForHarmonyEmulator();
+    }
     VK_REQUIRE(vkEndCommandBuffer(imageCommand));
     VK_REQUIRE(vkResetFences(device, 1, &imageFence));
     VkCommandBufferSubmitInfo commands{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};
@@ -1774,9 +1815,7 @@ uint32_t VulkanRenderer::SlotOf(const VulkanTexture* texture) {
         (texture->opaque ? VulkanVertex::kOpaqueInput : 0u) : 0u;
 }
 uint32_t VulkanRenderer::MaxImageDimension2D() const {
-    VkPhysicalDeviceProperties properties{};
-    vkGetPhysicalDeviceProperties(impl_->window.physicalDevice,&properties);
-    return properties.limits.maxImageDimension2D;
+    return impl_->deviceProperties.limits.maxImageDimension2D;
 }
 VulkanRenderer::ResourceCounts VulkanRenderer::GetResourceCounts() const {
     const auto& s = *impl_;
@@ -1940,7 +1979,7 @@ void VulkanRenderer::Impl::InitAlphaKernel(LoadingPipelines) {
 }
 
 VulkanTexture* VulkanRenderer::ComposeAlphaRaw(VulkanTexture* base,VulkanTexture* alpha,
-    uint32_t color,bool colorOnly) {
+    uint32_t color,bool colorOnly,bool fixTransparentEdges) {
     auto& s=*impl_;
     if(!base || !alpha || base->width!=alpha->width || base->height!=alpha->height)
         throw std::invalid_argument("Invalid Vulkan alpha composition dimensions");
@@ -1981,8 +2020,9 @@ VulkanTexture* VulkanRenderer::ComposeAlphaRaw(VulkanTexture* base,VulkanTexture
             VK_ACCESS_MEMORY_READ_BIT|VK_ACCESS_MEMORY_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT);
     vkCmdBindPipeline(cmd,VK_PIPELINE_BIND_POINT_COMPUTE,s.alphaKernel.pipeline);
     vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_COMPUTE,s.alphaKernel.layout,0,1,&composeSet,0,nullptr);
-    struct Push { int width,height;uint32_t color,colorOnly; };
-    const Push push{base->width,base->height,color,colorOnly};
+    struct Push { int width,height;uint32_t color,flags; };
+    const uint32_t flags=(colorOnly ? 1u : 0u) | (fixTransparentEdges ? 2u : 0u);
+    const Push push{base->width,base->height,color,flags};
     static_assert(sizeof(Push)==16);
     vkCmdPushConstants(cmd,s.alphaKernel.layout,VK_SHADER_STAGE_COMPUTE_BIT,0,sizeof(push),&push);
     vkCmdDispatch(cmd,(uint32_t(base->width)+7)/8,(uint32_t(base->height)+7)/8,1);
@@ -2539,7 +2579,7 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
         VulkanVertex::kAlphaEdgeFilter | VulkanVertex::kOpaqueInput;
     constexpr uint32_t kVertexSlotKeep = VulkanVertex::kIndependentColorFilter |
         VulkanVertex::kColorFilterMask | VulkanVertex::kAlphaEdgeFilter;
-    const VulkanTexture* lastSource = nullptr;
+    uint32_t lastSlot = kTextureSlots;
     uint32_t ownerSlotBits = 0;
     uint32_t sourceFeatures = 0;
     const uint32_t primitiveFlags = mixedSpritePipeline && pipeline == pipelines[1] ? kMixedAdditive : 0u;
@@ -2547,11 +2587,14 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
         const VulkanVertex& vertex = vertices[i];
         if ((vertex.slot & ~kVertexSlotValid) != 0 || vertex.sampler >= samplers.size())
             throw std::invalid_argument("Invalid encoded texture slot or sampler");
-        auto* source = slotOwners[vertex.slot & kSlotMask];
-        if (!source) throw std::invalid_argument("Draw refers to an unallocated texture slot");
-        if (source->lastDraw != frameSerial) source->lastDraw = frameSerial;
-        if (source != lastSource) {
-            lastSource = source;
+        const uint32_t textureSlot = vertex.slot & kSlotMask;
+        // The slot table stays stable while packing this span. Reuse the
+        // owner's metadata and frame stamp across consecutive vertices.
+        if (textureSlot != lastSlot) {
+            auto* source = slotOwners[textureSlot];
+            if (!source) throw std::invalid_argument("Draw refers to an unallocated texture slot");
+            if (source->lastDraw != frameSerial) source->lastDraw = frameSerial;
+            lastSlot = textureSlot;
             ownerSlotBits = VulkanRenderer::SlotOf(source);
         }
         const auto slot=ownerSlotBits | (vertex.slot & kVertexSlotKeep) | primitiveFlags;
@@ -3019,6 +3062,10 @@ void VulkanRenderer::EndSceneAndPresent() try {
     );
     s.FlushPendingRun(s.frame.cmd);  // P5：present 四边形入令后冲刷
     s.FlushTextureUploads(); // Includes textures first encountered during this scene.
+    if (const auto* stream=s.drawStreams[s.frame.resourceIndex]) {
+        if (stream->vertices.used) stream->vertices.FlushHostWritesForHarmonyEmulator();
+        if (stream->indices.used) stream->indices.FlushHostWritesForHarmonyEmulator();
+    }
     s.window.EndFrame();
     s.frame = {};
     s.sceneInitialized = true;
@@ -3271,6 +3318,18 @@ ImagePixels VulkanRenderer::ReadTexturePixels(VulkanTexture* handle) {
         }
     } else {
         std::memcpy(result.pixels.data(),readback.mapped,result.pixels.size()*4);
+        if (texture.generated) {
+            // Export needs straight alpha even when the compatibility target stores bytes.
+            for (auto& pixel : result.pixels) {
+                const uint32_t alpha = pixel >> 24;
+                const auto unpremultiply = [&](unsigned shift) {
+                    const uint32_t channel = (pixel >> shift) & 255u;
+                    return alpha ? std::min((channel * 255u + alpha / 2u) / alpha, 255u) : 0u;
+                };
+                pixel = (alpha << 24) | (unpremultiply(16) << 16) |
+                    (unpremultiply(8) << 8) | unpremultiply(0);
+            }
+        }
     }
     if(swizzle) // RGBA8 源转 ImagePixels 的 BGRA 字节序契约
         for(auto& pixel:result.pixels)

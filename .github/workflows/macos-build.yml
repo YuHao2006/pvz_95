@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     env:
       VCPKG_ROOT: ${{ github.workspace }}/out/vcpkg
@@ -58,9 +58,9 @@ jobs:
         id: vcpkg_cache
         with:
           path: ~/.cache/vcpkg/archives
-          key: macos15-arm64-vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-overlay-ports/**') }}
+          key: macos26-arm64-vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-overlay-ports/**') }}
           restore-keys: |
-            macos15-arm64-vcpkg-
+            macos26-arm64-vcpkg-
             macos-arm64-vcpkg-
       - name: Verify native Apple Silicon tools
         shell: bash
@@ -108,6 +108,7 @@ jobs:
           test -s "$output/pvz_perf"
           test -s "$output/main.pak64"
           test -s "$output/shaders/game.metallib"
+          test -s "$output/shaders/game-direct.metallib"
           test -s "$output/libbass.dylib"
           test -s "$output/data/pvz_dat64_converter"
           lipo "$output/pvz_perf" -verify_arch arm64

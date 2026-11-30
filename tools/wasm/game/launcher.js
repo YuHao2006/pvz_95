@@ -388,7 +388,6 @@ async function preparePersistentFiles(){
  lineupStorage=new LineupStorage(localStorage,{cloudEnabled:!webConfig.bypassBilibiliChecks,remote:()=>progressStorage.remote(),report:lineupStatus,uploadState:cloudUploadState});
  await lineupStorage.prepare();
  if(webConfig.bypassBilibiliChecks&&!Module.FS.analyzePath(saveRoot+'/users.dat').exists)await installBaseline();
- try{await fixLocalLevelSaves()}finally{(await saveToolsReady).releaseSaveTools()}
  progressStorage.watchProfileWrites();
 }
 const rewardStatus=document.getElementById('reward-status');
