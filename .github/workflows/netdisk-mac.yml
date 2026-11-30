@@ -1,0 +1,48 @@
+name: Re-sign macOS bundles for netdisk
+on:
+  push:
+    branches: [build/pvz95-v1.0.0-netdisk-mac]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  repack:
+    runs-on: macos-26
+    strategy:
+      matrix:
+        include:
+          - name: standard
+            run: 46373630973
+          - name: hd
+            run: 46373773797
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-macOS-ARM64
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: original
+      - shell: bash
+        run: |
+          set -euo pipefail
+          dmg=$(find original -name '*.dmg' -print -quit)
+          test -s "$dmg"
+          mount="$RUNNER_TEMP/pvz-original"
+          mkdir "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          ditto "$mount/pvz_perf.app" pvz95.app
+          plist=pvz95.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.openpvz.95' "$plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleName pvz95' "$plist"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName pvz95' "$plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.0.0
+          codesign --force --sign - pvz95.app
+          codesign --verify --deep --strict pvz95.app
+          COPYFILE_DISABLE=1 /usr/bin/tar -czf app.tar.gz pvz95.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pvz95-macos-${{ matrix.name }}
+          path: app.tar.gz
+          if-no-files-found: error
+
