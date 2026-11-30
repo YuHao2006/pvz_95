@@ -25,6 +25,7 @@ struct VulkanInitConfig {
     std::vector<const char*> extraExtensions;
     std::vector<const char*> extraLayers;
     std::vector<const char*> deviceExtensions;
+    uint64_t (*desiredPresentTime)() = nullptr;
     bool enableValidation = false;
     VulkanGpuFilter gpuFilter = [](VkPhysicalDevice) { return true; };
     VkPhysicalDeviceFeatures features{};
@@ -134,5 +135,7 @@ private:
     bool presentPassActive_ = false;
     bool swapchainDirty_ = false;
     bool surfaceSuspended_ = false;
+    bool timedPresent_ = false;
+    uint32_t presentId_ = 0;
     uint32_t currentImageIndex_ = 0;
 };

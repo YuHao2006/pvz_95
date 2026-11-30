@@ -19,7 +19,8 @@ struct TextureSource
 	GpuTexture* mTexture = nullptr;
 	std::uint32_t mSamplingFlags = 0;
 
-	void Blt(float x, float y, const TextureRegion& source, const Color& color) const;
+	void Blt(float x, float y, const TextureRegion& source, const Color& color,
+		bool linearFilter = true) const;
 	void BltTransformed(const SexyMatrix3& transform, const TextureRegion& source, const Color& color,
 		const Rect* clip = nullptr, float x = 0, float y = 0, bool center = false) const;
 	void BltTriangles(const TriVertex vertices[][3], int count, DWORD color,

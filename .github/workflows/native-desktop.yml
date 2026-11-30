@@ -1,9 +1,11 @@
 name: Native desktop build
 on:
+  push:
+    branches: [build/v4.0.11]
   workflow_dispatch:
     inputs:
       platforms:
-        default: '["ubuntu-22.04","macos-15"]'
+        default: '["ubuntu-22.04","ubuntu-24.04-arm","macos-26"]'
         type: string
 permissions:
   contents: read
@@ -12,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms) }}
+        os: ${{ fromJSON(inputs.platforms || '["ubuntu-22.04","ubuntu-24.04-arm","macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     steps:
@@ -35,20 +37,29 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y patchelf libpulse-dev libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libvulkan-dev spirv-tools xorg-dev
-            for package in glslc libshaderc1; do
-              curl -fLsS --retry 3 "https://deb.debian.org/debian/pool/main/s/shaderc/${package}_2023.2-1_amd64.deb" -o /tmp/shaderc.deb
-              dpkg-deb -x /tmp/shaderc.deb "$RUNNER_TEMP/shaderc"
-            done
-            mkdir -p "$RUNNER_TEMP/native-tools"
-            printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/usr/lib/x86_64-linux-gnu" exec "%s/usr/bin/glslc" "$@"\n' "$RUNNER_TEMP/shaderc" "$RUNNER_TEMP/shaderc" > "$RUNNER_TEMP/native-tools/glslc"
-            chmod +x "$RUNNER_TEMP/native-tools/glslc"
-            "$RUNNER_TEMP/native-tools/glslc" --version
-            echo "$RUNNER_TEMP/native-tools" >> "$GITHUB_PATH"
+            if [[ "$RUNNER_ARCH" == ARM64 ]]; then
+              sudo apt-get install -y glslc g++-14
+            else
+              for package in glslc libshaderc1; do
+                curl -fLsS --retry 3 "https://deb.debian.org/debian/pool/main/s/shaderc/${package}_2023.2-1_amd64.deb" -o /tmp/shaderc.deb
+                dpkg-deb -x /tmp/shaderc.deb "$RUNNER_TEMP/shaderc"
+              done
+              mkdir -p "$RUNNER_TEMP/native-tools"
+              printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/usr/lib/x86_64-linux-gnu" exec "%s/usr/bin/glslc" "$@"\n' "$RUNNER_TEMP/shaderc" "$RUNNER_TEMP/shaderc" > "$RUNNER_TEMP/native-tools/glslc"
+              chmod +x "$RUNNER_TEMP/native-tools/glslc"
+              "$RUNNER_TEMP/native-tools/glslc" --version
+              echo "$RUNNER_TEMP/native-tools" >> "$GITHUB_PATH"
+            fi
             git clone --depth 1 --branch v1.4.304 https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/vkh"
             sudo cp -r "$RUNNER_TEMP/vkh/include/"* /usr/local/include/
-            echo "CC=gcc-13" >> "$GITHUB_ENV"
-            echo "CXX=g++-13" >> "$GITHUB_ENV"
-            if ! command -v g++-13; then sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test && sudo apt-get update -qq && sudo apt-get install -y g++-13; fi
+            if [[ "$RUNNER_ARCH" == ARM64 ]]; then
+              echo "CC=gcc-14" >> "$GITHUB_ENV"
+              echo "CXX=g++-14" >> "$GITHUB_ENV"
+            else
+              echo "CC=gcc-13" >> "$GITHUB_ENV"
+              echo "CXX=g++-13" >> "$GITHUB_ENV"
+              if ! command -v g++-13; then sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test && sudo apt-get update -qq && sudo apt-get install -y g++-13; fi
+            fi
           else
             xcodebuild -version
             xcrun --find metal || xcodebuild -downloadComponent MetalToolchain
@@ -57,7 +68,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/vcpkg/archives
-          key: native-desktop-v1-${{ runner.os }}-${{ hashFiles('vcpkg.json','vcpkg-overlay-ports/**') }}
+          key: native-desktop-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('vcpkg.json','vcpkg-overlay-ports/**') }}
       - name: Build and package
         shell: bash
         run: |
@@ -68,12 +79,15 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             curl -fLsS --retry 3 https://www.un4seen.com/files/bass24-linux.zip -o /tmp/bass.zip
             unzip -qo /tmp/bass.zip -d out/bass
-            bass=$(find "$PWD/out/bass" -path '*/x86_64/libbass.so' -print -quit)
+            triplet=x64-linux
+            bass_arch=x86_64
+            if [[ "$RUNNER_ARCH" == ARM64 ]]; then triplet=arm64-linux; bass_arch=aarch64; fi
+            bass=$(find "$PWD/out/bass" -path "*/$bass_arch/libbass.so" -print -quit)
             git clone -q --depth 1 --branch 1.23.1 https://github.com/kcat/openal-soft.git out/openal-src
             cmake -S out/openal-src -B out/openal-build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$PWD/out/openal" -DALSOFT_EXAMPLES=OFF -DALSOFT_UTILS=OFF -DALSOFT_TESTS=OFF
             cmake --build out/openal-build --parallel 3
             cmake --install out/openal-build
-            platform=("-DOPENAL_LIBRARY=$PWD/out/openal/lib/libopenal.so" "-DOPENAL_INCLUDE_DIR=$PWD/out/openal/include" -DPVZ_WINDOW_BACKEND=X11 -DPVZ_RENDER_BACKEND=VULKAN -DVCPKG_TARGET_TRIPLET=x64-linux)
+            platform=("-DOPENAL_LIBRARY=$PWD/out/openal/lib/libopenal.so" "-DOPENAL_INCLUDE_DIR=$PWD/out/openal/include" -DPVZ_WINDOW_BACKEND=X11 -DPVZ_RENDER_BACKEND=VULKAN "-DVCPKG_TARGET_TRIPLET=$triplet")
           else
             curl -fLsS --retry 3 https://www.un4seen.com/files/bass24-osx.zip -o /tmp/bass.zip
             unzip -qo /tmp/bass.zip -d out/bass
@@ -85,31 +99,41 @@ jobs:
           cmake --build out/game --target LawnProject --parallel 3 -- -k 0
           test -s out/game/Release/pvz_perf
           if [[ "$RUNNER_OS" == Linux ]]; then
-            cp -L out/openal/lib/libopenal.so.1 out/game/Release/libopenal.so.1
-            cp -L "$($CXX -print-file-name=libstdc++.so.6)" out/game/Release/libstdc++.so.6
-            cp -L "$($CXX -print-file-name=libgcc_s.so.1)" out/game/Release/libgcc_s.so.1
-            cd out/game/Release
-            for file in pvz_perf *.so*; do patchelf --set-rpath '$ORIGIN' "$file"; done
-            patchelf --set-rpath '$ORIGIN/..' data/pvz_dat64_converter
-            for file in pvz_perf data/pvz_dat64_converter *.so*; do
-              ldd "$file" | tee /tmp/native-deps
-              if grep -q 'not found' /tmp/native-deps; then exit 1; fi
-              min=$(readelf --version-info "$file" | grep -oE 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
-              echo "$file max $min"
-              [[ $(printf '%s\n' "$min" GLIBC_2.35 | sort -V | tail -1) == GLIBC_2.35 ]]
+            cmake -S . -B out/game-vulkan10 -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DPVZ_BUILD_LEGACY_GAME=ON -DPVZ_USE_CHECKED_IN_DEFINITIONS=ON -DPVZ_VULKAN_LEGACY=ON "-DPVZ_DAT64_CONVERTER_HOST=$PWD/out/converter/pvz_dat64_converter" "-DPVZ_BASS_LIBRARY=$bass" "-DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" "-DVCPKG_INSTALLED_DIR=$PWD/out/game/vcpkg_installed" -DVCPKG_MANIFEST_INSTALL=OFF "-DVCPKG_OVERLAY_PORTS=$PWD/vcpkg-overlay-ports" "${platform[@]}"
+            cmake --build out/game-vulkan10 --target LawnProject --parallel 3 -- -k 0
+            for build in game game-vulkan10; do
+              release="out/$build/Release"
+              cp -L out/openal/lib/libopenal.so.1 "$release/libopenal.so.1"
+              cp -L "$($CXX -print-file-name=libstdc++.so.6)" "$release/libstdc++.so.6"
+              cp -L "$($CXX -print-file-name=libgcc_s.so.1)" "$release/libgcc_s.so.1"
+              (
+                cd "$release"
+                for file in pvz_perf *.so*; do patchelf --set-rpath '$ORIGIN' "$file"; done
+                patchelf --set-rpath '$ORIGIN/..' data/pvz_dat64_converter
+                for file in pvz_perf data/pvz_dat64_converter *.so*; do
+                  ldd "$file" | tee /tmp/native-deps
+                  if grep -q 'not found' /tmp/native-deps; then exit 1; fi
+                  min=$(readelf --version-info "$file" | grep -oE 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+                  echo "$file max $min"
+                  glibc=GLIBC_2.35
+                  if [[ "$RUNNER_ARCH" == ARM64 ]]; then glibc=GLIBC_2.39; fi
+                  [[ $(printf '%s\n' "$min" "$glibc" | sort -V | tail -1) == "$glibc" ]]
+                done
+              )
             done
-            cd ../../..
-            (cd out/game/Release && ldd ./pvz_perf && readelf -V ./pvz_perf | grep 'Name: GLIBC_' )
           else
             lipo out/game/Release/pvz_perf -verify_arch arm64
             version=$(sed -n 's/.*mProductVersion = "\([0-9.]*\)";.*/\1/p' pvzPerf/LawnApp.cpp)
             sh tools/package-macos-game.sh out/game/Release out/packages "$version" without-pak
           fi
-          tar -czf "$RUNNER_TEMP/desktop.tar.gz" -C out/game/Release .
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            tar -czf "$RUNNER_TEMP/desktop.tar.gz" -C out/game/Release .
+            tar -czf "$RUNNER_TEMP/desktop-vulkan10.tar.gz" -C out/game-vulkan10/Release .
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: native-${{ runner.os }}
+          name: native-${{ runner.os }}-${{ runner.arch }}
           path: |
             ${{ runner.temp }}/desktop.tar.gz
-            out/packages/*.zip
+            ${{ runner.temp }}/desktop-vulkan10.tar.gz
             out/packages/*.dmg

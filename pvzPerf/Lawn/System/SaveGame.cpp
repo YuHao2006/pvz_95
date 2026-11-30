@@ -1,4 +1,3 @@
-#include "SexyAppFramework/platform/ApplicationHost.h"
 #include "ReanimClock.h"
 #include "Music.h"
 #include "SaveGame.h"
@@ -321,26 +320,23 @@ void SyncDat64BoardState(
 void SyncDat64TrackInstances(
 	SaveGameContext& theContext,
 	ReanimatorTrackInstance* theTrackInstances,
-	int theTrackCount)
+	int aTrackCount)
 {
-	if (theTrackCount < 0 ||
-		static_cast<size_t>(theTrackCount) >
-			static_cast<size_t>(INT_MAX) / Dat64Layout<ReanimatorTrackInstance>::Size())
+	const size_t aTrackSize = Dat64Layout<ReanimatorTrackInstance>::Size();
+	if (aTrackCount < 0 || static_cast<size_t>(aTrackCount) > INT_MAX / aTrackSize)
 	{
 		theContext.mFailed = true;
 		return;
 	}
 
-	const size_t aDat64Size = static_cast<size_t>(theTrackCount) *
-		Dat64Layout<ReanimatorTrackInstance>::Size();
+	const size_t aDat64Size = static_cast<size_t>(aTrackCount) * aTrackSize;
 	std::vector<LegacyByte> aDat64Bytes(aDat64Size, 0);
 	if (!theContext.mReading)
 	{
-		for (int i = 0; i < theTrackCount; ++i)
+		for (int i = 0; i < aTrackCount; ++i)
 		{
 			Dat64Layout<ReanimatorTrackInstance>::Write(
-				aDat64Bytes.data() +
-					i * Dat64Layout<ReanimatorTrackInstance>::Size(),
+				aDat64Bytes.data() + i * aTrackSize,
 				theTrackInstances[i]);
 		}
 	}
@@ -353,12 +349,11 @@ void SyncDat64TrackInstances(
 		return;
 	}
 
-	for (int i = 0; i < theTrackCount; ++i)
+	const auto* aSavedTrack = aDat64Bytes.data();
+	for (int i = 0; i < aTrackCount; ++i)
 	{
-		Dat64Layout<ReanimatorTrackInstance>::Read(
-			theTrackInstances[i],
-			aDat64Bytes.data() +
-				i * Dat64Layout<ReanimatorTrackInstance>::Size());
+		Dat64Layout<ReanimatorTrackInstance>::Read(theTrackInstances[i], aSavedTrack);
+		aSavedTrack += aTrackSize;
 	}
 }
 }
@@ -1189,7 +1184,7 @@ static bool LoadDat64FromBuffer(Board* theBoard, Buffer& aFileBuffer, const std:
 			"Saved game needs a format upgrade:\n%s\n\n"
 			"This file uses DAT64 v%u.%u (schema 0x%08X);\n"
 			"this build reads DAT64 v%u.%u (schema 0x%08X).\n"
-			"Use the bundled save converter to create a current-format copy.\n"
+			"Use the standalone save converter to create a current-format copy.\n"
 			"This load attempt has not changed the original file.\n"
 			"A new game will not be started over this save.",
 			theFilePath.c_str(), aVersion, aMinor, aSchemaID, LevelSaveFormat::DAT64_VERSION,
@@ -1261,26 +1256,6 @@ bool LawnLoadGame(Board* theBoard, const std::string& theFilePath)
 		return false;
 	}
 
-    // Inspect only the file header. The converter is platform-owned and never
-    // sees live game objects. Desktop/Web leave historical files untouched.
-    const std::span file(aFileBuffer.GetDataPtr(), static_cast<std::size_t>(aFileBuffer.GetDataLen()));
-    if (LevelSaveFormat::IsSupportedDat64Header(file) && file[8] == 4)
-    {
-        try
-        {
-            if (Sexy::HostUpgradeLevelSaveFile(theFilePath))
-            {
-                aFileBuffer.Clear();
-                if (!gSexyAppBase->ReadBufferFromFile(theFilePath, &aFileBuffer, false))
-                    throw std::runtime_error("Cannot read upgraded save: " + theFilePath);
-            }
-        }
-        catch (const std::exception& error)
-        {
-            // TryLoadGame must detach the unfinished Board before shutdown can save.
-            throw SaveGameUpgradeRequired(error.what());
-        }
-    }
 	return LoadDat64FromBuffer(theBoard, aFileBuffer, theFilePath);
 }
 

@@ -276,9 +276,11 @@ void D3d9Renderer::Impl::Flush()
     Check(device->BeginScene(), "Begin D3D9 draw commands");
     try {
         const Batch* previous = nullptr;
+        const size_t limit = std::max(1U, context.caps.maxPrimitiveCount);
         for (const auto& batch : batches) {
             const bool textureChanged = !previous || previous->image != batch.image;
-            if(textureChanged || previous->coverage != batch.coverage) {
+            if(!previous || previous->width != batch.width || previous->height != batch.height ||
+                previous->coverage != batch.coverage) {
                 std::array<S::Float4,4> constants{};
                 constants[0] = {1.0f / float(batch.width), 1.0f / float(batch.height), 0, 0};
                 constants[S::Sampling-S::SourceTexture].w = float(target->render);
@@ -298,7 +300,6 @@ void D3d9Renderer::Impl::Flush()
                 Check(device->SetRenderState(D3DRS_DESTBLEND,
                     batch.blend == GpuBlend::Additive ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA), "Set D3D9 destination blend");
             }
-            const size_t limit = std::max(1U, context.caps.maxPrimitiveCount);
             for (size_t first = batch.first, remaining = batch.count / 3; remaining;) {
                 const auto count = static_cast<UINT>(std::min(remaining, limit));
                 Check(device->DrawPrimitive(D3DPT_TRIANGLELIST, static_cast<UINT>(first), count), "Draw D3D9 triangles");

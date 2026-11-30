@@ -5,7 +5,12 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
-find_package(Vulkan 1.3 REQUIRED)
+if(PVZ_HARMONY)
+    add_library(Vulkan::Vulkan INTERFACE IMPORTED)
+    set_property(TARGET Vulkan::Vulkan PROPERTY INTERFACE_LINK_LIBRARIES vulkan)
+else()
+    find_package(Vulkan 1.3 REQUIRED)
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/../../../../CMake/WorkspacePaths.cmake")
 pvz_machine_path(vulkanSdk _pvz_vulkan_sdk)
 find_program(PVZ_GLSLC NAMES glslc HINTS "$ENV{VULKAN_SDK}/Bin"
@@ -25,6 +30,9 @@ if(PVZ_VULKAN_LEGACY)
 else()
     set(PVZ_NATIVE_VULKAN_ENV vulkan1.3)
 endif()
+if(PVZ_HARMONY AND PVZ_VULKAN_LEGACY)
+    list(APPEND PVZ_NATIVE_VULKAN_DEFINES -DPVZ_HARMONY_LEGACY_RGBA8=1)
+endif()
 if(PVZ_ANDROID_HDR_TEST)
     list(APPEND PVZ_NATIVE_VULKAN_DEFINES -DPVZ_ANDROID_HDR_TEST=1)
 endif()
@@ -39,6 +47,8 @@ if(WIN32)
 elseif(ANDROID)
     target_compile_definitions(sexy_vulkan PRIVATE VK_USE_PLATFORM_ANDROID_KHR)
     target_link_libraries(sexy_vulkan PRIVATE android log)
+elseif(PVZ_HARMONY)
+    target_link_libraries(sexy_vulkan PRIVATE native_window)
 else()
     target_sources(sexy_vulkan PRIVATE platform/LinuxSurface.cpp)
     target_link_libraries(sexy_vulkan PUBLIC sexy_native_window)
@@ -121,10 +131,9 @@ endif()
 add_custom_target(sexy_vulkan_shaders DEPENDS ${nativeShaders})
 add_dependencies(sexy_vulkan sexy_vulkan_shaders)
 
-# User-authored scaling effects compile once while loading configuration.
-# Android ships precompiled SPIR-V and has no DXC host dependency.
+# DXC is optional for offline scaling effect authoring.
 if(NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
-find_package(directx-dxc CONFIG REQUIRED GLOBAL)
+    find_package(directx-dxc CONFIG QUIET GLOBAL)
 endif()
 add_library(sexy_vulkan_effects STATIC
     VulkanEffectPrograms.cpp
@@ -142,7 +151,7 @@ elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android")
 endif()
 
 # Authoring parsers/DXC are available only in the explicitly offline asset tool.
-if(NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
+if(TARGET Microsoft::DirectXShaderCompiler)
 add_executable(compile_numeric_scale EXCLUDE_FROM_ALL
     "${CMAKE_SOURCE_DIR}/tools/compile-numeric-scale.cpp"
     ../../effect/ScaleEffectCompiler.cpp)
@@ -198,10 +207,12 @@ if(BUILD_TESTING AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
     target_link_libraries(sexy_vulkan_scale_compile_tests PRIVATE sexy_vulkan_effects)
     target_compile_definitions(sexy_vulkan_scale_compile_tests PRIVATE
         PVZ_EFFECTS_DIR="${PVZ_TEST_EFFECTS_DIR}")
-    add_custom_command(TARGET sexy_vulkan_scale_compile_tests POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-            "$<TARGET_FILE:Microsoft::DirectXShaderCompiler>"
-            "$<TARGET_FILE_DIR:sexy_vulkan_scale_compile_tests>")
+    if(TARGET Microsoft::DirectXShaderCompiler)
+        add_custom_command(TARGET sexy_vulkan_scale_compile_tests POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_FILE:Microsoft::DirectXShaderCompiler>"
+                "$<TARGET_FILE_DIR:sexy_vulkan_scale_compile_tests>")
+    endif()
     add_test(NAME sexy_vulkan_scale_compile COMMAND sexy_vulkan_scale_compile_tests)
     set_tests_properties(sexy_vulkan_scale_compile PROPERTIES TIMEOUT 180)
     if(WIN32)

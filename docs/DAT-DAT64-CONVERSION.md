@@ -4,7 +4,7 @@ v4.0.0 游戏当前直接读写 **DAT64 v5.1：major 5 / minor 1 / schema `0x000
 
 ## 自动升级（DFU）
 
-游戏先检查关卡档头。当前 v5.1 直接读取，不加载转换模块、不扫描动画卡死。历史正式 DAT64 v4（major 4 / minor 0 / schema `0x10745`）交给独立 DataFixerUpper：修复明确识别的旧射手攻击动画卡死，再转换为 v5.1。未知版本和未发布的 v3 / v5.0 开发档拒绝混读。
+游戏只读取当前 DAT64 v5.1 关卡档。历史 DAT64 v4 可用独立 DataFixerUpper 工具离线转换为 v5.1。坏档和未发布格式均由游戏拒绝读取。
 
 Windows 的模块是程序目录 data/pvz_dfu.dll；Android 的 libpvz_dfu.so 已随 APK 打包；网页在游戏启动前使用独立 wasm32 工具升级，不从游戏 Wasm 中提取转换功能，完成后释放工具 Worker。网页继续使用既有 /persist/development-v331/ 存档目录。
 

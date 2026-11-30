@@ -51,6 +51,13 @@ void HostYield() {
         browserTimerYielded = false;
     }
 }
+void HostRunMainLoop(SexyAppBase& app)
+{
+    RunApplicationLoop(app, [](SexyAppBase& current) { current.UpdateApp(); });
+}
+std::string HostResourceArchivePath() { return "main.pak64"; }
+std::string HostInstanceLockPath() { return GetAppDataFolder() + ".instance.lock"; }
+
 void HostStartLoading(SexyAppBase& app, void (*entry)(void*)) {
     EM_ASM({ Module.pvzStartupPhase?.('加载游戏资源'); });
     emscripten_sleep(0);
@@ -66,7 +73,6 @@ void HostFinishResourcePrewarm(SexyAppBase&, const std::atomic<bool>&) {
     ReanimatorUploadAllTexturesToGPU();
     TodWarmMarkSweepClean();
 }
-bool HostUpgradeLevelSaveFile(const std::string&) { return false; }
 MusicInterface* HostCreateMusic(bool disabled, NativeWindowHandle window) {
     if(disabled)return new DummyMusicInterface;
     return new BassMusicInterface(window);

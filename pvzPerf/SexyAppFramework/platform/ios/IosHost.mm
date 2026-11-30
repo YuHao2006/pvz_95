@@ -1,18 +1,27 @@
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import <QuartzCore/CADisplayLink.h>
+#include <algorithm>
 #import <Metal/Metal.h>
 #import <AVFAudio/AVFAudio.h>
 #include "../macos/MacWindow.h"
 #include "../macos/MacSystem.h"
 #include "SexyAppFramework/SexyAppBase.h"
+#include "SexyAppFramework/graphics/metal/MetalContext.h"
+#include "SexyAppFramework/platform/ApplicationHost.h"
 #include "SexyAppFramework/paklib/PakInterface.h"
 #include "SexyAppFramework/widget/WidgetManager.h"
 #include "SexyAppFramework/widget/EditWidget.h"
 #include "SexyAppFramework/misc/KeyCodes.h"
 #include <exception>
 
-void PvzIosUpdateFrame(Sexy::SexyAppBase& app){@autoreleasepool{app.UpdateApp();}}
+void Sexy::HostRunMainLoop(SexyAppBase& app)
+{
+    RunApplicationLoop(app, [](SexyAppBase& current) {
+        @autoreleasepool { current.UpdateApp(); }
+    });
+}
 int PvzIosRun(int argc,char** argv);
 using namespace Sexy;
 static MacWindow* gameWindow;
@@ -26,8 +35,39 @@ static NSURL* gameArchive() {
     return bundled ?: [documents() URLByAppendingPathComponent:@"main.pak64"];
 }
 @interface GameView : UIView <UIKeyInput>
+- (UIScreen*)gameScreen;
+- (void)updateDisplayPreference:(float)target focused:(BOOL)focused;
+- (void)stopDisplayLink;
 @end
-@implementation GameView
+@implementation GameView {
+    CADisplayLink* displayLink;
+}
+- (UIScreen*)gameScreen {
+    return self.window.windowScene.screen ?: self.window.screen ?: UIScreen.mainScreen;
+}
+- (void)displayTick:(CADisplayLink*)link {
+    // The native loop paces simulation and submits Metal frames independently.
+    // Keep an active display link to communicate its desired cadence to iOS.
+    (void)link;
+}
+- (void)updateDisplayPreference:(float)target focused:(BOOL)focused {
+    const float rate = std::min(target, static_cast<float>(self.gameScreen.maximumFramesPerSecond));
+    if (!focused || rate <= 60.0f) {
+        displayLink.paused = YES;
+        return;
+    }
+    if (!displayLink) {
+        displayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(displayTick:)];
+        [displayLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    }
+    if (displayLink.preferredFrameRateRange.preferred != rate)
+        displayLink.preferredFrameRateRange = CAFrameRateRangeMake(60.0f, rate, rate);
+    displayLink.paused = NO;
+}
+- (void)stopDisplayLink {
+    [displayLink invalidate];
+    displayLink = nil;
+}
 + (Class)layerClass { return CAMetalLayer.class; }
 - (void)layoutSubviews {
     [super layoutSubviews];
@@ -67,13 +107,22 @@ MacWindow::MacWindow(const MacWindowConfig& c):impl_(std::make_unique<Impl>()){
     impl_->view=v; [controller.view addSubview:v]; metalLayer=(__bridge void*)v.layer;
     RefreshGeometry();Focused=true;Visible=true;
 }
-MacWindow::~MacWindow(){gameWindow=nullptr;[impl_->view removeFromSuperview];}
+MacWindow::~MacWindow(){
+    gameWindow=nullptr;
+    [impl_->view stopDisplayLink];
+    [impl_->view removeFromSuperview];
+}
 void* IosMetalLayer(NativeWindowHandle w){return w->metalLayer;}
 void MacWindow::RefreshGeometry(){
     auto* view=impl_->view;auto* layer=(CAMetalLayer*)view.layer;
     CGFloat scale=view.window.screen.scale ?: UIScreen.mainScreen.scale;
     int w=(int)view.bounds.size.width,h=(int)view.bounds.size.height;
     int dw=(int)llround(view.bounds.size.width*scale),dh=(int)llround(view.bounds.size.height*scale);
+    const int limit=impl_->config.iosDrawableHeightLimit;
+    if(limit>0&&dh>limit) {
+        dw=std::max(1,int(std::llround(double(dw)*limit/dh)));
+        dh=limit;
+    }
     if(w==Width&&h==Height&&dw==DrawableWidth&&dh==DrawableHeight)return;
     Width=w;Height=h;DrawableWidth=dw;DrawableHeight=dh;layer.contentsScale=scale;layer.drawableSize=CGSizeMake(dw,dh);
     MacWindowEvent e{};e.kind=MacEventKind::Resize;Emit(e);
@@ -82,6 +131,8 @@ void MacWindow::PumpEvents(){
     @autoreleasepool {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.0001,true);
         auto* app=gSexyAppBase;
+        if (app)
+            [impl_->view updateDisplayPreference:static_cast<float>(app->mFrameTiming.mTargetFps) focused:Focused];
         const bool edit=app&&app->mWidgetManager&&dynamic_cast<EditWidget*>(app->mWidgetManager->mFocusWidget);
         if(edit&&!impl_->view.isFirstResponder)[impl_->view becomeFirstResponder];
         if(!edit&&impl_->view.isFirstResponder)[impl_->view resignFirstResponder];
@@ -98,7 +149,7 @@ void MacWindow::ApplyCursor(MacCursor){}
 MacPointerState MacWindow::SamplePointer()const{return {};}
 bool MacWindow::BeginMouseSample(std::uint32_t){return false;}
 bool MacWindow::Minimized()const{return !Focused;}
-double MacWindow::RefreshRate()const{return impl_->view.window.screen.maximumFramesPerSecond;}
+double MacWindow::RefreshRate()const{return [impl_->view gameScreen].maximumFramesPerSecond;}
 void MacWindow::UpdatePresentation(){RefreshGeometry();}
 std::string MacClipboard(const std::string* in){if(in)UIPasteboard.generalPasteboard.string=[NSString stringWithUTF8String:in->c_str()];return UIPasteboard.generalPasteboard.string.UTF8String ?: "";}
 std::string MacExecutableDirectory(){return NSBundle.mainBundle.bundlePath.fileSystemRepresentation;}
@@ -115,6 +166,7 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
     UIButton* play;
     UIButton* pick;
     UILabel* message;
+    UISegmentedControl* metalMode;
 }
 - (void)viewDidLoad {
     [super viewDidLoad];self.view.backgroundColor=UIColor.systemBackgroundColor;
@@ -122,19 +174,25 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
     pick=[UIButton buttonWithType:UIButtonTypeSystem];[pick setTitle:@"从文件导入 main.pak64" forState:UIControlStateNormal];[pick addTarget:self action:@selector(selectFile) forControlEvents:UIControlEventTouchUpInside];
     play=[UIButton buttonWithType:UIButtonTypeSystem];[play setTitle:@"开始游戏" forState:UIControlStateNormal];[play addTarget:self action:@selector(startGame) forControlEvents:UIControlEventTouchUpInside];
     id<MTLDevice> gpu = MTLCreateSystemDefaultDevice();
-    const BOOL supported = [gpu supportsFamily:MTLGPUFamilyApple6]
-        && gpu.argumentBuffersSupport == MTLArgumentBuffersTier2;
+    const BOOL supported = [gpu supportsFamily:MTLGPUFamilyApple5];
     BOOL bundled = [NSBundle.mainBundle URLForResource:@"main" withExtension:@"pak64"] != nil;
     if (bundled) {
         message.text = @"游戏资源已就绪";
         pick.hidden = YES;
     }
     if (!supported) {
-        message.text = @"此版本需要 A13 级或更新的 GPU，并支持 Metal Tier 2 纹理绑定。";
+        message.text = @"此版本需要 A12 级或更新的 GPU。";
         pick.enabled = NO;
     }
     play.enabled = supported && [NSFileManager.defaultManager fileExistsAtPath:gameArchive().path];
-    UIStackView* stack=[[UIStackView alloc] initWithArrangedSubviews:@[message,pick,play]];
+    UIStackView* stack=[[UIStackView alloc] initWithArrangedSubviews:@[message,pick]];
+    if (SupportsMetal4((__bridge void*)gpu)) {
+        metalMode = [[UISegmentedControl alloc] initWithItems:@[@"经典 Metal", @"Metal 4 呈现实验"]];
+        metalMode.selectedSegmentIndex = 1;
+        metalMode.accessibilityLabel = @"图形后端";
+        [stack addArrangedSubview:metalMode];
+    }
+    [stack addArrangedSubview:play];
     stack.axis=UILayoutConstraintAxisVertical;stack.spacing=12;stack.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:stack];[NSLayoutConstraint activateConstraints:@[[stack.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],[stack.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor]]];
 }
@@ -167,6 +225,8 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
     AVAudioSession* audio=AVAudioSession.sharedInstance;
     [audio setCategory:AVAudioSessionCategoryAmbient error:nil];[audio setActive:YES error:nil];
     play.enabled=NO;pick.enabled=NO;message.text=@"正在启动…";
+    metalMode.enabled = NO;
+    setenv("PVZ_METAL_MODE", metalMode && metalMode.selectedSegmentIndex == 1 ? "4" : "classic", 1);
     NSURL* data=[NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
     setenv("PVZ_APPDATA_DIR",data.path.fileSystemRepresentation,1);
     NSString* pak=gameArchive().path;setenv("PVZ_IOS_PAK",pak.fileSystemRepresentation,1);

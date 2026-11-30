@@ -378,15 +378,20 @@ struct WebGPURenderer::Impl
                 const unsigned int count = static_cast<unsigned>(std::min<size_t>(end - first, room));
                 const unsigned int base = static_cast<unsigned>(vertices.size());
                 vertices.insert(vertices.end(), input.begin() + first, input.begin() + first + count);
-                for (unsigned int i = base; i < base + count; i += primitive)
-                {
-                    vertices[i].slot = flags;
-                    vertices[i].sampler = sampler;
-                    if (quads)
-                    {
-                        // WebGPU's flat attributes use the first vertex of each indexed triangle.
-                        vertices[i + 2].slot = flags;
-                        vertices[i + 2].sampler = sampler;
+                if (flags != sourceFlags || sampler != input[first].sampler) {
+                    for (unsigned int i = base; i < base + count; i += primitive) {
+                        vertices[i].slot = flags;
+                        vertices[i].sampler = sampler;
+                        if (quads) {
+                            vertices[i + 2].slot = flags;
+                            vertices[i + 2].sampler = sampler;
+                        }
+                    }
+                } else if (quads) {
+                    // WebGPU's flat attributes use the first vertex of each indexed triangle.
+                    for (unsigned int i = base + 2; i < base + count; i += primitive) {
+                        vertices[i].slot = flags;
+                        vertices[i].sampler = sampler;
                     }
                 }
                 if (!batches.empty())
@@ -791,14 +796,14 @@ WebGPUTexture *WebGPURenderer::ProcessImage(WebGPUTexture *source, const GpuImag
     return t;
 }
 WebGPUTexture *WebGPURenderer::ComposeAlphaRaw(WebGPUTexture *base, WebGPUTexture *alpha, unsigned int color,
-                                               bool colorOnly)
+                                               bool colorOnly, bool fixTransparentEdges)
 {
     auto &s = *impl_;
     if (base->width != alpha->width || base->height != alpha->height)
         throw std::invalid_argument("WebGPU alpha dimensions mismatch");
     auto *t = s.Allocate(base->width, base->height, TextureFormat::RGBA8Unorm, false);
     Impl::ImageParams p;
-    p.operation = 2;
+    p.operation = fixTransparentEdges ? 4 : 2;
     p.color = color;
     p.colorOnly = colorOnly;
     s.ImagePass(t, base, alpha, p);

@@ -150,9 +150,9 @@ std::string Sexy::GetAppDataFolder()
 		std::string root;
 		if (overridePath && *overridePath) root = overridePath;
 		else if (xdg && *xdg && std::filesystem::path(xdg).is_absolute())
-			root = std::string(xdg) + "/PlantsVsZombiesModern";
+			root = std::string(xdg) + "/PlantsVsZombies95";
 		else if (home && *home && std::filesystem::path(home).is_absolute())
-			root = std::string(home) + "/.local/share/PlantsVsZombiesModern";
+			root = std::string(home) + "/.local/share/PlantsVsZombies95";
 #if defined(__ANDROID__)
 		// AndroidMain resolves the actual user/package directory through the
 		// Activity, tests writability, then sets PVZ_APPDATA_DIR. Do not guess

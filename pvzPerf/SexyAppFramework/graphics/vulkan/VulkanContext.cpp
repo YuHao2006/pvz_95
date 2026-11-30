@@ -33,6 +33,7 @@ namespace {
     static VulkanGpuFilter gpuFilter =
         [](VkPhysicalDevice) { return true; };
     static VkPhysicalDeviceFeatures deviceFeatures{};
+    static bool displayTimingEnabled = false;
 
     // ---- 纯创建函数：吃参数、返结果，不碰 VulkanContext 的任何成员 ----
     // 放无名 namespace = 内部链接，只属于本文件，不进全局符号表。
@@ -430,6 +431,7 @@ void VulkanContext::CreateSwapchain(const VkSurfaceCapabilitiesKHR& caps, VkExte
         if (mode == scInfo.presentMode)
             chosenMode = mode;
     scInfo.presentMode = chosenMode;
+    timedPresent_ = displayTimingEnabled && chosenMode == VK_PRESENT_MODE_FIFO_KHR;
 
     // Extent and capabilities are one validated snapshot, queried before
     // dismantling the old resources. Window configuration is not a fallback.
@@ -632,6 +634,17 @@ void VulkanContext::CreateSurfaceAssets() {
         VkPhysicalDeviceFeatures supported{};
         vkGetPhysicalDeviceFeatures(physicalDevice,&supported);
         deviceFeatures.dualSrcBlend = supported.dualSrcBlend;
+        displayTimingEnabled = false;
+        if (initConfigSnapshot.desiredPresentTime) {
+            const auto extensions = EnumerateVulkan<VkExtensionProperties>(
+                "vkEnumerateDeviceExtensionProperties", [](uint32_t* count, VkExtensionProperties* values) {
+                    return vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, count, values);
+                });
+            displayTimingEnabled = std::any_of(extensions.begin(), extensions.end(), [](const auto& extension) {
+                return std::strcmp(extension.extensionName, VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME) == 0;
+            });
+            if (displayTimingEnabled) requiredExtensions.push_back(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
+        }
         device = CreateLogicalDevice(physicalDevice, graphicsFamily,
                                      presentFamily, deviceFeatures,
                                      requiredExtensions,
@@ -951,6 +964,17 @@ void VulkanContext::EndFrame() {
     present.pSwapchains = &swapchain;
     uint32_t imageIndex = currentImageIndex_;
     present.pImageIndices = &imageIndex;
+    VkPresentTimeGOOGLE presentTime{};
+    VkPresentTimesInfoGOOGLE timing{VK_STRUCTURE_TYPE_PRESENT_TIMES_INFO_GOOGLE};
+    if (timedPresent_) {
+        const auto desired = initConfigSnapshot.desiredPresentTime();
+        if (desired) {
+            presentTime = {++presentId_, desired};
+            timing.swapchainCount = 1;
+            timing.pTimes = &presentTime;
+            present.pNext = &timing;
+        }
+    }
     VkResult result;
     {
         result = vkQueuePresentKHR(presentQueue, &present);

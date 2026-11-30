@@ -1,170 +1,240 @@
 param(
-    [string]$BuildDirectory = (Join-Path $PSScriptRoot '..\out\android-arm64'),
-    [string]$PakFile = "",
-    [string]$BassLibrary = '',
-    [string]$OutputDirectory = '',
+    [switch]$PublicRelease,
+    [string]$BuildDirectory,
+    [string]$X86BuildDirectory,
+    [string]$CompatibilityBuildDirectory,
+    [string]$X86CompatibilityBuildDirectory,
+    [string]$PakFile,
+    [switch]$WithoutPak,
+    [ValidateSet('','2x','4x')][string]$TexturePack = '',
+    [string]$BassLibrary,
+    [string]$X86BassLibrary,
+    [string]$OutputDirectory,
     [string]$JavaHome = $env:JAVA_HOME,
-    [ValidateSet('Debug','Release')]
-    [string]$Configuration = 'Release',
+    [ValidateSet('Debug','Release')][string]$Configuration = 'Release',
     [string]$AndroidSdk = $env:ANDROID_HOME,
     [switch]$Sign,
-    [switch]$Install
+    [switch]$Install,
+    [string]$DeviceSerial
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$build = (Resolve-Path $BuildDirectory -ErrorAction SilentlyContinue)
-if (!$build) { throw "Android build directory does not exist: $BuildDirectory" }
-$build = $build.Path
-$cache = Get-Content -LiteralPath (Join-Path $build 'CMakeCache.txt') -Raw
-$legacy = $cache -match '(?m)^PVZ_VULKAN_LEGACY:BOOL=ON\r?$'
-$hdrTest = if ($cache -match '(?m)^PVZ_ANDROID_HDR_TEST:BOOL=ON\r?$') { 'true' } else { 'false' }
-$platform = if ($legacy) { 'arm64-android7-vulkan1.0' } else { 'arm64-android14-vulkan1.3' }
-$minSdk = if ($legacy) { 24 } else { 34 }
-if ($legacy -and $cache -notmatch '(?m)^ANDROID_PLATFORM:[^=]+=android-24\r?$') {
-    throw 'The Vulkan 1.0 package must use an Android API 24 native build.'
-}
-if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "out\$platform" }
-# Resolve while still in the caller's directory; Gradle runs after Push-Location.
-$OutputDirectory = [IO.Path]::GetFullPath([IO.Path]::Combine($PWD.Path, $OutputDirectory))
-if (!$PakFile) { $PakFile = Join-Path $build "Release\main.pak64" }
-if (!(Test-Path -LiteralPath $PakFile)) { throw "main.pak64 not found: $PakFile" }
 $project = Join-Path $root 'android'
-$staging = Join-Path $build 'apk-staging'
-$assetDir = Join-Path $staging 'assets'
-$jniDir = Join-Path $staging 'jniLibs\arm64-v8a'
-$bundledSource = Join-Path $project 'app\src\main\assets\bundled-saves'
-$bundledNames = @('users.dat','user1.dat64','game1_58.dat64')
-foreach ($name in @('users.dat','user1.dat64')) {
-    if (!(Test-Path -LiteralPath (Join-Path $bundledSource $name))) {
-        throw "Bundled startup save is missing: $name"
+$resolution = switch ($TexturePack) { '2x' { '1200p' } '4x' { '2400p' } default { '600p' } }
+$platform = "$resolution-universal"
+$minSdk = 24
+if (!$OutputDirectory) {
+    $OutputDirectory = & "$PSScriptRoot/workspace-path.ps1" 'releaseRoot' 'android-universal' -Fallback 'out/distribution'
+}
+$OutputDirectory = [IO.Path]::GetFullPath([IO.Path]::Combine($PWD.Path, $OutputDirectory))
+$edition = if ($TexturePack) { 'hd' } else { 'standard' }
+function Get-DefaultAndroidBuildDirectory([string]$Abi, [string]$Backend) {
+    $preferred = & "$PSScriptRoot/workspace-path.ps1" 'buildRoot' "android/$edition/$Abi/$Backend" -Fallback 'out/builds'
+    $existing = Join-Path $root "out/android-universal-$Abi-$Backend"
+    if (!(Test-Path -LiteralPath (Join-Path $preferred 'CMakeCache.txt')) -and
+            (Test-Path -LiteralPath (Join-Path $existing 'CMakeCache.txt'))) {
+        return $existing
     }
+    return $preferred
 }
-if (!$BassLibrary) { $BassLibrary = Join-Path $build 'Release\libbass.so' }
-if (!(Test-Path -LiteralPath $BassLibrary)) {
-    $BassLibrary = Join-Path $project 'app\src\main\jniLibs\arm64-v8a\libbass.so'
+if (!$BuildDirectory) { $BuildDirectory = Get-DefaultAndroidBuildDirectory 'arm64-v8a' 'vk13' }
+if (!$X86BuildDirectory) { $X86BuildDirectory = Get-DefaultAndroidBuildDirectory 'x86_64' 'vk13' }
+if (!$CompatibilityBuildDirectory) { $CompatibilityBuildDirectory = Get-DefaultAndroidBuildDirectory 'arm64-v8a' 'vk10' }
+if (!$X86CompatibilityBuildDirectory) { $X86CompatibilityBuildDirectory = Get-DefaultAndroidBuildDirectory 'x86_64' 'vk10' }
+if ($TexturePack -and !$PakFile -and !$WithoutPak) { throw 'Specify -PakFile for the selected HD texture pack.' }
+
+function Get-AndroidBuild([string]$Path, [string]$Abi, [bool]$Legacy) {
+    $dir = (Resolve-Path -LiteralPath $Path).Path
+    $cache = Get-Content -LiteralPath (Join-Path $dir 'CMakeCache.txt') -Raw
+    if ($cache -notmatch "(?m)^ANDROID_ABI:[^=]+=$([regex]::Escape($Abi))\r?$") { throw "Wrong Android ABI in $dir." }
+    if (($cache -match '(?m)^PVZ_VULKAN_LEGACY:BOOL=ON\r?$') -ne $Legacy) { throw "Wrong Vulkan build in $dir." }
+    $api = [regex]::Match($cache, '(?m)^ANDROID_PLATFORM:[^=]+=android-(\d+)\r?$')
+    $maxApi = if ($Legacy) { 24 } else { 29 }
+    if (!$api.Success -or [int]$api.Groups[1].Value -gt $maxApi) { throw "The native build in $dir must target API $maxApi or lower." }
+    [pscustomobject]@{ Output = Join-Path $dir 'Release'; Abi = $Abi; Legacy = $Legacy; Hdr = $cache -match '(?m)^PVZ_ANDROID_HDR_TEST:BOOL=ON\r?$' }
 }
-if (!(Test-Path -LiteralPath $BassLibrary)) {
-    throw 'Android BASS is required; stage Release/libbass.so or pass -BassLibrary.'
+
+$arm = Get-AndroidBuild $BuildDirectory 'arm64-v8a' $false
+$x86 = Get-AndroidBuild $X86BuildDirectory 'x86_64' $false
+$armCompat = Get-AndroidBuild $CompatibilityBuildDirectory 'arm64-v8a' $true
+$x86Compat = Get-AndroidBuild $X86CompatibilityBuildDirectory 'x86_64' $true
+$builds = @($arm,$x86,$armCompat,$x86Compat)
+if ($arm.Hdr -ne $x86.Hdr) { throw 'The modern builds must agree on the Android HDR test option.' }
+if (!$WithoutPak) {
+    if (!$PakFile) { $PakFile = Join-Path $arm.Output 'main.pak64' }
+    $PakFile = (Resolve-Path -LiteralPath $PakFile).Path
 }
-$shaderSource = Join-Path $build 'Release\shaders'
-$shaderFiles = @(Get-ChildItem -LiteralPath $shaderSource -Filter '*.spv' -File -ErrorAction Stop | Where-Object { $_.Name -ne 'game_hdr_ps.spv' })
-foreach ($required in @('game_vs.spv', 'game_ps.spv', 'game_sprite_ps.spv', 'game_sprite_mixed_ps.spv')) {
-    if (!(Test-Path -LiteralPath (Join-Path $shaderSource $required))) {
-        throw "Required Vulkan shader is missing: $required"
+if (!$BassLibrary) { $BassLibrary = Join-Path $project 'app/src/main/jniLibs/arm64-v8a/libbass.so' }
+if (!$X86BassLibrary) { $X86BassLibrary = Join-Path $project 'app/src/main/jniLibs/x86_64/libbass.so' }
+$bass = @{ 'arm64-v8a' = $BassLibrary; 'x86_64' = $X86BassLibrary }
+
+function Copy-ShaderSet($First, $Second, [string]$Destination) {
+    $src = Join-Path $First.Output 'shaders'
+    $other = Join-Path $Second.Output 'shaders'
+    $files = @(Get-ChildItem -LiteralPath $src -Filter '*.spv' -File | Where-Object Name -ne 'game_hdr_ps.spv')
+    $otherFiles = @(Get-ChildItem -LiteralPath $other -Filter '*.spv' -File | Where-Object Name -ne 'game_hdr_ps.spv')
+    if (Compare-Object @($files.Name | Sort-Object) @($otherFiles.Name | Sort-Object)) { throw 'Different shader inventories across ABIs.' }
+    foreach ($required in @('game_vs.spv','game_ps.spv','game_sprite_ps.spv','game_sprite_mixed_ps.spv')) {
+        if ($required -notin $files.Name) { throw "Required Vulkan shader is missing: $src/$required" }
     }
-}
-New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
-if (Test-Path -LiteralPath (Join-Path $assetDir 'scale.json')) { Remove-Item -LiteralPath (Join-Path $assetDir 'scale.json') }
-New-Item -ItemType Directory -Force -Path $jniDir | Out-Null
-Copy-Item -LiteralPath $BassLibrary -Destination (Join-Path $jniDir 'libbass.so') -Force
-$bundledAssets = Join-Path $assetDir 'bundled-saves'
-New-Item -ItemType Directory -Force -Path $bundledAssets | Out-Null
-foreach ($name in @('users.dat','user1.dat64')) {
-    Copy-Item -LiteralPath (Join-Path $bundledSource $name) -Destination (Join-Path $bundledAssets $name) -Force
-}
-& python (Join-Path $root 'tools/endless_checkpoint.py') (Join-Path $root 'tools/bin/windows-x64/pvz_dat64_converter.exe') (Join-Path $bundledAssets 'game1_58.dat64')
-if ($LASTEXITCODE) { throw 'Cannot generate the endless checkpoint from retail DAT' }
-$shaderAssets = Join-Path $assetDir 'shaders'
-New-Item -ItemType Directory -Force -Path $shaderAssets | Out-Null
-# Replace this build-owned SPIR-V set, including removal of retired shaders.
-Get-ChildItem -LiteralPath $shaderAssets -Filter '*.spv' -File | Remove-Item -Force
-foreach ($shader in $shaderFiles) {
-    Copy-Item -LiteralPath $shader.FullName -Destination (Join-Path $shaderAssets $shader.Name) -Force
-}
-$noticeDir = Join-Path $assetDir 'licenses/pvz95'
-New-Item -ItemType Directory -Force (Join-Path $noticeDir 'LICENSES') | Out-Null
-Copy-Item -LiteralPath (Join-Path $root 'LICENSE'), (Join-Path $root 'LICENSING.md') -Destination $noticeDir -Force
-Get-ChildItem -LiteralPath (Join-Path $root 'LICENSES') -Filter '*.txt' -File |
-    Copy-Item -Destination (Join-Path $noticeDir 'LICENSES') -Force
-Copy-Item -LiteralPath $PakFile -Destination (Join-Path $assetDir 'main.pak64') -Force
-$nativeLibrary = Join-Path $build 'Release\libpvz_perf.so'
-if (!(Test-Path -LiteralPath $nativeLibrary)) { throw "Android native library not found: $nativeLibrary" }
-Copy-Item -LiteralPath $nativeLibrary -Destination (Join-Path $jniDir 'libpvz_perf.so') -Force
-$saveUpgradeLibrary = Join-Path $root 'tools/bin/android-arm64/libpvz_dfu.so'
-if (!(Test-Path -LiteralPath $saveUpgradeLibrary)) { throw "Independent save-upgrade library missing: $saveUpgradeLibrary" }
-Copy-Item -LiteralPath $saveUpgradeLibrary -Destination (Join-Path $jniDir 'libpvz_dfu.so') -Force
-$gradle = Get-Command gradlew.bat -ErrorAction SilentlyContinue
-if (!$gradle) { $gradle = Get-Command gradle -ErrorAction SilentlyContinue }
-if (!$gradle) {
-    $cachedGradle = Get-ChildItem "$env:USERPROFILE\.gradle\wrapper\dists" -Recurse -Filter gradle.bat -ErrorAction SilentlyContinue |
-        Sort-Object FullName -Descending | Select-Object -First 1
-    if ($cachedGradle) { $gradle = $cachedGradle }
-}
-if (!$gradle) { throw 'Gradle is required. The cached Gradle distribution was not found.' }
-# 缓存分发命中的是 FileInfo（无 .Source）；Get-Command 命中的是 ApplicationInfo。
-$gradle = if ($gradle.Source) { $gradle.Source } else { $gradle.FullName }
-if (!$JavaHome) {
-    $jdk = Get-ChildItem (& "$PSScriptRoot/workspace-path.ps1" 'jdkDirectory') -Directory -ErrorAction SilentlyContinue |
-        Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } |
-        Sort-Object Name -Descending | Select-Object -First 1
-    if ($jdk) { $JavaHome = $jdk.FullName }
-}
-if (!$JavaHome -or !(Test-Path -LiteralPath (Join-Path $JavaHome 'bin\javac.exe'))) {
-    throw 'A complete JDK is required; specify -JavaHome or JAVA_HOME.'
-}
-$previousJavaHome = $env:JAVA_HOME
-$previousJavaOptions = $env:JAVA_TOOL_OPTIONS
-# JDK 25 uses AF_UNIX for selector wakeups on Windows. A short, normal path
-# avoids Invalid argument: connect with this machine's redirected TEMP path.
-$socketDir = Join-Path $env:USERPROFILE '.gradle\uds'
-New-Item -ItemType Directory -Force -Path $socketDir | Out-Null
-$env:JAVA_HOME = $JavaHome
-$env:JAVA_TOOL_OPTIONS = ($previousJavaOptions + ' "-Djdk.net.unixdomain.tmpdir=' + $socketDir + '"').Trim()
-Push-Location $project
-try {
-    & $gradle (':app:assemble' + $Configuration) "-PpvzMinSdk=$minSdk" "-PpvzStagingDir=$staging" "-PpvzHdrTest=$hdrTest"
-    if ($LASTEXITCODE -ne 0) { throw "Gradle failed with exit code $LASTEXITCODE" }
-    $apkDirectory = Join-Path $project "app\build\outputs\apk\$($Configuration.ToLower())"
-    $metadata = Get-Content -LiteralPath (Join-Path $apkDirectory 'output-metadata.json') -Raw | ConvertFrom-Json
-    $outputs = @($metadata.elements)
-    if ($outputs.Count -ne 1 -or !$outputs[0].outputFile) {
-        throw 'Expected exactly one APK in the current Gradle output metadata.'
-    }
-    $apk = Join-Path $apkDirectory $outputs[0].outputFile
-    if (!(Test-Path -LiteralPath $apk -PathType Leaf)) { throw 'The APK declared by Gradle is missing.' }
-    $archive = [IO.Compression.ZipFile]::OpenRead($apk)
-    try {
-        foreach ($entry in @('lib/arm64-v8a/libpvz_perf.so','lib/arm64-v8a/libbass.so',
-                'assets/main.pak64') + @($bundledNames | ForEach-Object { "assets/bundled-saves/$_" })) {
-            $file = $archive.GetEntry($entry)
-            if (!$file -or $file.Length -eq 0) { throw "APK runtime dependency is missing or empty: $entry" }
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    foreach ($shader in $files) {
+        if ((Get-FileHash -LiteralPath $shader.FullName).Hash -ne (Get-FileHash -LiteralPath (Join-Path $other $shader.Name)).Hash) {
+            throw "Different shader bytecode across ABIs: $($shader.Name)"
         }
-    } finally { $archive.Dispose() }
-    New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
-    $suffix = if ($apk.EndsWith('-unsigned.apk')) { '-unsigned' } else { '' }
-    if ($suffix -and ($Sign -or $Install)) {
-        if (!$AndroidSdk) { $AndroidSdk = (& "$PSScriptRoot/workspace-path.ps1" 'androidSdk') }
-        $buildTools = Get-ChildItem -LiteralPath (Join-Path $AndroidSdk 'build-tools') -Directory |
-            Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'apksigner.bat') } |
-            Sort-Object Name -Descending | Select-Object -First 1
-        if (!$buildTools) { throw 'Android build-tools are required for APK signing.' }
-        $key = Join-Path $env:USERPROFILE '.android\debug.keystore'
-        if (!(Test-Path -LiteralPath $key)) { throw 'Development signing requires ~/.android/debug.keystore.' }
-        $aligned = Join-Path $OutputDirectory ("pvz_perf-$platform-aligned.apk")
-        $signed = Join-Path $OutputDirectory ("pvz_perf-$platform-" + $Configuration.ToLower() + '.apk')
-        & (Join-Path $buildTools.FullName 'zipalign.exe') -P 16 -f 4 $apk $aligned
-        if ($LASTEXITCODE -ne 0) { throw 'APK alignment failed.' }
-        & (Join-Path $buildTools.FullName 'apksigner.bat') sign --ks $key --ks-key-alias androiddebugkey `
-            --ks-pass pass:android --key-pass pass:android --out $signed $aligned
-        if ($LASTEXITCODE -ne 0) { throw 'APK signing failed.' }
-        & (Join-Path $buildTools.FullName 'apksigner.bat') verify $signed
-        if ($LASTEXITCODE -ne 0) { throw 'APK signature verification failed.' }
-        Remove-Item -LiteralPath $aligned
-        $apk=$signed
-        $suffix=''
+        Copy-Item -LiteralPath $shader.FullName -Destination $Destination
     }
-    $outputApk = Join-Path $OutputDirectory ("pvz_perf-" + $platform + '-' + $Configuration.ToLower() + $suffix + '.apk')
-    if ([IO.Path]::GetFullPath($apk) -ne [IO.Path]::GetFullPath($outputApk)) {
+}
+
+$staging = Join-Path ([IO.Path]::GetTempPath()) ("pvz-apk-" + [guid]::NewGuid().ToString('N'))
+$assetDir = Join-Path $staging 'assets'
+$bundledAssets = Join-Path $assetDir 'bundled-saves'
+$bundledNames = if ($PublicRelease) { @() } else { @('users.dat','user1.dat64','game1_58.dat64') }
+$expected = @('assets/shaders/game_ps.spv','assets/save-editor/save-editor.html',`
+    'assets/save-editor/android-save-host.js','assets/save-editor/save-tool-worker.js') +
+    @($bundledNames | ForEach-Object { "assets/bundled-saves/$_" })
+$hdrTest = $arm.Hdr.ToString().ToLowerInvariant()
+$highResolutionFlag = ([bool]$TexturePack).ToString().ToLowerInvariant()
+New-Item -ItemType Directory -Path $bundledAssets -Force | Out-Null
+try {
+    foreach ($name in $bundledNames) {
+        Copy-Item -LiteralPath (Join-Path $project "app/src/main/assets/bundled-saves/$name") -Destination $bundledAssets
+    }
+    if (!$WithoutPak) {
+        Copy-Item -LiteralPath $PakFile -Destination (Join-Path $assetDir 'main.pak64')
+        $expected += 'assets/main.pak64'
+    }
+    if (!$TexturePack) {
+        Copy-Item -LiteralPath (Join-Path $root 'pvzPerf/SexyAppFramework/platform/android/default-scale.json') -Destination (Join-Path $assetDir 'scale.json')
+        $expected += 'assets/scale.json'
+    } else {
+        $settings = Get-Content -LiteralPath (Join-Path $root 'config/default-settings.json') -Raw | ConvertFrom-Json
+        $settings.landscapeUI = $true
+        [IO.File]::WriteAllText((Join-Path $assetDir 'settings.json'), ($settings | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+        $expected += 'assets/settings.json'
+    }
+    if ($PublicRelease) {
+        $licenseRoot = Join-Path $assetDir 'licenses/pvz95'
+        New-Item -ItemType Directory -Path $licenseRoot -Force | Out-Null
+        foreach ($license in 'LICENSE','LICENSING.md','LICENSES') {
+            Copy-Item -LiteralPath (Join-Path $root $license) -Destination $licenseRoot -Recurse
+        }
+    }
+    Copy-ShaderSet $arm $x86 (Join-Path $assetDir 'shaders')
+    Copy-ShaderSet $armCompat $x86Compat (Join-Path $assetDir 'shaders-vk10')
+    $expected += 'assets/shaders-vk10/game_ps.spv'
+    foreach ($build in $builds) {
+        $jni = Join-Path $staging "jniLibs/$($build.Abi)"
+        New-Item -ItemType Directory -Path $jni -Force | Out-Null
+        $name = if ($build.Legacy) { 'libpvz_perf_vk10.so' } else { 'libpvz_perf.so' }
+        Copy-Item -LiteralPath (Join-Path $build.Output 'libpvz_perf.so') -Destination (Join-Path $jni $name)
+        $expected += "lib/$($build.Abi)/$name"
+        if (!$build.Legacy) {
+            Copy-Item -LiteralPath $bass[$build.Abi] -Destination (Join-Path $jni 'libbass.so')
+            $expected += "lib/$($build.Abi)/libbass.so"
+        }
+    }
+    $gradle = Get-Command gradlew.bat -ErrorAction SilentlyContinue
+    if (!$gradle) { $gradle = Get-Command gradle -ErrorAction SilentlyContinue }
+    if (!$gradle) {
+        $gradle = Get-ChildItem "$env:USERPROFILE/.gradle/wrapper/dists" -Recurse -Filter gradle.bat -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+    }
+    if (!$gradle) { throw 'Gradle is required. The cached Gradle distribution was not found.' }
+    $gradle = if ($gradle.Source) { $gradle.Source } else { $gradle.FullName }
+    if (!$JavaHome) {
+        $jdk = Get-ChildItem (& "$PSScriptRoot/workspace-path.ps1" 'jdkDirectory') -Directory -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName 'bin/javac.exe') } | Sort-Object Name -Descending | Select-Object -First 1
+        if ($jdk) { $JavaHome = $jdk.FullName }
+    }
+    if (!$JavaHome -or !(Test-Path -LiteralPath (Join-Path $JavaHome 'bin/javac.exe'))) { throw 'A complete JDK is required.' }
+    if (!$AndroidSdk) { $AndroidSdk = (& "$PSScriptRoot/workspace-path.ps1" 'androidSdk') }
+    $previousJavaHome = $env:JAVA_HOME
+    $previousJavaOptions = $env:JAVA_TOOL_OPTIONS
+    $previousAndroidHome = $env:ANDROID_HOME
+    $socketDir = Join-Path $env:USERPROFILE '.gradle/uds'
+    New-Item -ItemType Directory -Force -Path $socketDir | Out-Null
+    $env:JAVA_HOME = $JavaHome
+    $env:ANDROID_HOME = $AndroidSdk
+    $env:JAVA_TOOL_OPTIONS = ($previousJavaOptions + ' "-Djdk.net.unixdomain.tmpdir=' + $socketDir + '"').Trim()
+    Push-Location $project
+    try {
+        $arguments = @(":app:assemble$Configuration", "-PpvzMinSdk=$minSdk", "-PpvzStagingDir=$staging",
+            "-PpvzHdrTest=$hdrTest", "-PpvzVulkanCompatibility=true", "-PpvzHighResolution=$highResolutionFlag")
+        & $gradle @arguments
+        if ($LASTEXITCODE) { throw "Gradle failed with exit code $LASTEXITCODE" }
+        $apkDirectory = Join-Path $staging "build/outputs/apk/$($Configuration.ToLowerInvariant())"
+        $metadata = Get-Content -LiteralPath (Join-Path $apkDirectory 'output-metadata.json') -Raw | ConvertFrom-Json
+        $outputs = @($metadata.elements)
+        if ($outputs.Count -ne 1 -or $outputs[0].filters.Count -ne 0) { throw 'Expected one universal APK without ABI filters.' }
+        $apk = Join-Path $apkDirectory $outputs[0].outputFile
+        $archive = [IO.Compression.ZipFile]::OpenRead($apk)
+        try {
+            foreach ($path in $expected) {
+                $file = $archive.GetEntry($path)
+                if (!$file -or $file.Length -eq 0) { throw "Missing APK runtime dependency: $path" }
+            }
+            $libraries = @($archive.Entries | Where-Object { $_.FullName -match '^lib/[^/]+/[^/]+\.so$' })
+            if (Compare-Object @($libraries.FullName) @($expected | Where-Object { $_.StartsWith('lib/') })) {
+                throw 'Unexpected native library or ABI in the APK.'
+            }
+            foreach ($entry in $libraries) {
+                $stream = $entry.Open()
+                try {
+                    $header = [byte[]]::new(20)
+                    $offset = 0
+                    while ($offset -lt $header.Length) {
+                        $read = $stream.Read($header,$offset,$header.Length-$offset)
+                        if (!$read) { throw "Truncated ELF header: $($entry.FullName)" }
+                        $offset += $read
+                    }
+                    $expectedMachine = if ($entry.FullName.StartsWith('lib/arm64-v8a/')) { 183 } else { 62 }
+                    if ($header[4] -ne 2 -or $header[5] -ne 1 -or [BitConverter]::ToUInt16($header,18) -ne $expectedMachine) {
+                        throw "ELF does not match its APK ABI: $($entry.FullName)"
+                    }
+                } finally { $stream.Dispose() }
+            }
+        } finally { $archive.Dispose() }
+        $suffix = if ($apk.EndsWith('-unsigned.apk')) { '-unsigned' } else { '' }
+        if ($suffix -and ($Sign -or $Install)) {
+            $buildTools = Get-ChildItem -LiteralPath (Join-Path $AndroidSdk 'build-tools') -Directory |
+                Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'apksigner.bat') } |
+                Sort-Object Name -Descending | Select-Object -First 1
+            if (!$buildTools) { throw 'Android build-tools are required for APK signing.' }
+            $key = Join-Path $env:USERPROFILE '.android/debug.keystore'
+            if (!(Test-Path -LiteralPath $key)) { throw 'Development signing requires ~/.android/debug.keystore.' }
+            $aligned = Join-Path $staging 'aligned.apk'
+            $signed = Join-Path $staging 'signed.apk'
+            & (Join-Path $buildTools.FullName 'zipalign.exe') -P 16 -f 4 $apk $aligned
+            if ($LASTEXITCODE) { throw 'APK alignment failed.' }
+            & (Join-Path $buildTools.FullName 'apksigner.bat') sign --ks $key --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out $signed $aligned
+            if ($LASTEXITCODE) { throw 'APK signing failed.' }
+            & (Join-Path $buildTools.FullName 'apksigner.bat') verify $signed
+            if ($LASTEXITCODE) { throw 'APK signature verification failed.' }
+            $apk = $signed
+            $suffix = ''
+        }
+        New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
+        if ($WithoutPak) { $suffix += '-no-pak64' }
+        $outputApk = Join-Path $OutputDirectory ("pvz95-$platform-" + $Configuration.ToLowerInvariant() + $suffix + '.apk')
         Copy-Item -LiteralPath $apk -Destination $outputApk -Force
-    }
-    Write-Output ([IO.Path]::GetFullPath($outputApk))
-    if ($Install) {
-        if ($suffix) { throw 'Sign the unsigned Release APK before installing it.' }
-        adb install -r $outputApk
-        if ($LASTEXITCODE -ne 0) { throw "adb install failed with exit code $LASTEXITCODE" }
+        Write-Output $outputApk
+        if ($Install) {
+            $device = if ($DeviceSerial) { @('-s',$DeviceSerial) } else { @() }
+            & (Join-Path $AndroidSdk 'platform-tools/adb.exe') @device install -r $outputApk
+            if ($LASTEXITCODE) { throw 'APK installation failed.' }
+        }
+    } finally {
+        Pop-Location
+        $env:JAVA_HOME = $previousJavaHome
+        $env:ANDROID_HOME = $previousAndroidHome
+        $env:JAVA_TOOL_OPTIONS = $previousJavaOptions
     }
 } finally {
-    Pop-Location
-    $env:JAVA_HOME = $previousJavaHome
-    $env:JAVA_TOOL_OPTIONS = $previousJavaOptions
+    $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path.TrimEnd([char[]]@('/','\'))
+    $resolvedStage = (Resolve-Path -LiteralPath $staging).Path
+    if ([IO.Path]::GetDirectoryName($resolvedStage).Equals($tempRoot,[StringComparison]::OrdinalIgnoreCase) -and
+            [IO.Path]::GetFileName($resolvedStage) -match '^pvz-apk-[0-9a-f]{32}$') {
+        Remove-Item -LiteralPath $resolvedStage -Recurse -Force
+    }
 }

@@ -1,4 +1,5 @@
 #include "VulkanRenderer.h"
+#include "../../../../../Tests/native/AlphaComposeGpuChecks.h"
 #include "../../../../../Tests/native/PoolGpuChecks.h"
 #include "TestWin32Window.h"
 #include "VulkanSurfaceExtent.h"
@@ -380,9 +381,18 @@ void UploadEdges(Sexy::VulkanRenderer& renderer,VulkanContext& window) {
     renderer.EndSceneAndPresent();
     Require(renderer.ReadScenePixels()==pixels,"Upload/retirement changed the retained canvas");
     Require(renderer.BeginScene(),"Cannot begin idle frame after texture uploads");
-    Require(renderer.GetTextureUploadState().stagingCapacity==0,
-        "Completed upload burst retained its staging buffers");
+    const auto retainedCapacity = renderer.GetTextureUploadState().stagingCapacity;
+    Require(retainedCapacity==uint64_t(w)*h*4,
+        "Idle frame discarded reusable upload buffers");
     renderer.EndSceneAndPresent();
+    auto* resumed=renderer.CreateTexture(1,1,&cyan,4);
+    Require(renderer.BeginScene(),"Cannot resume uploads after an idle display frame");
+    SubmitImage(renderer,Quad(194,80,1,1),resumed,false,false,VulkanBlend::Opaque);
+    renderer.DestroyTexture(resumed);
+    renderer.EndSceneAndPresent();
+    Pixel(renderer.ReadScenePixels(),194,80,cyan);
+    Require(renderer.GetTextureUploadState().stagingCapacity==retainedCapacity,
+        "Resumed uploads changed the retained staging capacity");
     auto* unused=renderer.CreateTexture(1,1,&cyan,4);
     renderer.DestroyTexture(unused); // Leave an unsubmitted host snapshot for renderer teardown.
     Require(renderer.GetTextureUploadState().pending==1,"Unused upload was unexpectedly submitted");
@@ -945,6 +955,8 @@ void Run() {
             "Texture lifetime cycle left uploads queued or grew the staging buffer");
     }
     std::cout << "PASS: repeated texture/descriptor allocation and deferred destruction\n";
+    AlphaComposeGpuChecks::Verify(renderer);
+    std::cout << "PASS final-mask transparent-edge repair: exact layered and solid-color pixels\n";
     CoveragePixels(renderer);
     RawFilterAliasEdges(renderer);
         HdrFilterBlackBoundary(renderer);

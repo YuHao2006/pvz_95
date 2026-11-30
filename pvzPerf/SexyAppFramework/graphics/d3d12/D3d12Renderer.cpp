@@ -977,12 +977,18 @@ struct D3d12Renderer::Impl {
             uint64_t(run.count) + input.size() > UINT_MAX))
             Flush();
         auto* copied = reinterpret_cast<GpuVertex*>(page->mapped + page->used);
+        const auto blendFlag = simple && blend == GpuBlend::Additive ? 0x02000000u : 0u;
+        const D3d12Texture* previousSource = nullptr;
+        unsigned int sourceFlags = 0;
         for (size_t i = 0; i < input.size(); ++i) {
+            const auto* source = sources[i];
+            if (source != previousSource) {
+                previousSource = source;
+                sourceFlags = source->slot | (source->generated ? 0x80000000u : 0u) |
+                    (source->opaque ? GpuVertex::kOpaqueInput : 0u);
+            }
             copied[i] = input[i];
-            copied[i].slot = sources[i]->slot |
-                (sources[i]->generated ? 0x80000000u : 0u) |
-                (sources[i]->opaque ? GpuVertex::kOpaqueInput : 0u) | (input[i].slot & keep) |
-                (simple && blend == GpuBlend::Additive ? 0x02000000u : 0u);
+            copied[i].slot = sourceFlags | (input[i].slot & keep) | blendFlag;
         }
         page->used += input.size_bytes();
         Append<Quads>(page, first, UINT(input.size()), batchBlend, scissor, coverage, simple);

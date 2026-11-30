@@ -383,23 +383,6 @@ bool Board::LoadGame(const std::string& theFileName)
 		return false;
     PrepareBattleCardAtlas(*this);
 
-	// Older variable-step builds could checkpoint after this counter expired,
-	// before committing mLevelComplete. The award flag then prevents spawning
-	// from restarting the transition, and the zero counter cannot finish it.
-	// Repair only that completed-wave signature on load, leaving normal combat,
-	// repicks and final stages untouched. Keep completion pending until Continue
-	// closes: CheckForGameEnd also runs while the modal dialog is displayed.
-	if (mApp->IsSurvivalMode() && IsSurvivalStageWithRepick() &&
-		mNumWaves > 0 && mCurrentWave == mNumWaves &&
-		mLevelAwardSpawned && !mLevelComplete &&
-		mNextSurvivalStageCounter.mNanoseconds == 0 && mBoardFadeOutCounter < 0)
-	{
-		// Killing the final wave can start repick before the scheduler's 55s
-		// fallback deadline. That future deadline does not invalidate this state.
-		mNextSurvivalStageCounter.mNanoseconds = 1;
-		mNextSurvivalStageCounter.mPreviousNanoseconds = 1;
-	}
-
 	LoadBackgroundImages();
 	mApp->ClearUpdateBacklog();
 	ResetFPSStats();
