@@ -152,7 +152,8 @@ try {
     Push-Location $project
     try {
         $arguments = @(":app:assemble$Configuration", "-PpvzMinSdk=$minSdk", "-PpvzStagingDir=$staging",
-            "-PpvzHdrTest=$hdrTest", "-PpvzVulkanCompatibility=true", "-PpvzHighResolution=$highResolutionFlag")
+            "-PpvzHdrTest=$hdrTest", "-PpvzVulkanCompatibility=true", "-PpvzHighResolution=$highResolutionFlag",
+            "-PpvzBundledPak=$((!$WithoutPak).ToString().ToLowerInvariant())")
         & $gradle @arguments
         if ($LASTEXITCODE) { throw "Gradle failed with exit code $LASTEXITCODE" }
         $apkDirectory = Join-Path $staging "build/outputs/apk/$($Configuration.ToLowerInvariant())"
@@ -162,6 +163,9 @@ try {
         $apk = Join-Path $apkDirectory $outputs[0].outputFile
         $archive = [IO.Compression.ZipFile]::OpenRead($apk)
         try {
+            if ($WithoutPak -and $archive.GetEntry('assets/main.pak64')) {
+                throw 'An APK built with -WithoutPak must not contain assets/main.pak64.'
+            }
             foreach ($path in $expected) {
                 $file = $archive.GetEntry($path)
                 if (!$file -or $file.Length -eq 0) { throw "Missing APK runtime dependency: $path" }
