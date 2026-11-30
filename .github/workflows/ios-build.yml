@@ -1,7 +1,7 @@
 name: Native iOS IPA
 on:
   push:
-    branches: [build/v4.0.11]
+    branches: [build/pvz95-v1.0.0-standard]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
             -DPVZ_BUILD_FRAMEWORK_VULKAN=OFF -DPVZ_BUILD_NATIVE_WINDOW_ADAPTER=OFF -DBUILD_TESTING=OFF
           cmake --build out/ios --target LawnProject --parallel 3 -- -k 0
           version=$(sed -n 's/.*mProductVersion = "\([0-9.]*\)";.*/\1/p' pvzPerf/LawnApp.cpp)
-          edition=$(python3 -c 'import json; print({"pvz_perf":"standard","pvz_perf-hd":"hd"}[json.load(open("config/workspace-paths.json"))["assetEdition"]])')
+          edition=$(python3 -c 'import json; print({"pvz_perf":"standard","pvz_perf-hd":"hd","pvz_95":"standard","pvz_95-hd":"hd"}[json.load(open("config/workspace-paths.json"))["assetEdition"]])')
           sh tools/package-ios-game.sh out/ios/Release out/bass/bass.xcframework/ios-arm64_armv7_armv7s/bass.framework out/packages "$version" "$edition"
       - uses: actions/upload-artifact@v4
         with:

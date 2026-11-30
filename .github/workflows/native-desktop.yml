@@ -1,11 +1,11 @@
 name: Native desktop build
 on:
   push:
-    branches: [build/v4.0.11]
+    branches: [build/pvz95-v1.0.0-standard]
   workflow_dispatch:
     inputs:
       platforms:
-        default: '["ubuntu-22.04","ubuntu-24.04-arm","macos-26"]'
+        default: '["ubuntu-22.04","macos-26"]'
         type: string
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms || '["ubuntu-22.04","ubuntu-24.04-arm","macos-26"]') }}
+        os: ${{ fromJSON(inputs.platforms || '["ubuntu-22.04","macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     steps:
