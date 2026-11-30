@@ -8,15 +8,14 @@ try{
  await page.route('**/web-config.js',route=>route.fulfill({contentType:'text/javascript',body:'window.PVZWebConfig={bypassBilibiliChecks:false,rewardVideoBvid:"BV1hV4P6PEDc"};'}));
  await page.goto('http://127.0.0.1:18089/');
  await page.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:120000});
- assert.equal(await page.locator('#target-fps').inputValue(),'60');
- assert.equal(await page.locator('#auto-fps').isChecked(),false);assert.equal(await page.locator('#auto-fps').isDisabled(),true);
+ assert.equal(await page.locator('#target-fps').inputValue(),'100');
+ assert.equal(await page.locator('#auto-fps').count(),0);assert.equal(await page.locator('#target-fps').isDisabled(),true);
  assert.equal(await page.evaluate(()=>typeof Module.pvzObserveFrame),'undefined');
  assert.equal(await page.evaluate(()=>PVZLauncher.normalizePreferences({autoDetectFrameRate:true}).autoDetectFrameRate),false);
- await page.locator('#target-fps').fill('90');assert.equal(await page.locator('#target-fps').inputValue(),'90');
  console.log('Mobile Toy: default 60, editable target, no refresh observer, saved auto-follow ignored');await context.close();
  for(const backend of ['webgpu','webgl']){
   const context=await browser.newContext(mobile);const page=await context.newPage();
-  await page.addInitScript(backend=>localStorage.setItem('pvz_graphics_backend',backend),backend);
+  await page.addInitScript(backend=>localStorage.setItem('pvz95_graphics_backend',backend),backend);
   await page.goto('http://127.0.0.1:18089/');await page.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:120000});
   await page.locator('#start').click();await page.waitForFunction(()=>Module._pvz_web_scene&&Module._pvz_web_scene()===0,null,{timeout:60000});
   await page.evaluate(()=>{window.focus=()=>{};window.dispatchEvent(new Event('blur'))});

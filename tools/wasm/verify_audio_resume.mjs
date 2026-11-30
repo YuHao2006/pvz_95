@@ -4,7 +4,7 @@ const {chromium}=await import(process.env.PVZ_PLAYWRIGHT_MODULE);
 const browser=await chromium.launch({headless:true,channel:'msedge',executablePath:workspacePath('edge'),args:['--enable-unsafe-webgpu','--ignore-gpu-blocklist']});
 try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.addInitScript(()=>localStorage.setItem('pvz_graphics_backend','webgl'));
+ await page.addInitScript(()=>localStorage.setItem('pvz95_graphics_backend','webgl'));
  await page.goto(process.env.PVZ_WEBGPU_URL||'http://127.0.0.1:18089/');
  await page.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:120000});
  await page.locator('#start').click();

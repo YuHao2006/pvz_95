@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {ProgressStorage,encode,digest} from './game/progress-storage.js';
 import {sharedStorage,preferCloud} from './game/shared-storage.js';
-const storageId='st_v1sneoksfl8xqth1',headKey='pvz_progress_v1';
+const storageId='st_v1sneoksfl8xqth1',headKey='pvz95_progress_v1';
 const time=Date.now()-10000;
 const files=label=>({'users.dat':encode(new Uint8Array([1,2,3])),'user1.dat64':encode(new TextEncoder().encode('PVZUSR64 '+label))});
 const makeFs=initial=>{
@@ -24,7 +24,7 @@ function fixture(){
 }
 async function legacySnapshot(f,value){
  const bytes=new Uint8Array(await new Response(new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
- f.legacy.pvz_progress_a_0=encode(bytes);
+ f.legacy.pvz95_progress_a_0=encode(bytes);
  f.legacy[headKey]=JSON.stringify({format:1,slot:'a',count:1,digest:await digest(bytes),savedAt:time});
 }
 // Minimal IndexedDB transaction harness exercises local metadata across startup.
@@ -54,10 +54,10 @@ const winner=fixture();await winner.create().writeCloud(files('winner'),time+300
 const winnerRows=structuredClone(winner.shared);f.hook=async values=>{if(!values[headKey]){Object.assign(f.shared,winnerRows);f.hook=null}};
 assert.equal(await a.writeCloud(files('racing'),time+200),'deferred');
 assert.deepEqual((await f.create().readCloud()).files,files('winner'));
-const bad=fixture();await legacySnapshot(bad,original);bad.legacy.pvz_progress_a_0='AAAA';
+const bad=fixture();await legacySnapshot(bad,original);bad.legacy.pvz95_progress_a_0='AAAA';
 await assert.rejects(bad.create().readCloud(),/校验失败/);assert.deepEqual(bad.shared,{},'Corrupt legacy data must never migrate');
 const race=fixture();await legacySnapshot(race,original);
-const sdk=race.toy,adapter=sharedStorage(sdk,storageId);await adapter.getCloudStorage([headKey]);await adapter.getCloudStorage(['pvz_progress_a_0']);
+const sdk=race.toy,adapter=sharedStorage(sdk,storageId);await adapter.getCloudStorage([headKey]);await adapter.getCloudStorage(['pvz95_progress_a_0']);
 Object.assign(race.shared,winnerRows);assert.equal(await adapter.finishLegacyRead(),false,'Migration must not overwrite a newly published shared save');
 assert.deepEqual(race.shared,winnerRows);
 let active=true;const live=winner.create(files('active'),{canApplyRemote:()=>!active});

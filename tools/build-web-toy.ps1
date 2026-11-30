@@ -5,6 +5,7 @@ param(
     [string]$SpngSource = (& "$PSScriptRoot/workspace-path.ps1" 'vcpkg' 'buildtrees/libspng/src/v0.7.4-e8b3878a48.clean/spng'),
     [string]$WebConfig = '',
     [string]$PakFile = '',
+    [string]$AlternatePak = '',
     [ValidateSet('WEBGL','WEBGPU','BOTH')][string]$GraphicsBackend = 'BOTH',
     [int]$Jobs = 8
 )
@@ -18,6 +19,7 @@ if ($GraphicsBackend -eq 'BOTH') {
     & $PSCommandPath @options -GraphicsBackend WEBGPU
     foreach ($target in @('toy', 'toy-bilibili')) {
         $packageOptions = @('--webgpu', '--webgl-build', "$projectRoot/out/wasm/game/site")
+        if ($AlternatePak) { $packageOptions += @('--alternate-pak', $AlternatePak) }
         if ($target -eq 'toy-bilibili') { $packageOptions += '--bilibili' }
         & $Python "$PSScriptRoot/wasm/package_toy.py" @packageOptions --build "$projectRoot/out/wasm-webgpu/game/site" --output "$projectRoot/out/wasm-webgpu/$target" --config $WebConfig
         if ($LASTEXITCODE) { throw 'Combined Web packaging failed.' }
@@ -47,6 +49,7 @@ if ($LASTEXITCODE) { throw 'Web configure failed.' }
 & cmake --build $webBuild --parallel $Jobs
 if ($LASTEXITCODE) { throw 'Web compilation/link failed.' }
 $packageOptions = @()
+if ($AlternatePak) { $packageOptions += @('--alternate-pak', $AlternatePak) }
 if ($GraphicsBackend -eq 'WEBGPU') { $packageOptions += '--webgpu' }
 & $Python "$PSScriptRoot/wasm/package_toy.py" @packageOptions --build "$webBuild/site" --output "$projectRoot/$webRoot/toy" --config $WebConfig
 if ($LASTEXITCODE) { throw 'Toy packaging failed.' }

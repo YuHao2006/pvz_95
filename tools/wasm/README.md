@@ -23,6 +23,25 @@ python -m http.server 18089 --bind 127.0.0.1 --directory out/wasm-webgpu/toy
 直接打开，需要 HTTP。包位于 `out/wasm-webgpu/pvz-perf-toy.zip`，
 GitHub 附件名为 `wasm-web-v3.3.6.zip`；入口及资源 URL 均使用相对路径。
 源码对照构建可显式使用 `-GraphicsBackend WEBGL`，输出至原 `out/wasm/` 树。
+
+高清双分辨率包用 `-PakFile` 指定启动默认 PAK，再用 `-AlternatePak` 指定另一档。两个 PAK 的
+`compiled/render-height.txt` 分别为 600 和 1200。启动页的「渲染分辨率」切换会重载整页，
+浏览器仅下载当前档的 PAK。正常退出到启动页后可以切回，浏览器存档按同一站点保存。
+
+普通版和高清版一起出包时，先分别用 `package_toy.py --omit-wasm32-webgpu` 整理运行时。
+每版带 wasm32 WebGL 2、wasm64 WebGL 2 和 wasm64 WebGPU。再运行
+`python tools/wasm/combine_editions.py --standard <普通版站点> --hd <高清版站点> --output <新目录> --zip <新ZIP>`。
+发布目录根页是 600p 普通版，`hd/index.html` 是 1200p 高清版。组合包每版只提供一个分辨率。
+打包器把字节相同的 PAK 记录存一份，
+启动页按当前档组装原样 PAK。运行时选项在启动页的「高级」里。
+
+组合网页的版本号由 `tools/wasm/web-version.txt` 维护，从 `v0.1.0` 开始独立于上游发版。
+95 版两档共用本网页的本地存档。舞王和伴舞的动画轨道与上游有差异，所以关卡 DAT64
+不能假定互通。B 站包的两版使用同一个 95 专用共享存档空间和专用云端键。共享空间 ID 配在两版的
+`tools/wasm/game/web-config.json`，组合打包时校验一致。同步仅读写所配置的共享空间。
+
+
+
 ZIP 内 `web-build-manifest.json` 记录版本、Web 补充源码提交和每个资源的 SHA256。
 v3.3.3 标签包含首发原生和 Web 源码；后续替换的网页附件以包内 `source_commit` 记录的补充提交为准。
 
@@ -54,7 +73,7 @@ v3.3.3 标签包含首发原生和 Web 源码；后续替换的网页附件以�
   非安全上下文退回 ScriptProcessor。普通 OGG 音效由随 Wasm 编译的 stb_vorbis 在加载期解码为 AudioBuffer，不调用浏览器的 OGG 解码器，
   两个 AU 音效按 µ-law 解码；播放时直接启动缓冲源，支持声像、实时音量和暂停。
   credits OGG 使用相同的 Wasm 解码器，再由 Web Audio 播放 PCM。Windows／Android 仍使用原有 BASS，不加载 Web 解码器。
-- `/persist` 挂载 IndexedDB；首次创建用户，正常 Quit 后同步存档。
+- `/persist-pvz95` 挂载 IndexedDB；首次创建用户，正常 Quit 后同步存档。
   不接触桌面/Android 的 data、settings 和现有存档。未承诺跨平台存档互读。
 - 浏览器输入透过独立 NativeWindow 实现进入现有鼠标/触控事件路径；不会把触控改成全局鼠标位置。
 - Wasm 没有可写 FTZ/DAZ 控制寄存器，不能沿用原生开关。
@@ -68,7 +87,7 @@ v3.3.3 提供双后端网页 ZIP；构建脚本不登录或上传 Bilibili。
 移动浏览器、实体设备音频延迟和完整关卡通关仍需人工测试。
 compact 资源版文件合计约 43.0MB、ZIP 约 39.2MB；普通资源版预计总量约 50.8MB、
 ZIP 约 47MB（十进制；构建时输出实际值）。上传额度的压缩／解压口径不能混用。
-网页启动器管理目标帧率、自动估算刷新率、画面比例、横板 UI、音效音量和浏览器全屏。
+网页启动器管理固定步长目标帧率、画面比例、横板 UI、音效音量和浏览器全屏。
 设置在 main 执行前写入浏览器 settings.json。ResizeObserver 只在布局变化时通知窗口调整，
 保持 600 逻辑高度与 800～1400 宽度，超出比例留黑边，不拉伸游戏。
 原生 HWND/浏览器 DOM 全屏分别归各自平台管理；HTML/CSS/JS 不接管游戏内 UI。
@@ -85,8 +104,7 @@ ZIP 约 47MB（十进制；构建时输出实际值）。上传额度的压缩�
 默认保留浏览器标签栏和地址栏；游戏内 Full Screen 选项请求浏览器全屏。
 Custom Scale 在 Web 禁用。游戏 Quit 完成存档同步后直接返回启动设置，复用当前 Wasm 实例和已挂载的 IndexedDB 文件系统，
 不用点击额外的“重新开始”按钮，下次只需一次“开始游戏”。
-网页每秒读取一次游戏实际绘制计数来显示 FPS，不提前启用 C++ 调试字体。开发档独立放在 IndexedDB 的 `/persist/development-v331`，
-不覆盖早期 `/persist` 下的试玩档。离线配置首次复制发行的完美存档与无尽基准，之后保留游玩进度；
+网页默认 100 FPS，固定步长为 1000 毫秒除以目标帧率。设备来不及更新时游戏放慢。B 站 Toy 验证关注后可修改目标帧率，修改会影响仙人掌每秒的伤害。网页显示的 FPS 来自实际游戏绘制计数。离线配置首次复制发行的完美存档与无尽基准，之后保留游玩进度；
 B 站不自动部署完美用户，可在“用户进度”页新增用户并编辑进度。
 
 局域网部署可用 `python -m http.server 18089 --bind 0.0.0.0 --directory out/wasm-webgpu/toy`，
@@ -207,10 +225,14 @@ Toolkit 阵型格式参考 [pvztoolkit 的 lineup.cpp](https://github.com/lmintl
 
 ### 浏览器保存位置与刷新节奏
 
-游戏虚拟目录 `/persist/development-v331/` 持久化到 IndexedDB，数据库 `/persist`、对象存储 `FILE_DATA`。
+普通版与高清版在同一浏览器来源共用 `/persist-pvz95/game/`，本地文件存入 `pvz95_local_saves_v1`，进度备份存入 `pvz95_progress_backup_v1`。`settings.json` 的 `unlockAllLevels` 默认关闭，只控制主菜单的小游戏、解谜和生存三个入口。网页启用此开关需要验证关注。挑战内始终显示四个页签并按原进度判断各关。
 它属于当前站点／嵌入上下文的浏览器存储，不是 B 站账号云存档；换浏览器、设备或访问地址不共享。
 可在开发者工具 Application → IndexedDB 查看。手机 App 内置浏览器通常放在其私有数据中，
 不是文件管理器可直接浏览的一组 DAT64；需要使用网页导出按钮。
+
+本地存档初始化失败时，网页默认停在错误提示。玩家可重新加载，或选择「强行游玩（本次不保存）」。
+临时游玩从空白存档开始，自动保存和云同步停用。进度只在当前页面保留，正常退出后可在高级选项中手动导出。
+重新加载会再次尝试读取原有存档。
 
 运行时从真正等待的 requestAnimationFrame 回调观测节奏，用两段各 12 个间隔确认稳定变化。
 只在 Web 原生事件阶段应用自动目标刷新率；保留墙钟欠账和逻辑时间余量，不用帧数冒充时间。
@@ -266,7 +288,7 @@ B 站内置浏览器是否开放由实际内核、设备和宿主策略决定，
 
 ## 用户进度与关卡文件的持久化
 
-- `/persist` 挂载关闭自动持久化。原版语义会在读取后移除关卡文件；这一步不再自动删除 IndexedDB 中的旧检查点。正常 Quit 后才显式同步新状态。同步失败会保留 MEMFS 内容并显示错误，提供重试与 DAT64 导出，不再打印后直接重载。
+- `/persist-pvz95` 挂载关闭自动持久化。原版语义会在读取后移除关卡文件；这一步不再自动删除 IndexedDB 中的旧检查点。正常 Quit 后才显式同步新状态。同步失败会保留 MEMFS 内容并显示错误，提供重试与 DAT64 导出，不再打印后直接重载。
 - 用户列表与 `user<ID>.dat64` 在写入事件和 Quit 时备份至独立的浏览器数据库；不逐帧扫描。较新的独立备份可修复主挂载丢失或未成功提交的用户资料。
 - B 站配置通过 `getCloudStorage`／`setCloudStorage` 备份同一组用户资料。使用 gzip、Base64、分片与 SHA-256，数据先写入另一槽，再提交索引。中断提交不覆盖上一份完整进度；相同进度不重复上传，忙时仅保留最新待写快照。云端冲突由用户选择上传本地或恢复云端，不静默覆盖。
 - 不上传 `game<ID>_<mode>.dat64`、游戏设置或资源。关卡导入／导出统一放在投币解锁的“自定义存档”中，打开后不重复查询。导入只在游戏关闭时执行，先在隔离的离线工具实例中完整试读，再写入用户指定槽位；现有目标用户必须存在，文件字节不重写。

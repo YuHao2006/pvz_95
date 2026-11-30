@@ -39,11 +39,11 @@ or export the full file. The coin-video link is on the settings page.
 Generate, deploy, extract lineup and export DAT64 only before the game starts.
 Quit normally to save current progress and return to the Web settings screen.
 
-Browser storage: IndexedDB /persist, FILE_DATA; virtual game directory
-/persist/development-v331/. Different origins/browsers/devices do not share it.
-Use Export DAT64 to obtain an ordinary file. Mobile WebView downloads and
-Bilibili host permissions require actual-device verification.
-Music decoder licenses: audio/licenses/.
+Browser saves: /persist-pvz95/game/ in both editions, persisted to IndexedDB
+ pvz95_local_saves_v1. The 95 progress backup uses pvz95_progress_backup_v1.
+Default simulation: 100 FPS with a fixed step. Changing the target requires a
+ verified author follow in Bilibili Toy. The optional mode unlock also requires a
+ verified follow and opens the three main-menu challenge modes while preserving individual level requirements.
 
 WebGPU packages detect capabilities before starting the game.
 The combined release includes WebGL 2 for devices without WebGPU.

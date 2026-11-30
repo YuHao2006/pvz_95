@@ -22,7 +22,7 @@ EMSCRIPTEN_KEEPALIVE int pvz_web_loading_complete() {
 }
 }
 int main() {
-    setenv("PVZ_APPDATA_DIR", "/persist/development-v331/", 1);
+    setenv("PVZ_APPDATA_DIR", "/persist-pvz95/game/", 1);
     try {
         gTodStringFormats = gLawnStringFormats;
         gTodStringFormatCount = gLawnStringFormatCount;

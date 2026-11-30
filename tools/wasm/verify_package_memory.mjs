@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true,channel:'msedge',executablePa
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  page.on('pageerror',error=>errors.push(error.message));
- await page.addInitScript(({model,backend})=>{if(model)localStorage.setItem('pvz_wasm_memory_override',model);if(backend)localStorage.setItem('pvz_graphics_backend',backend)},{model:process.env.PVZ_TEST_MEMORY_MODEL,backend:process.env.PVZ_TEST_BACKEND});
+ await page.addInitScript(({model,backend})=>{if(model)localStorage.setItem('pvz95_wasm_memory_override',model);if(backend)localStorage.setItem('pvz95_graphics_backend',backend)},{model:process.env.PVZ_TEST_MEMORY_MODEL,backend:process.env.PVZ_TEST_BACKEND});
  await page.goto(process.env.PVZ_WEBGPU_URL||'http://127.0.0.1:18093/');
  await page.waitForFunction(()=>!document.getElementById('start').disabled||!document.getElementById('error').hidden,null,{timeout:60000});
  assert.equal(await page.locator('#error').isVisible(),false,await page.locator('#error').textContent());

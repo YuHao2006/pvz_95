@@ -824,23 +824,19 @@ def audit_portable_fix_parity(audit: Audit) -> None:
         "stored 1073 speed evidence no longer records 0.3, 0.37, and 0.23",
     )
 
+    # The 95 dancer uses the 1051 character and its seed drawing metrics.
     draw_seed = function_body(read("Lawn/Plant.cpp"), "Plant::DrawSeedType")
     audit.require(
-        "aZombieType == ZombieType::ZOMBIE_DANCER" in draw_seed
-        and "aSeedG.mScaleX *= 0.8f" in draw_seed
-        and "aSeedG.mScaleY *= 0.8f" in draw_seed
-        and "aOffsetX = 20.0f" in draw_seed
-        and "aOffsetY = 40.0f" in draw_seed,
-        "Dancer zombie seed preview transform differs from GOTY 1073",
+        "aZombieType == ZombieType::ZOMBIE_DANCER" not in draw_seed
+        and "DrawCachedZombie(&aSeedG, thePosX + aOffsetX, thePosY + aOffsetY, aZombieType)" in draw_seed,
+        "95 dancer preview must use 1051's common zombie seed drawing path",
     )
-    seed_packet = function_body(read("Lawn/SeedPacket.cpp"), "DrawSeedPacket")
-    dancer_case = seed_packet.find("case SeedType::SEED_ZOMBIE_DANCER:")
+    seed_packet_source = read("Lawn/SeedPacket.cpp")
+    draw_packet_name = "DrawSeedPacketImpl" if "DrawSeedPacketImpl(" in seed_packet_source else "DrawSeedPacket"
+    seed_packet = function_body(seed_packet_source, draw_packet_name)
     audit.require(
-        dancer_case >= 0
-        and "aScale = 0.37f" in seed_packet[dancer_case : dancer_case + 180]
-        and "aOffsetX = -18.0f" in seed_packet[dancer_case : dancer_case + 180]
-        and "aOffsetY = -38.0f" in seed_packet[dancer_case : dancer_case + 180],
-        "Dancer seed-packet transform differs from GOTY 1073",
+        re.search(r"\{\s*0\.35f,\s*-3\.0f,\s*-7\.0f,\s*true\s*\},\s*// SEED_ZOMBIE_DANCER\b", seed_packet) is not None,
+        "95 dancer seed packet must use 1051's scale and offsets",
     )
     dancer_evidence = read("tools/ghidra_output/dancer_seed_constants_refs_1073.txt")
     audit.require(

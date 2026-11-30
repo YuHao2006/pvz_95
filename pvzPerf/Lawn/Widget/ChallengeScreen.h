@@ -26,7 +26,6 @@ public:
     LawnApp*                    mApp;                                       //+0x1C0
     ToolTipWidget*              mToolTip;                                   //+0x1C4
     ChallengePage               mPageIndex;                                 //+0x1C8
-    bool                        mCheatEnableChallenges;                     //+0x1CC
     UnlockingState              mUnlockState;                               //+0x1D0
     Sexy::TimeCounter                         mUnlockStateCounter;                        //+0x1D4
     int                         mUnlockChallengeIndex;                      //+0x1D8

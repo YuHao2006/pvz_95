@@ -19,22 +19,13 @@ export async function authorizeReward(config,provideToy){
   throw Error('尚未检测到给 '+bvid+' 投满两个币。投币后可再次点击领取。');
 }
 
-export async function authorizeFullUnlock(config,provideToy){
- if(config.bypassBilibiliChecks===true)return;
- const bvid=config.unlockVideoBvid;
- const videoConfigured=bvid!=null && bvid!=='';
- if(videoConfigured && (!/^BV[0-9A-Za-z]{10}$/.test(bvid) || bvid===config.rewardVideoBvid))
-  throw Error('全解锁视频尚未开放。');
+export async function authorizeFollower(provideToy){
  const toy=await provideToy();
+ if(typeof toy?.getAuthorRelation!=='function')throw Error('请在支持关注验证的 B 站 Toy 中打开。');
  const relation=await toy.getAuthorRelation();
- if(relation?.status!=='ok'||relation.data?.isFollowing!==true)
-  throw Error('请先关注作者，再领取全解锁。');
- if(!videoConfigured)return;
- const result=await toy.getVideoUserActions({videos:[{bvid}]});
- const item=result?.items?.find(entry=>entry.bvid===bvid && entry.status==='ok');
- if(!['ok','partial'].includes(result?.status)||!item||
-    item.liked!==true||item.favorited!==true||!Number.isInteger(item.coinCount)||item.coinCount<1)
-  throw Error('请给 '+bvid+' 点赞、投币并收藏后再试。');
+ if(relation?.status!=='ok')throw Error('无法验证关注状态，请登录 B 站后重试。');
+ if(relation.data?.isFollowing!==true&&relation.data?.isAuthor!==true)
+  throw Error('请先关注作者，再验证关注状态。');
 }
 
 let sdk;

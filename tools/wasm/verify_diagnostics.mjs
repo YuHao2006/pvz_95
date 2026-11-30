@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true,channel:'msedge',executablePa
 try{
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[];
  page.on('pageerror',error=>errors.push(error.stack||error.message));
- await page.addInitScript(()=>localStorage.setItem('pvz_graphics_backend','webgl'));
+ await page.addInitScript(()=>localStorage.setItem('pvz95_graphics_backend','webgl'));
  await page.route('**/web-config.js',route=>route.fulfill({contentType:'text/javascript',body:'window.PVZWebConfig={bypassBilibiliChecks:true,diagnosticsDefault:true,rewardVideoBvid:"BV1hV4P6PEDc"}'}));
  await page.goto(process.env.PVZ_DIAGNOSTICS_URL||'http://127.0.0.1:18090/');
  await page.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:120000});

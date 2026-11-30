@@ -8,7 +8,7 @@ const browser=await chromium.launch({headless:true,channel:'msedge',executablePa
 try{
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  await context.addInitScript(()=>{
-  localStorage.setItem('pvz_graphics_backend','webgl');
+  localStorage.setItem('pvz95_graphics_backend','webgl');
   Object.defineProperty(navigator,'gpu',{value:undefined});
   const get=WebGL2RenderingContext.prototype.getParameter;
   WebGL2RenderingContext.prototype.getParameter=function(key){return key===this.MAX_TEXTURE_SIZE||key===this.MAX_RENDERBUFFER_SIZE?4096:get.call(this,key)};

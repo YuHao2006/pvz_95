@@ -8,6 +8,7 @@ param(
     [ValidateSet('Debug','Release')]
     [string]$Configuration = 'Release',
     [string]$AndroidSdk = $env:ANDROID_HOME,
+    [switch]$PublicRelease,
     [switch]$Sign,
     [switch]$Install
 )
@@ -36,14 +37,17 @@ $packageVariant = switch ($TexturePack) {
 if (!$PakFile) { $PakFile = Join-Path $build "Release\main.pak64" }
 if (!(Test-Path -LiteralPath $PakFile)) { throw "main.pak64 not found: $PakFile" }
 $project = Join-Path $root 'android'
-$staging = Join-Path $build 'apk-staging'
+$stagingName = if ($PublicRelease) { 'apk-public-staging' } else { 'apk-staging' }
+$staging = Join-Path $build $stagingName
 $assetDir = Join-Path $staging 'assets'
 $jniDir = Join-Path $staging 'jniLibs\arm64-v8a'
 $bundledSource = Join-Path $project 'app\src\main\assets\bundled-saves'
-$bundledNames = @('users.dat','user1.dat64','game1_58.dat64')
-foreach ($name in @('users.dat','user1.dat64')) {
-    if (!(Test-Path -LiteralPath (Join-Path $bundledSource $name))) {
-        throw "Bundled startup save is missing: $name"
+$bundledNames = if ($PublicRelease) { @() } else { @('users.dat','user1.dat64','game1_58.dat64') }
+if (!$PublicRelease) {
+    foreach ($name in @('users.dat','user1.dat64')) {
+        if (!(Test-Path -LiteralPath (Join-Path $bundledSource $name))) {
+            throw "Bundled startup save is missing: $name"
+        }
     }
 }
 if (!$BassLibrary) { $BassLibrary = Join-Path $build 'Release\libbass.so' }
@@ -70,13 +74,15 @@ $stagedLegacyScale = Join-Path $assetDir 'scale.json'
 if (Test-Path -LiteralPath $stagedLegacyScale -PathType Leaf) { Remove-Item -LiteralPath $stagedLegacyScale }
 New-Item -ItemType Directory -Force -Path $jniDir | Out-Null
 Copy-Item -LiteralPath $BassLibrary -Destination (Join-Path $jniDir 'libbass.so') -Force
-$bundledAssets = Join-Path $assetDir 'bundled-saves'
-New-Item -ItemType Directory -Force -Path $bundledAssets | Out-Null
-foreach ($name in @('users.dat','user1.dat64')) {
-    Copy-Item -LiteralPath (Join-Path $bundledSource $name) -Destination (Join-Path $bundledAssets $name) -Force
+if (!$PublicRelease) {
+    $bundledAssets = Join-Path $assetDir 'bundled-saves'
+    New-Item -ItemType Directory -Force -Path $bundledAssets | Out-Null
+    foreach ($name in @('users.dat','user1.dat64')) {
+        Copy-Item -LiteralPath (Join-Path $bundledSource $name) -Destination (Join-Path $bundledAssets $name) -Force
+    }
+    & python (Join-Path $root 'tools/endless_checkpoint.py') (Join-Path $root 'tools/bin/windows-x64/pvz_dat64_converter.exe') (Join-Path $bundledAssets 'game1_58.dat64')
+    if ($LASTEXITCODE) { throw 'Cannot generate the endless checkpoint from retail DAT' }
 }
-& python (Join-Path $root 'tools/endless_checkpoint.py') (Join-Path $root 'tools/bin/windows-x64/pvz_dat64_converter.exe') (Join-Path $bundledAssets 'game1_58.dat64')
-if ($LASTEXITCODE) { throw 'Cannot generate the endless checkpoint from retail DAT' }
 $shaderAssets = Join-Path $assetDir 'shaders'
 New-Item -ItemType Directory -Force -Path $shaderAssets | Out-Null
 # Replace this build-owned SPIR-V set, including removal of retired shaders.
@@ -84,6 +90,11 @@ Get-ChildItem -LiteralPath $shaderAssets -Filter '*.spv' -File | Remove-Item -Fo
 foreach ($shader in $shaderFiles) {
     Copy-Item -LiteralPath $shader.FullName -Destination (Join-Path $shaderAssets $shader.Name) -Force
 }
+$noticeDir = Join-Path $assetDir 'licenses/pvz95'
+New-Item -ItemType Directory -Force (Join-Path $noticeDir 'LICENSES') | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'LICENSE'), (Join-Path $root 'LICENSING.md') -Destination $noticeDir -Force
+Get-ChildItem -LiteralPath (Join-Path $root 'LICENSES') -Filter '*.txt' -File |
+    Copy-Item -Destination (Join-Path $noticeDir 'LICENSES') -Force
 Copy-Item -LiteralPath $PakFile -Destination (Join-Path $assetDir 'main.pak64') -Force
 $nativeLibrary = Join-Path $build 'Release\libpvz_perf.so'
 if (!(Test-Path -LiteralPath $nativeLibrary)) { throw "Android native library not found: $nativeLibrary" }
@@ -120,7 +131,8 @@ $env:JAVA_HOME = $JavaHome
 $env:JAVA_TOOL_OPTIONS = ($previousJavaOptions + ' "-Djdk.net.unixdomain.tmpdir=' + $socketDir + '"').Trim()
 Push-Location $project
 try {
-    & $gradle (':app:assemble' + $Configuration) "-PpvzMinSdk=$minSdk" "-PpvzStagingDir=$staging" "-PpvzHdrTest=$hdrTest"
+    $mode = $PublicRelease.IsPresent.ToString().ToLowerInvariant()
+    & $gradle (':app:assemble' + $Configuration) "-PpvzMinSdk=$minSdk" "-PpvzStagingDir=$staging" "-PpvzHdrTest=$hdrTest" "-PpvzPublicRelease=$mode"
     if ($LASTEXITCODE -ne 0) { throw "Gradle failed with exit code $LASTEXITCODE" }
     $apkDirectory = Join-Path $project "app\build\outputs\apk\$($Configuration.ToLower())"
     $metadata = Get-Content -LiteralPath (Join-Path $apkDirectory 'output-metadata.json') -Raw | ConvertFrom-Json

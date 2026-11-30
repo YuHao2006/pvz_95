@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {authorizeReward,authorizeFullUnlock} from './game/rewards.js';
+import {authorizeReward,authorizeFollower} from './game/rewards.js';
 const bvid='BV1hV4P6PEDc',config={bypassBilibiliChecks:false,rewardVideoBvid:bvid};
 let calls=0;
 await authorizeReward({bypassBilibiliChecks:true},async()=>{++calls;throw Error('Offline contacted SDK')});
@@ -16,11 +16,10 @@ await authorizeReward(config,async()=>({getVideoUserActions:async()=>({status:'p
 await assert.rejects(authorizeReward({...config,rewardVideoBvid:''},async()=>response(2)),/BV/);
 console.log('PASS: author or two coins on the exact configured BV; following, one coin, wrong video and failed statuses do not grant saves; offline calls no SDK');
 
-const following=async()=>({status:'ok',data:{isFollowing:true}});
-await authorizeFullUnlock({...config,unlockVideoBvid:''},async()=>({getAuthorRelation:following}));
-await assert.rejects(authorizeFullUnlock(config,async()=>({getAuthorRelation:async()=>({status:'ok',data:{isFollowing:false}})})),/关注/);
-const unlockVideoBvid='BV0000000001',videoConfig={...config,unlockVideoBvid};
-for(const liked of [false,true]){
- const check=authorizeFullUnlock(videoConfig,async()=>({getAuthorRelation:following,getVideoUserActions:async()=>({status:'ok',items:[{status:'ok',bvid:unlockVideoBvid,liked,favorited:true,coinCount:1}]})}));
- if(liked)await check;else await assert.rejects(check,/点赞/);
+for(const data of [{isFollowing:true},{isAuthor:true}]){
+ await authorizeFollower(async()=>({getAuthorRelation:async()=>({status:'ok',data})}));
 }
+await assert.rejects(authorizeFollower(async()=>({getAuthorRelation:async()=>({status:'ok',data:{isFollowing:false}})})),/请先关注/);
+await assert.rejects(authorizeFollower(async()=>({getAuthorRelation:async()=>({status:'not_login',data:{isFollowing:true}})})),/无法验证/);
+await assert.rejects(authorizeFollower(async()=>({})),/B 站 Toy/);
+console.log('PASS: frame-rate changes require verified follow status or the author account');

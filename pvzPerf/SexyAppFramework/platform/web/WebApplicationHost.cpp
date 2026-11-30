@@ -10,27 +10,45 @@
 #include <emscripten.h>
 #include <chrono>
 namespace {
-bool browserFrameReady = false;
-EM_ASYNC_JS(void, WaitForBrowserFrame, (), {
-    await new Promise(resolve => requestAnimationFrame(time => { Module.pvzObserveFrame?.(time); resolve(); }));
+bool browserTimerYielded = false;
+
+EM_ASYNC_JS(void, YieldToBrowserWithoutTimer, (), {
+    if (document.hidden) {
+        // Let the browser throttle background tabs as before.
+        await new Promise(resolve => setTimeout(resolve, 0));
+        return;
+    }
+    if (!Module.pvzYieldTask) {
+        const {port1, port2} = new MessageChannel();
+        // Only one game-loop yield can be pending while Wasm is suspended.
+        let resume;
+        port1.onmessage = () => {
+            const resolve = resume;
+            resume = null;
+            resolve();
+        };
+        Module.pvzYieldTask = () => new Promise(resolve => {
+            resume = resolve;
+            port2.postMessage(null);
+        });
+    }
+    await Module.pvzYieldTask();
 });
 }
 namespace Sexy {
 void HostSleepFor(unsigned int milliseconds) { emscripten_sleep(milliseconds); }
 void HostSleepUntil(FrameDeadline::TimePoint deadline) {
-    const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - FrameDeadline::Clock::now()).count();
-    if (ns > 0) {
-        WaitForBrowserFrame();
-        browserFrameReady = true;
+    const auto remaining = deadline - FrameDeadline::Clock::now();
+    if (remaining > FrameDeadline::Clock::duration::zero()) {
+        emscripten_sleep(static_cast<unsigned int>(std::chrono::ceil<std::chrono::milliseconds>(remaining).count()));
+        browserTimerYielded = true;
     }
 }
 void HostYield() {
-    // A timer-driven loop can submit several canvas frames between browser
-    // paints. Yield to the compositor, not a nested sleep(0) timer. If the
-    // scheduler already awaited this browser frame, do not wait a second time.
     if (gSexyAppBase && gSexyAppBase->mUpdateAppState == UPDATESTATE_PROCESS_2) {
-        if (!browserFrameReady) WaitForBrowserFrame();
-        browserFrameReady = false;
+        // A browser task keeps input and saves responsive without a nested 0 ms timer.
+        if (!browserTimerYielded) YieldToBrowserWithoutTimer();
+        browserTimerYielded = false;
     }
 }
 void HostStartLoading(SexyAppBase& app, void (*entry)(void*)) {

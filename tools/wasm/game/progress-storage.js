@@ -2,8 +2,8 @@ import {sharedStorage,validModifiedAt,nextModifiedAt,hasOwn,savedTime,preferClou
 // Profile cloud persistence is event-driven, outside update/draw. Battle DAT64
 // files belong to LocalSaveStorage and must never be replaced by profile sync.
 const profileName=name=>/^(users\.dat|user[1-9]\d*\.dat64)$/.test(name);
-const headKey='pvz_progress_v1',chunkSize=1000,chunkCount=60;
-const key=(slot,index)=>'pvz_progress_'+slot+'_'+index;
+const headKey='pvz95_progress_v1',chunkSize=1000,chunkCount=60;
+const key=(slot,index)=>'pvz95_progress_'+slot+'_'+index;
 export const encode=bytes=>{let text='';for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(text)};
 export const decode=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
 export async function digest(bytes){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -23,7 +23,7 @@ function validate(files){
  return Object.fromEntries(Object.entries(files).sort(([a],[b])=>a.localeCompare(b)));
 }
 function localDatabase(){return new Promise((resolve,reject)=>{
- const open=indexedDB.open('pvz_perf_progress_backup_v1',1);
+ const open=indexedDB.open('pvz95_progress_backup_v1',1);
  open.onupgradeneeded=()=>open.result.createObjectStore('backup');open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
 })}
 async function backup(operation,value,record='profiles'){
@@ -117,7 +117,7 @@ export class ProgressStorage {
   // replace the last complete snapshot with missing or truncated chunks.
   // Reclaim the older backup before allocating a new version, so normal
   // uploads need at most current + staged chunks within the KV quota.
-  await deadline(cloudCall(()=>discardOldSnapshot(toy,'pvz_progress_',previous?.previous)));
+  await deadline(cloudCall(()=>discardOldSnapshot(toy,'pvz95_progress_',previous?.previous)));
   await deadline(cloudCall(()=>toy.setCloudStorage(values)));
   const current=await deadline(cloudCall(()=>toy.getCloudStorage([headKey])));
   if((current[headKey]||'')!==expectedHead){this.report('上传期间云端已更新，稍后自动同步');return 'deferred'}

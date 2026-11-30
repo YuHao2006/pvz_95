@@ -41,7 +41,7 @@ Android 使用 NativeActivity、SurfaceView 和 Vulkan WSI。Activity 负责窗�
 首选 `getExternalMediaDirs()` 提供的应用目录，通常为：
 
 ```text
-/storage/emulated/0/Android/media/com.openpvz.perf/
+/storage/emulated/0/Android/media/com.openpvz.pvz95.hd/
 ```
 
 游戏不请求额外存储权限；存在旧私有或 external-files 数据时按迁移代码处理。

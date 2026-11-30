@@ -70,8 +70,9 @@ def main():
     parser.add_argument('--build', type=Path, default=ROOT / 'out/wasm/game/site')
     parser.add_argument('--output', type=Path, default=ROOT / 'out/wasm/toy')
     parser.add_argument('--config', type=Path, default=ROOT / 'tools/wasm/game/web-config.json')
+    parser.add_argument('--alternate-pak', type=Path, help='Include the other HD render height in the same distribution')
     parser.add_argument('--save-bundle', type=Path, help='Matching completed-profile/endless ZIP; defaults to the current native version')
-    parser.add_argument('--version', help='Explicit preview version; defaults to the native product version')
+    parser.add_argument('--version', help='Web version override; defaults to web-version.txt')
     parser.add_argument('--bilibili', action='store_true', help='Disable API bypass; game files remain identical')
     parser.add_argument('--diagnostics', action='store_true', help='Separate diagnostic distribution with recording enabled by default')
     parser.add_argument('--memory64', action='store_true', help='Require native Wasm Memory64 (diagnostic package, no wasm32 fallback)')
@@ -83,7 +84,7 @@ def main():
     args = parser.parse_args()
     version_source = (ROOT / 'pvzPerf/LawnApp.cpp').read_text(encoding='utf-8')
     native_version = re.search(r'mProductVersion\s*=\s*"([^"]+)"', version_source).group(1)
-    version = args.version or native_version
+    version = args.version or Path(__file__).with_name('web-version.txt').read_text(encoding='utf-8').strip()
     config = json.loads(args.config.read_text(encoding='utf-8'))
     if not isinstance(config.get('bypassBilibiliChecks'), bool):
         raise ValueError('bypassBilibiliChecks must be a boolean')
@@ -93,9 +94,6 @@ def main():
         config['bypassBilibiliChecks'] = False
     config['diagnosticsDefault'] = args.diagnostics
     required = ['pvz-perf.js', 'pvz-perf.wasm', 'pvz-perf.data']
-    for name in required:
-        if not (args.build / name).is_file():
-            raise FileNotFoundError(args.build / name)
     if args.memory64 and (args.wasm64_build or args.wasm64_webgl_build):
         parser.error('--memory64 is a standalone diagnostic mode; do not combine with optional runtimes')
     if args.webgl_build and not args.webgpu:
@@ -111,10 +109,21 @@ def main():
     resource_build = args.webgl_build if args.omit_wasm32_webgpu else args.build
     with zipfile.ZipFile(resource_build / 'pvz-perf.data') as resources:
         config['renderHeight'] = int(resources.read('compiled/render-height.txt'))
-    resource_hash = hashlib.sha256((resource_build / 'pvz-perf.data').read_bytes()).digest()
+    resource_path = resource_build / 'pvz-perf.data'
+    packs = {config['renderHeight']: (resource_path, 'pvz-perf.data')}
+    if args.alternate_pak:
+        with zipfile.ZipFile(args.alternate_pak) as resources:
+            alternate_height = int(resources.read('compiled/render-height.txt'))
+        if set((config['renderHeight'], alternate_height)) != {600, 1200}:
+            parser.error('--alternate-pak requires one 600p PAK and one 1200p PAK')
+        packs[alternate_height] = (args.alternate_pak, f'pvz-perf-{alternate_height}p.data')
+    config['renderPacks'] = {height: name for height, (_, name) in packs.items()}
+    resource_hash = hashlib.sha256(resource_path.read_bytes()).digest()
     for build, is64 in builds:
         for name in required:
             if not (build / name).is_file(): raise FileNotFoundError(build / name)
+        if 'remote_package_size' in (build / 'pvz-perf.js').read_text(encoding='utf-8'):
+            raise ValueError(f'Rebuild the runtime without embedded preload metadata: {build}')
         if memory64_runtime(build / 'pvz-perf.wasm') != is64:
             raise ValueError(f'Unexpected Wasm memory model: {build}')
         if hashlib.sha256((build / 'pvz-perf.data').read_bytes()).digest() != resource_hash:
@@ -123,7 +132,7 @@ def main():
     (args.output / "save-tool.html").unlink(missing_ok=True)
     (args.output / "save-tool-runtime.js").unlink(missing_ok=True)
     (args.output / "save-initial-records-v4.json.gz").unlink(missing_ok=True)
-    support_files = ['index.html', 'launcher.js', 'launcher.css', 'startup.js', 'diagnostics.js', 'rewards.js', 'lineups.js', 'lineup-storage.js', 'frame-rate.js', 'graphics.js', 'runtime-selection.js', 'save-tools.js', 'save-maintenance.js', 'save-editor-host.js', 'progress-storage.js', 'shared-storage.js', 'local-save-storage.js', 'text-input.js', 'serve.py',
+    support_files = ['pak-loader.js', 'index.html', 'launcher.js', 'launcher.css', 'startup.js', 'diagnostics.js', 'rewards.js', 'lineups.js', 'lineup-storage.js', 'frame-rate.js', 'graphics.js', 'runtime-selection.js', 'save-tools.js', 'save-maintenance.js', 'save-editor-host.js', 'progress-storage.js', 'shared-storage.js', 'local-save-storage.js', 'text-input.js', 'serve.py',
                      'start-local.cmd', 'start-local.sh', 'README.txt']
     for name in support_files:
         shutil.copyfile(ROOT / 'tools/wasm/game' / name, args.output / name)
@@ -143,8 +152,10 @@ def main():
     text = readme.read_text(encoding='utf-8')
     readme.write_text('PvZ 95 Web v' + version + '\n' + text.split('\n', 1)[1], encoding='utf-8')
     (args.output / 'web-config.js').write_text('window.PVZWebConfig = ' + json.dumps(config, ensure_ascii=False, indent=2) + ';\n', encoding='utf-8')
-    shutil.copyfile(resource_build / 'pvz-perf.data', args.output / 'pvz-perf.data')
-    files = support_files + ['web-config.js', 'pvz-perf.data']
+    files = support_files + ['web-config.js']
+    for source, name in packs.values():
+        shutil.copyfile(source, args.output / name)
+        files.append(name)
     if not args.omit_wasm32_webgpu:
         copy_runtime_javascript(args.build / 'pvz-perf.js', args.output / 'pvz-perf.js', args.memory64)
         (args.output / 'pvz-perf.wasm.gz').write_bytes(gzip.compress((args.build / 'pvz-perf.wasm').read_bytes(), compresslevel=9, mtime=0))
@@ -170,6 +181,13 @@ def main():
                 'webgpuMemory64Only': args.omit_wasm32_webgpu}
     (args.output / 'graphics-config.js').write_text('window.PVZGraphicsConfig = ' + json.dumps(graphics) + ';\n', encoding='utf-8')
     files.append('graphics-config.js')
+    project_notices = [ROOT / 'LICENSE', ROOT / 'LICENSING.md', *sorted((ROOT / 'LICENSES').glob('*.txt'))]
+    for source in project_notices:
+        relative = Path('licenses/pvz95') / source.relative_to(ROOT)
+        destination = args.output / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+        files.append(relative.as_posix())
     license_path = args.output / 'licenses/stb-vorbis.txt'
     license_path.parent.mkdir(exist_ok=True)
     shutil.copyfile(ROOT / 'tools/wasm/licenses/stb-vorbis.txt', license_path)

@@ -11,7 +11,8 @@ try{
  const game=await (await page.locator('#game').elementHandle()).contentFrame();
  await game.waitForURL('http://127.0.0.1:18088/',{timeout:45000,waitUntil:'domcontentloaded'});
  await game.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:90000});
- await game.locator('#auto-fps').uncheck();await game.locator('#target-fps').fill('240');await game.locator('#aspect').selectOption('21:9');
+ await game.evaluate(()=>globalThis.toy={getAuthorRelation:async()=>({status:'ok',data:{isFollowing:true}})});
+ await game.locator('#authorize-frame-rate').click();await game.locator('#target-fps').fill('240');await game.locator('#aspect').selectOption('21:9');
  await game.locator('#start').click();await game.waitForTimeout(16000);
  const click=async(x,y)=>{const b=await game.locator('#canvas').boundingBox();await page.mouse.click(b.x+x*b.width/1400,b.y+y*b.height/600)};
  const state=()=>game.evaluate(()=>({paused:Module._pvz_web_paused(),active:Module._pvz_web_active(),focus:document.hasFocus(),element:document.activeElement?.tagName}));

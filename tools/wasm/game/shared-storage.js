@@ -5,7 +5,7 @@ export function sharedStorage(toy,storageId,uploadState=()=>{},sharedOnly=false)
  let legacy=false,headKey,headRaw;const captured={};
  return {
   async getCloudStorage(keys){
-   if(keys.length===1&&/^pvz_(progress|lineups)_v1$/.test(keys[0])){
+   if(keys.length===1&&/^pvz(?:95)?_(progress|lineups)_v1$/.test(keys[0])){
     legacy=false;headKey=keys[0];const rows=await toy.getSharedStorage(storageId,keys);
     if(sharedOnly||rows[headKey])return rows;
     legacy=true;

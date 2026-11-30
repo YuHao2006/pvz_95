@@ -1,4 +1,5 @@
 {
+  "unlockAllLevels": false,
   "landscapeUI": false,
   "autoDetectFrameRate": true,
   "targetFps": 60,
@@ -6,6 +7,5 @@
   "sfxVolume": 100,
   "screenMode": "windowed",
   "hdr": false,
-  "hdrStrength": 1,
-  "unlockAllLevels": false
+  "hdrStrength": 1
 }

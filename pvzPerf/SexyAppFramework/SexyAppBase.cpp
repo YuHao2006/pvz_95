@@ -1347,6 +1347,7 @@ void SexyAppBase::WriteToRegistry()
 	JsonDoc aDoc;
     aDoc.SetBool("landscapeUI",mLandscapeUI);
     aDoc.SetBool("autoDetectFrameRate",mAutoDetectFrameRate);
+    aDoc.SetBool("unlockAllLevels",mUnlockAllLevels);
     aDoc.SetInt("targetFps",mFrameTiming.mTargetFps);
     // Persist slider percentages, not mixer gain. The original SFX slider's
     // full-scale gain is 0.65; both JSON fields still range from 0 to 100.
@@ -1360,7 +1361,6 @@ void SexyAppBase::WriteToRegistry()
     aDoc.SetBool("hdr", mHdrRequested);
     aDoc.SetFloat("hdrStrength", mScaleHDRStrength);
 #endif
-    aDoc.SetBool("unlockAllLevels",mUnlockAllLevels);
 #ifdef _WIN32
     aDoc.SetInt("windowWidth", mWindowClientWidth);
     aDoc.SetInt("windowHeight", mWindowClientHeight);
@@ -1726,11 +1726,16 @@ void SexyAppBase::ReadFromRegistry()
 	JsonDoc aDoc;
     aDoc.LoadFile(SettingsPath());
     if (aDoc.mStatus!=JsonDoc::LoadStatus::Loaded) return;
-	mAutoDetectFrameRate=aDoc.GetBool("autoDetectFrameRate",true);
+#if defined(SEXY_WINDOW_BROWSER)
+	mAutoDetectFrameRate = false;
+#else
+	mAutoDetectFrameRate = aDoc.GetBool("autoDetectFrameRate", true);
+#endif
     mLandscapeUI=aDoc.GetBool("landscapeUI",false);
-    mUnlockAllLevels=aDoc.GetBool("unlockAllLevels",false);
-	bool settingsChanged=!aDoc.Has("autoDetectFrameRate");
-	if (settingsChanged) aDoc.SetBool("autoDetectFrameRate",true);
+    mUnlockAllLevels = aDoc.GetBool("unlockAllLevels", false);
+	bool settingsChanged = !aDoc.Has("autoDetectFrameRate") ||
+		aDoc.GetBool("autoDetectFrameRate", true) != mAutoDetectFrameRate;
+	if (settingsChanged) aDoc.SetBool("autoDetectFrameRate", mAutoDetectFrameRate);
 
 	if (aDoc.GetType("targetFps") == JsonDoc::Type::Number)
 	{
@@ -3326,17 +3331,20 @@ bool SexyAppBase::Process(bool allowSleep)
 						}
 					}
 					
-					// Wall time controls presentation; unconsumed simulation time
-					// survives the batch. Overshoot shortens the next interval.
+					mFramePacingPhaseNs = (mFramePacingPhaseNs + mUpdateFTimeAccNs % aFrameIntervalNs) % aFrameIntervalNs;
+#if defined(SEXY_WINDOW_BROWSER)
+					// Timer delays can slow the game, but never enlarge the step or queue catch-up updates.
+					mUpdateFTimeAccNs = 0;
+					const auto stepNs = mFrameTiming.mIntervalNs;
+#else
 					const auto advanceNs = SimulationTimeFromWallTime(mUpdateFTimeAccNs, mUpdateMultiplier);
 					if (mPendingUpdatesAccNs > UINT64_MAX - advanceNs)
 						throw std::overflow_error("simulation backlog exceeds nanosecond range");
 					mPendingUpdatesAccNs += advanceNs;
-					mFramePacingPhaseNs = (mFramePacingPhaseNs % aFrameIntervalNs +
-						mUpdateFTimeAccNs % aFrameIntervalNs) % aFrameIntervalNs;
 					mUpdateFTimeAccNs = 0;
 					const auto stepNs = TakeSimulationStep(mPendingUpdatesAccNs,
 						mFrameTiming.mIntervalNs, mSimulationPhaseNs);
+#endif
 					if (stepNs) ApplySimulationStep(stepNs);
 					bool hadRealUpdate = stepNs == 0 || DoUpdateFrames();
 					if (hadRealUpdate)

@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true,channel:'msedge',executablePa
 try{
  const page=await browser.newPage({viewport:{width:800,height:600},deviceScaleFactor:1});
  await page.goto('http://127.0.0.1:18088/');await page.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:90000});
- await page.locator('#aspect').selectOption('4:3');await page.locator('#auto-fps').uncheck();await page.locator('#target-fps').fill('100');
+ await page.locator('#aspect').selectOption('4:3');
  await page.locator('#start').click();await page.waitForTimeout(16000);
  if(await page.evaluate(()=>Module._pvz_web_scene())!==0)throw Error('Expected title/loading scene');
  const bounds=await page.locator('#canvas').boundingBox();if(bounds.width!==800||bounds.height!==600)throw Error('Cover must be native 800x600');

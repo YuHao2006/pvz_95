@@ -6,7 +6,7 @@ try{
  for(const mode of ['normal','worker-start','decoder-load']){
   const context=await browser.newContext(),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(mode=>{
-   localStorage.setItem('pvz_graphics_backend','webgl');localStorage.setItem('pvz_wasm_memory_override','wasm32');
+   localStorage.setItem('pvz95_graphics_backend','webgl');localStorage.setItem('pvz95_wasm_memory_override','wasm32');
    const timer=window.setTimeout;window.setTimeout=(fn,delay,...args)=>timer(fn,window.shortMusicBudget&&delay>=29000&&delay<=30000?40:delay,...args);
    const Original=AudioWorkletNode;let blocked=mode!=='normal',held=[];
    window.AudioWorkletNode=class extends Original{constructor(...args){super(...args);const port=this.port;port.addEventListener('message',event=>{

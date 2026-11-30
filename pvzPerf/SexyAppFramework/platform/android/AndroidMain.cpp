@@ -255,7 +255,11 @@ void android_main(android_app* state) {
         const auto defaultsPath = std::filesystem::path(state->activity->internalDataPath) / "bundled-settings.json";
         ExtractAsset(state->activity->assetManager, "settings.json", defaultsPath);
         std::filesystem::copy_file(defaultsPath, settingsPath, std::filesystem::copy_options::skip_existing);
-        if (!std::filesystem::exists(userDirectory / "users.dat")) {
+        AAsset* bundledProfile = AAssetManager_open(state->activity->assetManager,
+            "bundled-saves/users.dat", AASSET_MODE_UNKNOWN);
+        const bool hasBundledProfile = bundledProfile != nullptr;
+        if (bundledProfile) AAsset_close(bundledProfile);
+        if (hasBundledProfile && !std::filesystem::exists(userDirectory / "users.dat")) {
             for (const char* name : {"user1.dat64", "game1_58.dat64", "users.dat"}) {
                 const std::string asset = std::string("bundled-saves/") + name;
                 const auto target = userDirectory / name;
@@ -267,7 +271,7 @@ void android_main(android_app* state) {
         int previousReset=0;
         if (std::ifstream marker(internalDirectory / "endless-reset-token"); marker)
             marker >> previousReset;
-        if (resetEndless > 0 && resetEndless != previousReset) {
+        if (hasBundledProfile && resetEndless > 0 && resetEndless != previousReset) {
             const auto level=userDirectory / "game1_58.dat64";
             const std::filesystem::path internal(state->activity->internalDataPath);
             // Explicit benchmark reset replaces only this slot. Do not retain

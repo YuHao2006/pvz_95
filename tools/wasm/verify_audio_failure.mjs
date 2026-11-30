@@ -7,7 +7,7 @@ try{
  for(const mode of ['missing-ack','command-error','module-error','script-processor']){
   const context=await browser.newContext(),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(mode=>{
-   localStorage.setItem('pvz_graphics_backend','webgl');
+   localStorage.setItem('pvz95_graphics_backend','webgl');
    // Only accelerate the music barrier timeout, not game time or render pacing.
    const timer=window.setTimeout;window.setTimeout=(fn,delay,...args)=>timer(fn,mode==='missing-ack'&&delay===5000?40:delay,...args);
    if(mode==='script-processor')Object.defineProperty(AudioContext.prototype,'audioWorklet',{get(){return undefined}});

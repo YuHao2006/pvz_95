@@ -8,26 +8,32 @@ try{
  page.on('pageerror',e=>errors.push(String(e)));
  await page.route('**/web-config.js',r=>r.fulfill({contentType:'text/javascript',body:"window.PVZWebConfig={bypassBilibiliChecks:false,rewardVideoBvid:'BV1hV4P6PEDc'}"}));
  await page.addInitScript(()=>{
-  localStorage.setItem('pvz_graphics_backend','webgl');localStorage.setItem('pvz_wasm_memory_model','wasm32');
+  localStorage.setItem('pvz95_graphics_backend','webgl');localStorage.setItem('pvz_wasm_memory_model','wasm32');
   window.coinCount=0;window.author=false;window.coinQueries=0;
-  window.toy={getAuthorRelation:async()=>({status:'ok',data:{isAuthor:window.author}}),getVideoUserActions:async()=>{window.coinQueries++;return {status:'ok',items:[{status:'ok',bvid:'BV1hV4P6PEDc',coinCount:window.coinCount}]}}};
+  window.toy={getAuthorRelation:async()=>({status:'ok',data:{isAuthor:window.author,isFollowing:window.following}}),getVideoUserActions:async()=>{window.coinQueries++;return {status:'ok',items:[{status:'ok',bvid:'BV1hV4P6PEDc',coinCount:window.coinCount}]}}};
  });
  await page.goto(process.env.PVZ_WEBGPU_URL||'http://127.0.0.1:18093/');
  await page.waitForFunction(()=>!document.getElementById('start').disabled||!document.getElementById('error').hidden,null,{timeout:120000});
  assert.equal(await page.locator('#error').isVisible(),false,await page.locator('#error').textContent());
  assert.equal(await page.locator('#memory-model').inputValue(),'wasm64','Memory64 must supersede old implicit wasm32');
+ assert.equal(await page.locator('#auto-fps').count(),0);
  assert.equal(await page.locator('#unlock-all-levels').isChecked(),false);
- assert.equal(await page.locator('#unlock-all-levels').evaluate(e=>!!e.closest('#advanced-settings')),false);
- await page.locator('#unlock-all-levels').click();await page.waitForFunction(()=>!document.getElementById('unlock-all-levels').disabled);
- assert.equal(await page.locator('#unlock-all-levels').isChecked(),false);assert.match(await page.locator('#reward-status').textContent(),/两个币/);
- await page.evaluate(()=>window.coinCount=2);await page.locator('#unlock-all-levels').click();await page.waitForFunction(()=>!document.getElementById('unlock-all-levels').disabled);
- assert.equal(await page.locator('#unlock-all-levels').isChecked(),true);
- await page.locator('#unlock-all-levels').uncheck();await page.evaluate(()=>{window.author=true;window.coinCount=0});await page.locator('#unlock-all-levels').click();await page.waitForFunction(()=>!document.getElementById('unlock-all-levels').disabled);
- assert.equal(await page.locator('#unlock-all-levels').isChecked(),true);
- console.log('PASS main settings checkbox: default false, non-advanced, denied at 0 coins, granted at 2 coins or author');
+
+ assert.equal(await page.locator('#target-fps').inputValue(),'100');
+ assert.equal(await page.locator('#target-fps').isDisabled(),true);
+ assert.match(await page.locator('#target-fps-info').textContent(),/仙人掌/);
+ await page.locator('#authorize-frame-rate').click();
+ await page.waitForFunction(()=>document.getElementById('frame-rate-status').textContent.includes('请先关注'));
+ assert.equal(await page.locator('#target-fps').isDisabled(),true);
+ await page.evaluate(()=>window.following=true);
+ await page.locator('#authorize-frame-rate').click();
+ await page.locator('#target-fps').fill('120');
+ await page.locator('#unlock-all-levels').check();
+ assert.equal(await page.evaluate(()=>window.coinQueries),0);
+ console.log('PASS: default 100 FPS, change gated by follow status, no coin lookup');
  const files=Object.fromEntries(['game1_0.dat64','user1.dat64','users.dat'].map(name=>[name,Array.from(fs.readFileSync('out/verification/web-v337/reported-'+name))]));
  const result=await page.evaluate(async files=>{
-  const root='/persist/development-v331/';for(const [name,data] of Object.entries(files))Module.FS.writeFile(root+name,new Uint8Array(data));
+  const root='/persist-pvz95/game/';for(const [name,data] of Object.entries(files))Module.FS.writeFile(root+name,new Uint8Array(data));
   const {runSaveTool}=await import('./save-tools.js'),original=Module.FS.readFile(root+'game1_0.dat64').slice(),profile=Module.FS.readFile(root+'user1.dat64');
   const repaired=await runSaveTool({op:'repair-plant-attacks',mode:0},original,profile);
   if(!repaired.bytes)throw Error('Known broken fixture did not produce a repaired copy: '+JSON.stringify(repaired.metadata));
@@ -40,8 +46,10 @@ try{
  assert.equal(await page.locator('#plant-repair-settings,#plant-repair,#plant-repair-save').count(),0);
  console.log('PASS manual repair UI removed; historical files use automatic standalone DFU before launch');
 
- await page.locator('#start').click();await page.waitForFunction(()=>Module.FS.analyzePath('/persist/development-v331/settings.json').exists&&JSON.parse(Module.FS.readFile('/persist/development-v331/settings.json',{encoding:'utf8'})).unlockAllLevels===true||!document.getElementById('error').hidden,null,{timeout:120000});
+ await page.locator('#start').click();await page.waitForFunction(()=>Module.FS.analyzePath('/persist-pvz95/game/settings.json').exists&&JSON.parse(Module.FS.readFile('/persist-pvz95/game/settings.json',{encoding:'utf8'})).targetFps===120||!document.getElementById('error').hidden,null,{timeout:120000});
  assert.equal(await page.locator('#error').isVisible(),false,await page.locator('#error').textContent());
+ const settings=await page.evaluate(()=>JSON.parse(Module.FS.readFile('/persist-pvz95/game/settings.json',{encoding:'utf8'})));
+ assert.equal(settings.autoDetectFrameRate,false);assert.equal(settings.unlockAllLevels,true);
  assert.deepEqual(errors,[]);console.log('PASS native settings propagation and no browser errors');await context.close();
 }finally{await browser.close()}
 
