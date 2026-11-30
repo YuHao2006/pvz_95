@@ -1,11 +1,11 @@
 name: Native desktop build
 on:
   push:
-    branches: [build/pvz95-v1.0.0-hd]
+    branches: [build/pvz95-v1.0.0-hd-linux-arm64]
   workflow_dispatch:
     inputs:
       platforms:
-        default: '["ubuntu-22.04","macos-26"]'
+        default: '["ubuntu-22.04-arm"]'
         type: string
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms || '["ubuntu-22.04","macos-26"]') }}
+        os: ${{ fromJSON(inputs.platforms || '["ubuntu-22.04-arm"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     steps:
@@ -37,29 +37,20 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y patchelf libpulse-dev libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libvulkan-dev spirv-tools xorg-dev
-            if [[ "$RUNNER_ARCH" == ARM64 ]]; then
-              sudo apt-get install -y glslc g++-14
-            else
-              for package in glslc libshaderc1; do
-                curl -fLsS --retry 3 "https://deb.debian.org/debian/pool/main/s/shaderc/${package}_2023.2-1_amd64.deb" -o /tmp/shaderc.deb
-                dpkg-deb -x /tmp/shaderc.deb "$RUNNER_TEMP/shaderc"
-              done
-              mkdir -p "$RUNNER_TEMP/native-tools"
-              printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/usr/lib/x86_64-linux-gnu" exec "%s/usr/bin/glslc" "$@"\n' "$RUNNER_TEMP/shaderc" "$RUNNER_TEMP/shaderc" > "$RUNNER_TEMP/native-tools/glslc"
-              chmod +x "$RUNNER_TEMP/native-tools/glslc"
-              "$RUNNER_TEMP/native-tools/glslc" --version
-              echo "$RUNNER_TEMP/native-tools" >> "$GITHUB_PATH"
-            fi
+            for package in glslc libshaderc1; do
+              curl -fLsS --retry 3 "https://deb.debian.org/debian/pool/main/s/shaderc/${package}_2023.2-1_arm64.deb" -o /tmp/shaderc.deb
+              dpkg-deb -x /tmp/shaderc.deb "$RUNNER_TEMP/shaderc"
+            done
+            mkdir -p "$RUNNER_TEMP/native-tools"
+            printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/usr/lib/aarch64-linux-gnu" exec "%s/usr/bin/glslc" "$@"\n' "$RUNNER_TEMP/shaderc" "$RUNNER_TEMP/shaderc" > "$RUNNER_TEMP/native-tools/glslc"
+            chmod +x "$RUNNER_TEMP/native-tools/glslc"
+            "$RUNNER_TEMP/native-tools/glslc" --version
+            echo "$RUNNER_TEMP/native-tools" >> "$GITHUB_PATH"
             git clone --depth 1 --branch v1.4.304 https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/vkh"
             sudo cp -r "$RUNNER_TEMP/vkh/include/"* /usr/local/include/
-            if [[ "$RUNNER_ARCH" == ARM64 ]]; then
-              echo "CC=gcc-14" >> "$GITHUB_ENV"
-              echo "CXX=g++-14" >> "$GITHUB_ENV"
-            else
-              echo "CC=gcc-13" >> "$GITHUB_ENV"
-              echo "CXX=g++-13" >> "$GITHUB_ENV"
-              if ! command -v g++-13; then sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test && sudo apt-get update -qq && sudo apt-get install -y g++-13; fi
-            fi
+            echo "CC=gcc-13" >> "$GITHUB_ENV"
+            echo "CXX=g++-13" >> "$GITHUB_ENV"
+            if ! command -v g++-13; then sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test && sudo apt-get update -qq && sudo apt-get install -y g++-13; fi
           else
             xcodebuild -version
             xcrun --find metal || xcodebuild -downloadComponent MetalToolchain
@@ -116,7 +107,6 @@ jobs:
                   min=$(readelf --version-info "$file" | grep -oE 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
                   echo "$file max $min"
                   glibc=GLIBC_2.35
-                  if [[ "$RUNNER_ARCH" == ARM64 ]]; then glibc=GLIBC_2.39; fi
                   [[ $(printf '%s\n' "$min" "$glibc" | sort -V | tail -1) == "$glibc" ]]
                 done
               )
