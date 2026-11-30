@@ -31,15 +31,17 @@ jobs:
           mkdir "$mount"
           hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
           trap 'hdiutil detach "$mount"' EXIT
-          ditto "$mount/pvz_perf.app" pvz95.app
-          plist=pvz95.app/Contents/Info.plist
+          name=pvz95
+          if [[ "${{ matrix.name }}" == hd ]]; then name=pvz95HD; fi
+          ditto "$mount/pvz_perf.app" "$name.app"
+          plist="$name.app/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.openpvz.95' "$plist"
-          /usr/libexec/PlistBuddy -c 'Set :CFBundleName pvz95' "$plist"
-          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName pvz95' "$plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName $name" "$plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $name" "$plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.0.0
-          codesign --force --sign - pvz95.app
-          codesign --verify --deep --strict pvz95.app
-          COPYFILE_DISABLE=1 /usr/bin/tar -czf app.tar.gz pvz95.app
+          codesign --force --sign - "$name.app"
+          codesign --verify --deep --strict "$name.app"
+          COPYFILE_DISABLE=1 /usr/bin/tar -czf app.tar.gz "$name.app"
       - uses: actions/upload-artifact@v4
         with:
           name: pvz95-macos-${{ matrix.name }}
