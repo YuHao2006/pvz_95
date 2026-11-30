@@ -1,6 +1,6 @@
 # 高清分支：资源加载与显存说明
 
-本文仅适用于高清开发分支 `high-resolution-v4.0.3`，不描述普通版 `main` 的资源策略，也不作为普通版发行要求。
+本文仅适用于高清开发分支 `high-resolution`，不描述普通版 `main` 的资源策略，也不作为普通版发行要求。
 
 重植版的场景分包、Loading 遮罩与回收行为另见 [重植版的动态加载与显存驻留](replanted-dynamic-loading.md)。
 
