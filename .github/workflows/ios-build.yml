@@ -1,13 +1,13 @@
 name: Native iOS IPA
 on:
   push:
-    branches: [build/pvz95-v1.0.1-standard-ios-macos15]
+    branches: [build/pvz95-v1.0.1-standard-ios-intel]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
           printf 'set(VCPKG_OSX_DEPLOYMENT_TARGET "%s")\n' "$IPHONEOS_DEPLOYMENT_TARGET" >> out/triplets/arm64-ios.cmake
           cmake -S . -B out/ios -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64 "-DCMAKE_OSX_DEPLOYMENT_TARGET=$IPHONEOS_DEPLOYMENT_TARGET" \
-            -DVCPKG_TARGET_TRIPLET=arm64-ios -DVCPKG_HOST_TRIPLET=arm64-osx \
+            -DVCPKG_TARGET_TRIPLET=arm64-ios -DVCPKG_HOST_TRIPLET=x64-osx \
             "-DCMAKE_TOOLCHAIN_FILE=$PWD/out/vcpkg/scripts/buildsystems/vcpkg.cmake" "-DVCPKG_OVERLAY_TRIPLETS=$PWD/out/triplets" "-DVCPKG_OVERLAY_PORTS=$PWD/vcpkg-overlay-ports" \
             -DPVZ_USE_CHECKED_IN_DEFINITIONS=ON -DPVZ_BUILD_LEGACY_GAME=ON -DPVZ_BUILD_DAT64_CONVERTER=OFF \
             -DPVZ_WINDOW_BACKEND=COCOA -DPVZ_RENDER_BACKEND=METAL -DPVZ_BUILD_FRAMEWORK_D3D12=OFF \
