@@ -3458,7 +3458,7 @@ void LawnApp::BetaRecordLevelStats()
 
 }
 
-void LawnApp::BetaAddFile(std::list<std::string>& theUploadFileList, std::string theFileName, std::string theShortName)
+void LawnApp::BetaAddFile(std::vector<std::string>& theUploadFileList, std::string theFileName, std::string theShortName)
 {
 
 }

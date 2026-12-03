@@ -44,8 +44,8 @@ enum FoleyType;
 
 using namespace Sexy;
 
-typedef std::list<ButtonWidget*> ButtonList;
-typedef std::list<Image*> ImageList;
+typedef std::vector<ButtonWidget*> ButtonList;
+typedef std::vector<Image*> ImageList;
 
 class LevelStats
 {
@@ -287,7 +287,7 @@ public:
 	bool							AdvanceCrazyDaveText();
 	/*inline*/ bool					IsWhackAZombieLevel();
 	void							UpdatePlayTimeStats();
-	void							BetaAddFile(std::list<std::string>& theUploadFileList, std::string theFileName, std::string theShortName);
+	void							BetaAddFile(std::vector<std::string>& theUploadFileList, std::string theFileName, std::string theShortName);
 	bool							CanPauseNow();
 	/*inline*/ bool					IsPuzzleMode();
 	/*inline*/ bool					IsChallengeMode();
