@@ -43,6 +43,7 @@
 
 #include "Widget/AchievementsWidget.h"
 #include <chrono>
+#include <vector>
 
 // 命名污染审计：BoardIntervalFps 仅本 TU 使用，自 misc/FrameCounterMath.h 下沉（内部链接）。
 namespace Sexy::FrameCounterMath
@@ -2570,11 +2571,13 @@ struct PlantCellBucket
 	// 结构内索引恒为活槽：摘链先于 free）
 	uint16_t mCells[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X][PLANT_CELL_COUNT];
 	uint16_t mNext[PLANT_POOL_SLOTS];
+	std::vector<unsigned int> mHighlightedPlants;
 	PlantCellBucket() { Clear(); }
 	void Clear()
 	{
 		std::memset(mCells, 0xFF, sizeof(mCells));
 		std::memset(mNext, 0xFF, sizeof(mNext));
+		mHighlightedPlants.clear();
 	}
 };
 
@@ -2582,6 +2585,14 @@ PlantCellBucket& ThePlantCellBucket()
 {
 	static PlantCellBucket sBucket;
 	return sBucket;
+}
+
+void HighlightPlant(Board& theBoard, Plant& thePlant)
+{
+	if (thePlant.mHighlighted)
+		return;
+	ThePlantCellBucket().mHighlightedPlants.push_back(theBoard.mPlants.DataArrayGetID(&thePlant));
+	thePlant.mHighlighted = true;
 }
 
 
@@ -2863,11 +2874,15 @@ void Board::MovePlantCellBucket(Plant* thePlant, int theOldRow, int theOldCol)
 
 void Board::RebuildPlantCellBucket()
 {
-	ThePlantCellBucket().Clear();
+	auto& aBucket = ThePlantCellBucket();
+	aBucket.Clear();
 	Plant* aPlant = nullptr;
 	while (IteratePlants(aPlant))
 	{
 		RegisterPlantCellBucket(aPlant);
+		// Older saves can contain active highlights. Track them until the next pointer update.
+		if (aPlant->mHighlighted)
+			aBucket.mHighlightedPlants.push_back(mPlants.DataArrayGetID(aPlant));
 	}
 }
 
@@ -4099,11 +4114,11 @@ void Board::HighlightPlantsForMouse(int theMouseX, int theMouseY)
 		{
 			if (IsPlantInGoldWateringCanRange(theMouseX, theMouseY, aPlant))
 			{
-				aPlant->mHighlighted = true;
+				HighlightPlant(*this, *aPlant);
 				Plant* aFlowerPot = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
 				if (aFlowerPot)
 				{
-					aFlowerPot->mHighlighted = true;
+					HighlightPlant(*this, *aFlowerPot);
 				}
 			}
 		}
@@ -4113,13 +4128,13 @@ void Board::HighlightPlantsForMouse(int theMouseX, int theMouseY)
 		Plant* aPlant = ToolHitTest(theMouseX, theMouseY);
 		if (aPlant)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 			if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN)
 			{
 				Plant* aFlowerPot = GetTopPlantAt(aPlant->mPlantCol, aPlant->mRow, PlantPriority::TOPPLANT_ONLY_UNDER_PLANT);
 				if (aFlowerPot)
 				{
-					aFlowerPot->mHighlighted = true;
+					HighlightPlant(*this, *aFlowerPot);
 				}
 			}
 		}
@@ -4138,11 +4153,13 @@ void Board::UpdateMousePosition()
 
 void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 {
-	Plant* aPlant = nullptr;
-	while (IteratePlants(aPlant))
+	auto& aHighlightedPlants = ThePlantCellBucket().mHighlightedPlants;
+	for (unsigned int aPlantID : aHighlightedPlants)
 	{
-		aPlant->mHighlighted = false;
+		if (Plant* aPlant = mPlants.DataArrayTryToGet(aPlantID); aPlant && !aPlant->mDead)
+			aPlant->mHighlighted = false;
 	}
+	aHighlightedPlants.clear();
 
 	SeedType aCursorSeedType = GetSeedTypeInCursor();
 	// 破罐者关卡中，检测并高亮鼠标悬浮的罐子
@@ -4203,7 +4220,7 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mIsAsleep && CanPlantAt(aGridX, aGridY, SeedType::SEED_INSTANT_COFFEE) == PlantingReason::PLANTING_OK)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 		}
 	}
 	else if (aCursorSeedType == SeedType::SEED_WALLNUT || aCursorSeedType == SeedType::SEED_TALLNUT)
@@ -4214,7 +4231,7 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_PUMPKIN);
 		if (aPlant && aPlant->mSeedType == aCursorSeedType && CanPlantAt(aGridX, aGridY, aCursorSeedType) == PlantingReason::PLANTING_OK)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 		}
 	}
 	else if (aCursorSeedType == SeedType::SEED_PUMPKINSHELL)
@@ -4225,7 +4242,7 @@ void Board::UpdatePointerHighlights(int aMouseX, int aMouseY)
 		Plant* aPlant = GetTopPlantAt(aGridX, aGridY, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
 		if (aPlant && aPlant->mSeedType == SeedType::SEED_PUMPKINSHELL && CanPlantAt(aGridX, aGridY, SeedType::SEED_PUMPKINSHELL) == PlantingReason::PLANTING_OK)
 		{
-			aPlant->mHighlighted = true;
+			HighlightPlant(*this, *aPlant);
 		}
 	}
 }
@@ -9693,13 +9710,13 @@ void Board::KeyChar(SexyChar theChar)
 					PottedPlantNeed aNeed = mApp->mZenGarden->GetPlantsNeed(aPottedPlant);
 					if (aNeed == PottedPlantNeed::PLANTNEED_WATER)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						mApp->mZenGarden->MouseDownWithFeedingTool((aPlant->mX), (aPlant->mY), CursorType::CURSOR_TYPE_WATERING_CAN);
 						return;
 					}
 					else if (aNeed == PottedPlantNeed::PLANTNEED_FERTILIZER)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						if (mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_FERTILIZER] <= PURCHASE_COUNT_OFFSET)
 						{
 							mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_FERTILIZER] = PURCHASE_COUNT_OFFSET + 1;
@@ -9709,7 +9726,7 @@ void Board::KeyChar(SexyChar theChar)
 					}
 					else if (aNeed == PottedPlantNeed::PLANTNEED_BUGSPRAY)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						if (mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_BUG_SPRAY] <= PURCHASE_COUNT_OFFSET)
 						{
 							mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_BUG_SPRAY] = PURCHASE_COUNT_OFFSET + 1;
@@ -9719,7 +9736,7 @@ void Board::KeyChar(SexyChar theChar)
 					}
 					else if (aNeed == PottedPlantNeed::PLANTNEED_PHONOGRAPH)
 					{
-						aPlant->mHighlighted = true;
+						HighlightPlant(*this, *aPlant);
 						mApp->mZenGarden->MouseDownWithFeedingTool((aPlant->mX), (aPlant->mY), CursorType::CURSOR_TYPE_PHONOGRAPH);
 						return;
 					}
