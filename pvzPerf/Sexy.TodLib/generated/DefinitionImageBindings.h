@@ -565,7 +565,7 @@ inline constexpr std::array<Extent, 193> Extents{{
     {"compiled/reanim/zengarden_phonograph.atlas.png", 180u, 440u},
     {"compiled/reanim/zengarden_sprout.atlas.png", 232u, 132u},
     {"compiled/reanim/zengarden_wateringcan.atlas.png", 288u, 2404u},
-    {"compiled/reanim/zombatar_zombie_head.atlas.png", 912u, 3684u},
+    {"compiled/reanim/zombatar_zombie_head.atlas.png", 992u, 3352u},
     {"compiled/reanim/zombie_boss_driver.atlas.png", 440u, 880u},
     {"compiled/reanim/zombie_boss_fireball.atlas.png", 1720u, 1684u},
     {"compiled/reanim/zombie_boss_iceball.atlas.png", 708u, 2908u},

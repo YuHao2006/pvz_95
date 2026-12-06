@@ -2838,7 +2838,7 @@ void LoadReanimationImages(int type) {
         DefinitionBindAtlasPath(Reanimations[142].mTextures[1], 780, 928, "compiled/atlases/appearance_backup.atlas.png");
         break;
     case 143:
-        DefinitionBindAtlasPath(Reanimations[143].mTextures[0], 912, 3684, "compiled/reanim/zombatar_zombie_head.atlas.png");
+        DefinitionBindAtlasPath(Reanimations[143].mTextures[0], 992, 3352, "compiled/reanim/zombatar_zombie_head.atlas.png");
         break;
     }
     reanimationImages[type]=true;

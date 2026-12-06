@@ -31,7 +31,6 @@ GridItem::GridItem()
     mGridX = 0;
     mGridY = 0;
     mStateEndTimeNs = 0;
-    mRenderOrder = 0;
     mDead = false;
     mGridItemReanimID = ReanimationID::REANIMATIONID_NULL;
     mGridItemParticleID = ParticleSystemID::PARTICLESYSTEMID_NULL;
@@ -49,6 +48,8 @@ GridItem::GridItem()
 void GridItem::GridItemDie()
 {
     mDead = true;
+    if (mBoard && mGridItemType == GRIDITEM_LADDER)
+        mBoard->RefreshGridLadderFlag(mGridX, mGridY);
     
     Reanimation* aGridItemReanim = mApp->ReanimationTryToGet(mGridItemReanimID);
     if (aGridItemReanim)
@@ -65,16 +66,10 @@ void GridItem::GridItemDie()
 }
 
 //0x44D070
-void GridItem::DrawGridItemOverlay(Graphics* g)
+void GridItem::DrawChocolateHint(Graphics* g)
 {
-    if (mGridItemType == GridItemType::GRIDITEM_STINKY)
-    {
-        if (mBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_CHOCOLATE && !mApp->mZenGarden->IsStinkyHighOnChocolate())
-        {
-            g->DrawImage(IMAGE_PLANTSPEECHBUBBLE, mPosX + 50.0f, mPosY - 36.0f);
-            TodDrawImageScaledF(g, IMAGE_CHOCOLATE, mPosX + 63.0f, mPosY - 28.0f, 0.44f, 0.44f);
-        }
-    }
+    g->DrawImage(IMAGE_PLANTSPEECHBUBBLE, mPosX + 50.0f, mPosY - 36.0f);
+    TodDrawImageScaledF(g, IMAGE_CHOCOLATE, mPosX + 63.0f, mPosY - 28.0f, 0.44f, 0.44f);
 }
 
 //0x44D140
@@ -475,7 +470,7 @@ void GridItem::AddGraveStoneParticles()
     int aYOffset = mBoard->mGridCelOffset[mGridX][mGridY][1];
     int aXPos = mBoard->GridToPixelX(mGridX, mGridY) + 14 + aXOffset;
     int aYPos = mBoard->GridToPixelY(mGridX, mGridY) + 78 + aYOffset;
-    mApp->AddTodParticle(aXPos, aYPos, mRenderOrder + 1, ParticleEffect::PARTICLE_GRAVE_STONE_RISE, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+    mApp->AddTodParticle(aXPos, aYPos, BoardDrawPlacement::LawnRow(mGridY, LawnApproachPosition::kGraveRise), ParticleEffect::PARTICLE_GRAVE_STONE_RISE, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
     mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
 }
 
@@ -494,8 +489,8 @@ void GridItem::OpenPortal()
             aXPos -= 4.0f;
             aReanimType = ReanimationType::REANIM_PORTAL_SQUARE;
         }
-        aPortalReanim = mApp->AddReanimation(aXPos, aYPos, 0, aReanimType, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-        aPortalReanim->mIsAttachment = true;
+        aPortalReanim = mApp->AddReanimation(aXPos, aYPos, BoardDrawPlacement::BeforeBackdrop(), aReanimType, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+        aPortalReanim->SetAttachment(true);
         mGridItemReanimID = mApp->ReanimationGetID(aPortalReanim);
     }
     else
@@ -566,7 +561,7 @@ void GridItem::UpdatePortal()
             aYPos += 15.0f;
         }
 
-        TodParticleSystem* aParticle = mApp->AddTodParticle(aXPos, aYPos, 0, aEffect, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+        TodParticleSystem* aParticle = mApp->AddTodParticle(aXPos, aYPos, BoardDrawPlacement::BeforeBackdrop(), aEffect, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
         mGridItemParticleID = mApp->ParticleGetID(aParticle);
     }
 }

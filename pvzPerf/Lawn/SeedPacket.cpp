@@ -104,8 +104,8 @@ void SeedPacket::FlashIfReady()
     }
 	else if (!mBoard->HasConveyorBeltSeedBank())
 	{
-		int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_BOTTOM, 0, 2);
-		mApp->AddTodParticle(mX + mBoard->mSeedBank->mX, mY + mBoard->mSeedBank->mY, aRenderPosition, ParticleEffect::PARTICLE_SEED_PACKET_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+		auto aPlacement = BoardDrawPlacement::BeforeGround(1);
+		mApp->AddTodParticle(mX + mBoard->mSeedBank->mX, mY + mBoard->mSeedBank->mY, aPlacement, ParticleEffect::PARTICLE_SEED_PACKET_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 	}
 	
 	// Flash rendering differs by HUD; cooldown completion must advance the same

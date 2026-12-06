@@ -327,8 +327,8 @@ Challenge::Challenge()
 		ReanimatorEnsureDefinitionLoaded(REANIM_SLOT_MACHINE_HANDLE, true);
 		// The authored handle origin is local to the seed bank, independent of
 		// the current viewport and the Board camera used by hit testing.
-		Reanimation* aHandleReanim = mApp->AddReanimation(96, -20, 0, REANIM_SLOT_MACHINE_HANDLE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-		aHandleReanim->mIsAttachment = true;
+		Reanimation* aHandleReanim = mApp->AddReanimation(96, -20, BoardDrawPlacement::BeforeBackdrop(), REANIM_SLOT_MACHINE_HANDLE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+		aHandleReanim->SetAttachment(true);
 		aHandleReanim->ApplyRate(0.0f);
 		mReanimChallenge = mApp->ReanimationGetID(aHandleReanim);
 	}
@@ -684,19 +684,19 @@ void Challenge::BeghouledTwistMouseDown(int x, int y)
 			// 交换已挂桶，此 twist 变体漏挂（同 FallIntoSquare 病）
 			const int anOldCol1 = aPlant1->mPlantCol;
 			aPlant1->mPlantCol++;
-			aPlant1->mRenderOrder = aPlant1->CalcRenderOrder();
+			aPlant1->RefreshDrawPlacement();
 			mBoard->MovePlantCellBucket(aPlant1, aPlant1->mRow, anOldCol1);
 			const int anOldRow2 = aPlant2->mRow;
 			aPlant2->mRow++;
-			aPlant2->mRenderOrder = aPlant2->CalcRenderOrder();
+			aPlant2->RefreshDrawPlacement();
 			mBoard->MovePlantCellBucket(aPlant2, anOldRow2, aPlant2->mPlantCol);
 			const int anOldRow3 = aPlant3->mRow;
 			aPlant3->mRow--;
-			aPlant3->mRenderOrder = aPlant3->CalcRenderOrder();
+			aPlant3->RefreshDrawPlacement();
 			mBoard->MovePlantCellBucket(aPlant3, anOldRow3, aPlant3->mPlantCol);
 			const int anOldCol4 = aPlant4->mPlantCol;
 			aPlant4->mPlantCol--;
-			aPlant4->mRenderOrder = aPlant4->CalcRenderOrder();
+			aPlant4->RefreshDrawPlacement();
 			mBoard->MovePlantCellBucket(aPlant4, aPlant4->mRow, anOldCol4);
 			BeghouledStartFalling(STATECHALLENGE_BEGHOULED_MOVING);
 		}
@@ -784,7 +784,7 @@ void Challenge::BeghouledDragUpdate(int x, int y)
 				const int anOldRow = aPlantFrom->mRow, anOldCol = aPlantFrom->mPlantCol;
 				aPlantFrom->mPlantCol = aGridXTo;
 				aPlantFrom->mRow = aGridYTo;
-				aPlantFrom->mRenderOrder = aPlantFrom->CalcRenderOrder();
+				aPlantFrom->RefreshDrawPlacement();
 				mBoard->MovePlantCellBucket(aPlantFrom, anOldRow, anOldCol);
 			}
 
@@ -793,7 +793,7 @@ void Challenge::BeghouledDragUpdate(int x, int y)
 				const int anOldRow = aPlantTo->mRow, anOldCol = aPlantTo->mPlantCol;
 				aPlantTo->mPlantCol = aGridXFrom;
 				aPlantTo->mRow = aGridYFrom;
-				aPlantTo->mRenderOrder = aPlantTo->CalcRenderOrder();
+				aPlantTo->RefreshDrawPlacement();
 				mBoard->MovePlantCellBucket(aPlantTo, anOldRow, anOldCol);
 			}
 
@@ -857,7 +857,7 @@ void Challenge::BeghouledFallIntoSquare(int theGridX, int theGridY, BeghouledBoa
 			// 本站漏挂——拖拽交换/禅园两站已挂，唯此站漏）
 			const int anOldRow = aPlant->mRow;
 			aPlant->mRow = theGridY;
-			aPlant->mRenderOrder = aPlant->CalcRenderOrder();
+			aPlant->RefreshDrawPlacement();
 			mBoard->MovePlantCellBucket(aPlant, anOldRow, aPlant->mPlantCol);
 			theBoardState->mSeedType[theGridX][theGridY] = aPlant->mSeedType;
 			theBoardState->mSeedType[theGridX][aGridY] = SEED_NONE;
@@ -1282,6 +1282,7 @@ void Challenge::MouseDownWhackAZombie(int theX, int theY)
 
 	Zombie* aZombie = nullptr;
 	Zombie* aTopZombie = nullptr;
+	BoardDrawPlacement aTopPlacement{};
 	while (mBoard->IterateZombies(aZombie))
 	{
 		if (!aZombie->IsDeadOrDying())
@@ -1289,9 +1290,11 @@ void Challenge::MouseDownWhackAZombie(int theX, int theY)
 			Rect aZombieRect = aZombie->GetZombieRect();
 			if (GetCircleRectOverlap(theX, theY - 20, 45, aZombieRect))
 			{
-				if (aTopZombie == nullptr || aZombie->mRenderOrder >= aTopZombie->mRenderOrder)
+				const auto aPlacement = aZombie->DrawPlacement();
+				if (aTopZombie == nullptr || !(aPlacement < aTopPlacement))
 				{
 					aTopZombie = aZombie;
+					aTopPlacement = aPlacement;
 				}
 			}
 		}
@@ -1315,7 +1318,7 @@ void Challenge::MouseDownWhackAZombie(int theX, int theY)
 		else
 		{
 			mApp->PlayFoley(FOLEY_BONK);
-			mApp->AddTodParticle(theX - 3, theY + 9, RENDER_LAYER_ABOVE_UI, PARTICLE_POW, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+			mApp->AddTodParticle(theX - 3, theY + 9, BoardDrawPlacement::OnScreen(ScreenDrawPass::AboveUi), PARTICLE_POW, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 			aTopZombie->DieWithLoot(static_cast<std::int64_t>(mBoard->mLevelTimeNs), mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, (mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
 			mBoard->ClearCursor();
 		}
@@ -1569,6 +1572,7 @@ int Challenge::UpdateBeghouledPlant(Plant* thePlant)
 		thePlant->mMagnetItems[0].mPosY += aDeltaY;
 	}
 
+
 	return aMoving;
 }
 
@@ -1776,7 +1780,7 @@ void Challenge::UpdateBeghouled()
 			}
 			else if (mChallengeState == STATECHALLENGE_BEGHOULED_NO_MATCHES)
 			{
-				mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, RENDER_LAYER_TOP, PARTICLE_SCREEN_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+				mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), PARTICLE_SCREEN_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 				BeghouledShuffle();
 			}
 		}
@@ -2517,7 +2521,7 @@ void Challenge::SpawnLevelAward(int theGridX, int theGridY)
 	mApp->mBoardResult = BOARDRESULT_WON;
 	mApp->PlayFoley(FOLEY_SPAWN_SUN);
 	Coin* aCoin = mBoard->AddCoin(aPosX, aPosY, aCoinType, COIN_MOTION_COIN);
-	mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, RENDER_LAYER_TOP, PARTICLE_SCREEN_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+	mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), PARTICLE_SCREEN_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 
 	if (mApp->mGameMode == GAMEMODE_MINIGAME_ZOMBIQUARIUM)
 	{
@@ -2701,7 +2705,7 @@ void Challenge::PlantAdded(Plant* thePlant)
 		if (anArtSeed != SEED_NONE && anArtSeed == thePlant->mSeedType)
 		{
 			mApp->PlayFoley(FOLEY_ART_CHALLENGE);
-			mApp->AddTodParticle((thePlant->mX) + 40, (thePlant->mY) + 40, RENDER_LAYER_TOP, PARTICLE_PRESENT_PICKUP, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+			mApp->AddTodParticle((thePlant->mX) + 40, (thePlant->mY) + 40, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), PARTICLE_PRESENT_PICKUP, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 			CheckForCompleteArtChallenge(thePlant->mPlantCol, thePlant->mRow);
 		}
 	}
@@ -3383,32 +3387,16 @@ void Challenge::PortalStart()
 	mChallengeStateCounter = 9000;
 	GridItem* aPortal;
 
-	aPortal = mBoard->mGridItems.DataArrayAlloc();
-	aPortal->mGridItemType = GRIDITEM_PORTAL_SQUARE;
-	aPortal->mGridX = 2;
-	aPortal->mGridY = 0;
-	aPortal->mRenderOrder = mBoard->MakeRenderOrder(RENDER_LAYER_PARTICLE, aPortal->mGridY, 0);
+	aPortal = mBoard->AddGridItem(GRIDITEM_PORTAL_SQUARE, 2, 0);
 	aPortal->OpenPortal();
 
-	aPortal = mBoard->mGridItems.DataArrayAlloc();
-	aPortal->mGridItemType = GRIDITEM_PORTAL_SQUARE;
-	aPortal->mGridX = 9;
-	aPortal->mGridY = 1;
-	aPortal->mRenderOrder = mBoard->MakeRenderOrder(RENDER_LAYER_PARTICLE, aPortal->mGridY, 0);
+	aPortal = mBoard->AddGridItem(GRIDITEM_PORTAL_SQUARE, 9, 1);
 	aPortal->OpenPortal();
 
-	aPortal = mBoard->mGridItems.DataArrayAlloc();
-	aPortal->mGridItemType = GRIDITEM_PORTAL_CIRCLE;
-	aPortal->mGridX = 9;
-	aPortal->mGridY = 3;
-	aPortal->mRenderOrder = mBoard->MakeRenderOrder(RENDER_LAYER_PARTICLE, aPortal->mGridY, 0);
+	aPortal = mBoard->AddGridItem(GRIDITEM_PORTAL_CIRCLE, 9, 3);
 	aPortal->OpenPortal();
 
-	aPortal = mBoard->mGridItems.DataArrayAlloc();
-	aPortal->mGridItemType = GRIDITEM_PORTAL_CIRCLE;
-	aPortal->mGridX = 2;
-	aPortal->mGridY = 4;
-	aPortal->mRenderOrder = mBoard->MakeRenderOrder(RENDER_LAYER_PARTICLE, aPortal->mGridY, 0);
+	aPortal = mBoard->AddGridItem(GRIDITEM_PORTAL_CIRCLE, 2, 4);
 	aPortal->OpenPortal();
 
 	mBoard->mNextZombieWaveTimeNs = static_cast<long long>(mBoard->mLevelTimeNs) + 2'000'000'000LL;
@@ -3460,6 +3448,8 @@ void Challenge::UpdatePortal(GridItem* thePortal)
 			int aPortalX = thePortal->mGridX * 80 + 55;
 			if (abs(aProjectileX - aPortalX) <= 40)
 			{
+                const auto anOldPlacement = aProjectile->mDrawPlacement;
+                const int anOldRow = aProjectile->mRow;
 				int aDeltaY = (anOtherPortal->mGridY - thePortal->mGridY) * 100;
 				aProjectile->mX += anOtherPortal->mGridX * 80 - aProjectileX + 60;
 				aProjectile->mPosX = aProjectile->mX;
@@ -3470,7 +3460,8 @@ void Challenge::UpdatePortal(GridItem* thePortal)
 				aProjectile->mShadowY += aDeltaY;
 
 				aProjectile->mLastPortalX = anOtherPortal->mGridX;
-				aProjectile->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_PROJECTILE, aProjectile->mRow, 0);
+				aProjectile->SetFlightDrawRow(aProjectile->mRow);
+                mBoard->RefreshProjectileDrawOrder(*aProjectile, anOldPlacement, anOldRow);
 			}
 		}
 	}
@@ -3488,7 +3479,6 @@ void Challenge::UpdatePortal(GridItem* thePortal)
 				aLawnMower->mRow = anOtherPortal->mGridY;
 				aLawnMower->mPosY = (anOtherPortal->mGridY - thePortal->mGridY) * 100;
 				aLawnMower->mLastPortalX = anOtherPortal->mGridX;
-				aLawnMower->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_LAWN_MOWER, aLawnMower->mRow, 0);
 				aLawnMower->Update();
 			}
 		}
@@ -3567,11 +3557,7 @@ void Challenge::MoveAPortal()
 	}
 
 	TodWeightedGridArray* aGrid = TodPickFromWeightedGridArray(aGridArray, aGridArrayCount);
-	GridItem* aNewPortal = mBoard->mGridItems.DataArrayAlloc();
-	aNewPortal->mGridItemType = aPortal->mGridItemType;
-	aNewPortal->mGridX = aGrid->mX;
-	aNewPortal->mGridY = aGrid->mY;
-	aNewPortal->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_PARTICLE, aNewPortal->mGridY, 0);
+	GridItem* aNewPortal = mBoard->AddGridItem(aPortal->mGridItemType, aGrid->mX, aGrid->mY);
 	aNewPortal->OpenPortal();
 	aPortal->ClosePortal();
 }
@@ -3922,7 +3908,7 @@ void Challenge::ZombiquariumPacketClicked(SeedPacket* theSeedPacket)
 
 			Zombie* aZombie = ZombiquariumSpawnSnorkle();
 			mApp->PlayFoley(FOLEY_ZOMBIESPLASH);
-			mApp->AddTodParticle((aZombie->mX) + 60.0f, (aZombie->mY) + 20.0f, RENDER_LAYER_TOP, PARTICLE_PLANTING_POOL, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+			mApp->AddTodParticle((aZombie->mX) + 60.0f, (aZombie->mY) + 20.0f, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), PARTICLE_PLANTING_POOL, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 		}
 		else if (theSeedPacket->mPacketType == SEED_ZOMBIQUARIUM_TROPHY)
 		{
@@ -3938,11 +3924,7 @@ void Challenge::ZombiquariumPacketClicked(SeedPacket* theSeedPacket)
 void Challenge::ZombiquariumDropBrain(int x, int y)
 {
 	mBoard->ClearAdvice(ADVICE_ZOMBIQUARIUM_CLICK_TO_FEED);
-	GridItem* aBrain = mBoard->mGridItems.DataArrayAlloc();
-	aBrain->mGridItemType = GRIDITEM_BRAIN;
-	aBrain->mRenderOrder = 400000;
-	aBrain->mGridX = 0;
-	aBrain->mGridY = 0;
+	GridItem* aBrain = mBoard->AddGridItem(GRIDITEM_BRAIN, 0, 0);
 	aBrain->mStateStartTimeNs = static_cast<std::int64_t>(mBoard->mLevelTimeNs);
 	aBrain->mPosX = x - 15.0f;
 	aBrain->mPosY = y - 15.0f;
@@ -4096,13 +4078,9 @@ void Challenge::ScaryPotterPlacePot(ScaryPotType theScaryPotType, ZombieType the
 	{
 		TodWeightedGridArray* aGrid = TodPickFromWeightedGridArray(theGridArray, theGridArrayCount);
 
-		GridItem* aScaryPot = mBoard->mGridItems.DataArrayAlloc();
-		aScaryPot->mGridItemType = GRIDITEM_SCARY_POT;
+		GridItem* aScaryPot = mBoard->AddGridItem(GRIDITEM_SCARY_POT, aGrid->mX, aGrid->mY);
 		aScaryPot->mGridItemState = GRIDITEM_STATE_SCARY_POT_QUESTION;
-		aScaryPot->mGridX = aGrid->mX;
-		aScaryPot->mGridY = aGrid->mY;
 		aGrid->mWeight = 0;
-		aScaryPot->mRenderOrder = mBoard->MakeRenderOrder(RENDER_LAYER_PLANT, aGrid->mY, 0);
 		aScaryPot->mZombieType = theZombieType; aScaryPot->mSeedType = theSeedType; aScaryPot->mScaryPotType = aPotType;
 		if (aPotType == SCARYPOT_SUN)
 		{
@@ -4433,7 +4411,7 @@ void Challenge::ScaryPotterMalletPot(GridItem* theScaryPot)
 	mChallengeGridY = theScaryPot->mGridY;
 	int aXPos = mBoard->GridToPixelX(theScaryPot->mGridX, theScaryPot->mGridY);
 	int aYPos = mBoard->GridToPixelY(theScaryPot->mGridX, theScaryPot->mGridY);
-	Reanimation* aMalletReanim = mApp->AddReanimation(aXPos, aYPos, RENDER_LAYER_TOP, REANIM_HAMMER, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+	Reanimation* aMalletReanim = mApp->AddReanimation(aXPos, aYPos, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), REANIM_HAMMER, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 	// 1073 0042C432 selects the real anim_open_pot track, not a missing-name fallback.
 	aMalletReanim->PlayReanim(ReanimTrackId::anim_open_pot, REANIM_PLAY_ONCE_AND_HOLD, 0, 40.0f);
 	mReanimChallenge = mApp->ReanimationGetID(aMalletReanim);
@@ -4553,7 +4531,7 @@ void Challenge::ScaryPotterOpenPot(GridItem* theScaryPot)
 		theScaryPot->mGridItemState == GRIDITEM_STATE_SCARY_POT_LEAF ? PARTICLE_VASE_SHATTER_LEAF :
 		theScaryPot->mGridItemState == GRIDITEM_STATE_SCARY_POT_ZOMBIE ? PARTICLE_VASE_SHATTER_ZOMBIE :
 		PARTICLE_VASE_SHATTER;
-	mApp->AddTodParticle(aXPos + 20, aYPos, RENDER_LAYER_GROUND, anEffect, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+	mApp->AddTodParticle(aXPos + 20, aYPos, BoardDrawPlacement::GroundRow(0, 0), anEffect, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 }
 
 //0x429DB0
@@ -4626,7 +4604,7 @@ void Challenge::PuzzleNextStageClear()
 	mSurvivalStage++;
 	mBoard->ClearAdviceImmediately();
 	mBoard->mLevelAwardSpawned = false;
-	mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, RENDER_LAYER_TOP, PARTICLE_SCREEN_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+	mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), PARTICLE_SCREEN_FLASH, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 }
 
 //0x42A040
@@ -4673,7 +4651,7 @@ void Challenge::IZombiePlaceZombie(ZombieType theZombieType, int theGridX, int t
 		aZombie->SetRow(theGridY);
 		{ aZombie->mX = (mBoard->GridToPixelX(theGridX, theGridY)); aZombie->mRootBindingGeneration = 0; }
 		aZombie->mY = (aZombie->GetPosYBasedOnRow(theGridY));
-		aZombie->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_GRAVE_STONE, theGridY, 7);
+		aZombie->mBungeeDrawPhase = BungeeDrawPhase::Grave;
 	}
 	else
 	{
@@ -4967,11 +4945,7 @@ void Challenge::IZombieInitLevel()
 	mChallengeScore = 0;
 	for (int aRow = 0; aRow < I_ZOMBIE_WINNING_SCORE; aRow++)
 	{
-		GridItem* aBrain = mBoard->mGridItems.DataArrayAlloc();
-		aBrain->mGridItemType = GRIDITEM_IZOMBIE_BRAIN;
-		aBrain->mGridX = 0;
-		aBrain->mGridY = aRow;
-		aBrain->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_PLANT, aRow, 0);
+		GridItem* aBrain = mBoard->AddGridItem(GRIDITEM_IZOMBIE_BRAIN, 0, aRow);
 		aBrain->mBrainHealth = 70;
 		aBrain->mPosX = mBoard->GridToPixelX(0, aRow) - 40;
 		aBrain->mPosY = mBoard->GridToPixelY(0, aRow) + 40;
@@ -5321,7 +5295,6 @@ void Challenge::IZombiePlantDropRemainingSun(Plant* thePlant)
 //0x42BA30
 void Challenge::IZombieSquishBrain(GridItem* theBrain)
 {
-	theBrain->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_GRAVE_STONE, theBrain->mGridY, 0);
 	theBrain->mGridItemState = GRIDITEM_STATE_BRAIN_SQUISHED;
 	theBrain->mStateEndTimeNs = static_cast<std::int64_t>(mBoard->mLevelTimeNs)+5'000'000'000;
 	theBrain->mApp->PlayFoley(FOLEY_SQUISH);
@@ -5370,13 +5343,9 @@ void Challenge::SquirrelStart()
 		TodWeightedGridArray* aGrid = TodPickFromWeightedGridArray(aPicks, aPicksCount);
 		aGrid->mWeight = 0;
 
-		GridItem* aSquirrel = mBoard->mGridItems.DataArrayAlloc();
-		aSquirrel->mGridItemType = GRIDITEM_SQUIRREL;
+		GridItem* aSquirrel = mBoard->AddGridItem(GRIDITEM_SQUIRREL, aGrid->mX, aGrid->mY);
 		aSquirrel->mGridItemState = GRIDITEM_STATE_SQUIRREL_WAITING;
-		aSquirrel->mGridX = aGrid->mX;
-		aSquirrel->mGridY = aGrid->mY;
 		aSquirrel->mStateEndTimeNs = static_cast<std::int64_t>(mBoard->mLevelTimeNs)+static_cast<std::int64_t>(RandRangeInt(100, 500))*10'000'000;
-		aSquirrel->mRenderOrder = mBoard->MakeRenderOrder(RENDER_LAYER_GRAVE_STONE, aSquirrel->mGridY, 1);
 	}
 
 	for (int i = 0; i < aPicksCount; i++)
@@ -5388,12 +5357,8 @@ void Challenge::SquirrelStart()
 	}
 
 	TodWeightedGridArray* aGrid = TodPickFromWeightedGridArray(aPicks, aPicksCount);
-	GridItem* aSquirrel = mBoard->mGridItems.DataArrayAlloc();
-	aSquirrel->mGridItemType = GRIDITEM_SQUIRREL;
+	GridItem* aSquirrel = mBoard->AddGridItem(GRIDITEM_SQUIRREL, aGrid->mX, aGrid->mY);
 	aSquirrel->mGridItemState = GRIDITEM_STATE_SQUIRREL_ZOMBIE;
-	aSquirrel->mGridX = aGrid->mX;
-	aSquirrel->mGridY = aGrid->mY;
-	aSquirrel->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_GRAVE_STONE, aGrid->mY, 1);
 }
 
 //0x42BCB0
@@ -5407,7 +5372,7 @@ void Challenge::SquirrelChew(GridItem* theSquirrel)
 	{
 		float aPosX = mBoard->GridToPixelX(theSquirrel->mGridX, theSquirrel->mGridY);
 		float aPosY = mBoard->GridToPixelY(theSquirrel->mGridX, theSquirrel->mGridY);
-		mApp->AddTodParticle(aPosX + 40, aPosY + 40, aPlant->mRenderOrder + 1, PARTICLE_WALLNUT_EAT_SMALL, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+		mApp->AddTodParticle(aPosX + 40, aPosY + 40, aPlant->DrawPlacement().Shifted(1), PARTICLE_WALLNUT_EAT_SMALL, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 
 		if (std::max<std::int64_t>(0, aPlant->mEatenFlashEndTimeNs - static_cast<std::int64_t>(aPlant->mBoard->mLevelTimeNs)) <= 250000000LL)
 			aPlant->mEatenFlashEndTimeNs = static_cast<std::int64_t>(aPlant->mBoard->mLevelTimeNs) + 250000000LL;
@@ -5470,9 +5435,7 @@ void Challenge::SquirrelFound(GridItem* theSquirrel)
 				aGrid->mY < theSquirrel->mGridY ? GRIDITEM_STATE_SQUIRREL_RUNNING_UP : GRIDITEM_STATE_SQUIRREL_RUNNING_DOWN;
 
 			theSquirrel->mStateEndTimeNs = static_cast<std::int64_t>(mBoard->mLevelTimeNs)+500'000'000;
-			theSquirrel->mGridX = aGrid->mX;
-			theSquirrel->mGridY = aGrid->mY;
-			theSquirrel->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_GRAVE_STONE, aGrid->mY, 1);
+			mBoard->MoveGridItem(*theSquirrel, aGrid->mX, aGrid->mY);
 		}
 		else
 		{
@@ -5556,7 +5519,7 @@ void Challenge::UpdateRain()
 	{
 		float aPosX = RandRangeFloat(40.0f, 740.0f);
 		float aPosY = RandRangeFloat(90.0f, 240.0f);
-		Reanimation* aSplashReanim = mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_SPLASH, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+		Reanimation* aSplashReanim = mApp->AddReanimation(aPosX, aPosY, BoardDrawPlacement::GroundRow(0, 0), REANIM_RAIN_SPLASH, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(100, 200));
 		float aScale = RandRangeFloat(0.7f, 1.2f);
 		aSplashReanim->mOverlayMatrix.m00 = aScale;
@@ -5564,7 +5527,7 @@ void Challenge::UpdateRain()
 
 		aPosX = RandRangeFloat(40.0f, 740.0f);
 		aPosY = RandRangeFloat(290.0f, 410.0f);
-		Reanimation* aCircleReanim = mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_CIRCLE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+		Reanimation* aCircleReanim = mApp->AddReanimation(aPosX, aPosY, BoardDrawPlacement::GroundRow(0, 0), REANIM_RAIN_CIRCLE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 		(void)aCircleReanim; // unused
 		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(50, 150));
 		aScale = RandRangeFloat(0.7f, 1.1f);
@@ -5573,7 +5536,7 @@ void Challenge::UpdateRain()
 
 		aPosX = RandRangeFloat(40.0f, 740.0f);
 		aPosY = RandRangeFloat(450.0f, 580.0f);
-		Reanimation* aRainReanim = mApp->AddReanimation(aPosX, aPosY, RENDER_LAYER_GROUND, REANIM_RAIN_SPLASH, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+		Reanimation* aRainReanim = mApp->AddReanimation(aPosX, aPosY, BoardDrawPlacement::GroundRow(0, 0), REANIM_RAIN_SPLASH, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 		(void)aRainReanim; // unused
 		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(100, 200));
 		aScale = RandRangeFloat(0.7f, 1.2f);
@@ -5767,8 +5730,8 @@ void Challenge::TreeOfWisdomDraw(Graphics* g)
 void Challenge::TreeOfWisdomInit()
 {
 	ReanimatorEnsureDefinitionLoaded(REANIM_TREEOFWISDOM, true);
-	Reanimation* aReanimTree = mApp->AddReanimation(0.5f, 0.5f, 0, REANIM_TREEOFWISDOM, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-	aReanimTree->mIsAttachment = true;
+	Reanimation* aReanimTree = mApp->AddReanimation(0.5f, 0.5f, BoardDrawPlacement::BeforeBackdrop(), REANIM_TREEOFWISDOM, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+	aReanimTree->SetAttachment(true);
 	aReanimTree->AssignRenderGroupToRange(ReanimTrackRanges::bg, 1);
 	aReanimTree->AssignRenderGroupToRange(ReanimTrackRanges::tree, 2);
 	aReanimTree->AssignRenderGroupToRange(ReanimTrackRanges::grass, 3);
@@ -5790,7 +5753,7 @@ void Challenge::TreeOfWisdomInit()
 			ReanimTrackId::Cloud1, ReanimTrackId::Cloud2, ReanimTrackId::Cloud3,
 			ReanimTrackId::Cloud4, ReanimTrackId::Cloud5, ReanimTrackId::Cloud6,
 			ReanimTrackId::Cloud7};
-		Reanimation* aReanimCloud = mApp->AddReanimation(0, 0, 0, REANIM_TREEOFWISDOM_CLOUDS, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+		Reanimation* aReanimCloud = mApp->AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), REANIM_TREEOFWISDOM_CLOUDS, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 		aReanimCloud->PlayReanim(aCloudLayers[i], REANIM_PLAY_ONCE_AND_HOLD, 0, 0);
 		mReanimClouds[i] = mApp->ReanimationGetID(aReanimCloud);
 
@@ -5844,14 +5807,10 @@ void Challenge::TreeOfWisdomGrow()
 //0x42D360
 void Challenge::TreeOfWisdomFertilize()
 {
-	GridItem* aTreeFood = mBoard->mGridItems.DataArrayAlloc();
+	GridItem* aTreeFood = mBoard->AddGridItem(GRIDITEM_ZEN_TOOL, 0, 0);
 	aTreeFood->mPosX = 340.0f;
 	aTreeFood->mPosY = 300.0f;
-	aTreeFood->mGridItemType = GRIDITEM_ZEN_TOOL;
-	aTreeFood->mGridX = 0;
-	aTreeFood->mGridY = 0;
-	aTreeFood->mRenderOrder = Board::MakeRenderOrder(RENDER_LAYER_ABOVE_UI, 0, 0);
-	Reanimation* aReanim = mApp->AddReanimation(340.0f, 300.0f, 0, REANIM_TREEOFWISDOM_TREEFOOD, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+	Reanimation* aReanim = mApp->AddReanimation(340.0f, 300.0f, BoardDrawPlacement::BeforeBackdrop(), REANIM_TREEOFWISDOM_TREEFOOD, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 	// Tree food is a GridItem too: retail advances it in both the effect
 	// pool and GridItem::Update. Encode those two passes in its playback rate.
 	aReanim->ApplyRate(aReanim->mAnimRate * 2.0f);

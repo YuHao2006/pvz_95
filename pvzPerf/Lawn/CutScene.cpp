@@ -175,7 +175,7 @@ void CutScene::PlaceAZombie(ZombieType theZombieType, int theGridX, int theGridY
 	}
 
 	// 1073 0043C389: previews use logical row 0; theGridY only places the sprite.
-	Zombie* aZombie = mBoard->AddZombieInRow(theZombieType, 0, -2);
+	Zombie* aZombie = mBoard->AddZombieInRow(theZombieType, 0, Zombie::ZOMBIE_WAVE_CUTSCENE);
 	TOD_ASSERT(aZombie);
 	{ aZombie->mX = (theGridX * 56 + 830); aZombie->mRootBindingGeneration = 0; }
 	aZombie->mY = (theGridY * 90 + 70);
@@ -217,22 +217,26 @@ void CutScene::PlaceAZombie(ZombieType theZombieType, int theGridX, int theGridY
 		aZombie->mY += (Rand(15));  //RandRangeInt(0, 14);
 		{ aZombie->mX += (Rand(15)); aZombie->mRootBindingGeneration = 0; }  //RandRangeInt(0, 14);
 	}
-	aZombie->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN, 0, (theGridX % 2) * 2 + theGridY * 4);
+	const int aStreetOrder = theGridY * 2 + theGridX % 2;
+	if (static_cast<unsigned>(aStreetOrder) <= static_cast<unsigned>(ZombieSceneDrawSlot::StreetLast))
+		aZombie->mSceneDrawSlot = static_cast<ZombieSceneDrawSlot>(aStreetOrder);
 
 	if (theZombieType == ZombieType::ZOMBIE_BUNGEE)
 	{
-		aZombie->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, 0, 0);
+		aZombie->mBungeeDrawPhase = BungeeDrawPhase::StreetPreview;
+		aZombie->mSceneDrawSlot = ZombieSceneDrawSlot::None;
 		aZombie->mRow = 0;
 		{ aZombie->mX = (theGridX * 50.0f + 950.0f); aZombie->mRootBindingGeneration = 0; }
 		aZombie->mY = (50.0f);
 	}
 	else if (theZombieType == ZombieType::ZOMBIE_BOBSLED)
 	{
-		aZombie->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN, 0, 1000);
+		aZombie->mSceneDrawSlot = ZombieSceneDrawSlot::StreetBobsled;
 		aZombie->mRow = 0;
 		{ aZombie->mX = (1105.0f); aZombie->mRootBindingGeneration = 0; }
 		aZombie->mY = (480.0f);
 	}
+	mBoard->RefreshZombieSpecialDraw(*aZombie);
 }
 
 //0x4393D0
@@ -1357,22 +1361,22 @@ void CutScene::AnimateBoard()
 			mApp->PlayFoley(FoleyType::FOLEY_DIGGER);
 			if (mBoard->mLevel == 1)
 			{
-				mApp->AddReanimation(0, 0, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-				AddVisualParticle(35, 348, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(0, 0, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+				AddVisualParticle(35, 348, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 2), ParticleEffect::PARTICLE_SOD_ROLL);
 			}
 			else if (mBoard->mLevel == 2)
 			{
-				mApp->AddReanimation(0, -102, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-				mApp->AddReanimation(0, 111, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-				AddVisualParticle(35, 246, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
-				AddVisualParticle(35, 459, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(0, -102, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+				mApp->AddReanimation(0, 111, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+				AddVisualParticle(35, 246, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 2), ParticleEffect::PARTICLE_SOD_ROLL);
+				AddVisualParticle(35, 459, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 2), ParticleEffect::PARTICLE_SOD_ROLL);
 			}
 			else if (mBoard->mLevel == 4)
 			{
-				mApp->AddReanimation(-3, -198, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-				mApp->AddReanimation(-3, 203, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-				AddVisualParticle(32, 150, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
-				AddVisualParticle(32, 511, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1), ParticleEffect::PARTICLE_SOD_ROLL);
+				mApp->AddReanimation(-3, -198, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+				mApp->AddReanimation(-3, 203, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ReanimationType::REANIM_SODROLL, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+				AddVisualParticle(32, 150, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 2), ParticleEffect::PARTICLE_SOD_ROLL);
+				AddVisualParticle(32, 511, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 2), ParticleEffect::PARTICLE_SOD_ROLL);
 			}
 		}
 
@@ -1461,7 +1465,7 @@ void CutScene::AnimateBoard()
 	int aTimeReadySetPlant = TimeReadySetPlantStart + mLawnMowerTime + mSodTime + mCrazyDaveTime + mFogTime + mBossTime;
 	if (mReadySetPlantTime > 0 && mCutsceneTime == aTimeReadySetPlant)
 	{
-		mApp->AddReanimation(400, 324, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0), ReanimationType::REANIM_READYSETPLANT, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+		mApp->AddReanimation(400, 324, BoardDrawPlacement::OnScreen(ScreenDrawPass::AfterFade), ReanimationType::REANIM_READYSETPLANT, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 		mApp->PlaySample(SOUND_READYSETPLANT);
 		if (!mApp->IsFinalBossLevel())
 		{
@@ -1536,12 +1540,12 @@ bool CutScene::IsShowingCrazyDave()
 	return mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && (mCrazyDaveTime > 0 && mCutsceneTime < TimePanRightEnd + mCrazyDaveTime);
 }
 
-TodParticleSystem* CutScene::AddVisualParticle(float x, float y, int renderOrder, ParticleEffect effect)
+TodParticleSystem* CutScene::AddVisualParticle(float x, float y, BoardDrawPlacement thePlacement, ParticleEffect effect)
 {
-    auto* particle=mApp->AddTodParticle(x,y,renderOrder,effect,
+    auto* particle=mApp->AddTodParticle(x,y,thePlacement,effect,
         mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
     if (particle) {
-        particle->mIsAttachment=true; // UpdateVisualParticles is its sole update owner.
+        particle->SetCutsceneAttachment(); // UpdateVisualParticles owns its update.
         mVisualParticleIDs.push_back(mApp->ParticleGetID(particle));
     }
     return particle;
@@ -1714,10 +1718,10 @@ void CutScene::UpdateZombiesWon()
 	if (mCutsceneTime == LostTimeBrainGraphicStart)
 	{
 		ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIES_WON, true);
-		int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0);
+		auto aPlacement = BoardDrawPlacement::OnScreen(ScreenDrawPass::AfterFade);
 		Reanimation* aReanimation = mApp->AddReanimation(
 			ZombiesWonLayout::CanvasX(aView.mX, aView.mWidth, mBoard->mX),
-			0, aRenderPosition, ReanimationType::REANIM_ZOMBIES_WON, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+			0, aPlacement, ReanimationType::REANIM_ZOMBIES_WON, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 		aReanimation->ApplyRate(12.0f);
 		aReanimation->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD);
 		aReanimation->GetTrackInstanceByName(ReanimTrackId::fullscreen)->mTrackColor = Color::Black;
@@ -2011,9 +2015,10 @@ void CutScene::ClearUpsellBoard()
 	                                   // 死亡摘除错位搬移 → 续走死循环，shadow 对拍 bucket=9 pool=4 定罪）
 	mBoard->mPlants.DataArrayFreeAll();
 	mBoard->RebuildPlantCellBucket();  // 格桶：池清空后桶必须同步清
-	mBoard->mCoins.DataArrayFreeAll();
+	mBoard->ClearCoins();
 	mBoard->mProjectiles.DataArrayFreeAll();
-	mBoard->mGridItems.DataArrayFreeAll();
+    mBoard->RebuildProjectileDrawOrder();
+	mBoard->ClearGridItems();
 	mBoard->mLawnMowers.DataArrayFreeAll();
 
 	TodParticleSystem* aParticle = nullptr;
@@ -2399,8 +2404,8 @@ void CutScene::UpdateIntro()
 	}
 	if (mCutsceneTime == TimeIntro_LogoEnd)
 	{
-		int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0);
-		AddVisualParticle(400, 300, aRenderPosition, ParticleEffect::PARTICLE_SCREEN_FLASH);
+		auto aPlacement = BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1);
+		AddVisualParticle(400, 300, aPlacement, ParticleEffect::PARTICLE_SCREEN_FLASH);
 
 		mApp->mMuteSoundsForCutscene = false;
 		mApp->PlaySample(SOUND_HUGE_WAVE);

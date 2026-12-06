@@ -1,4 +1,5 @@
 #include "RenderInterface.h"
+#include "GpuTexturedQuad.h"
 #include "DDInterface.h"
 #include "Graphics.h"
 #include "misc/AutoCrit.h"
@@ -502,6 +503,17 @@ static void SubmitTextureQuad(const SexyVector2 (&points)[4], const TextureRegio
 	if (!gGpuRenderer || (clip && (clip->mWidth <= 0 || clip->mHeight <= 0))) return;
 	// Decode the uniform tint once, preserving the existing packed-color semantics.
 	const DWORD packed = RGBA_MAKE(color.mRed, color.mGreen, color.mBlue, color.mAlpha);
+#if (defined(PVZ_GPU_VULKAN) && !defined(PVZ_VULKAN_LEGACY) && !defined(PVZ_VULKAN_SPRITE_EXPERIMENT)) || \
+    defined(PVZ_GPU_METAL) || defined(PVZ_GPU_OPENGL) || defined(PVZ_GPU_WEBGL) || defined(PVZ_GPU_WEBGPU)
+	const auto blend = gGpuCurrentDrawMode == 1 ? GpuBlend::Additive :
+		gGpuCurrentDrawMode == 2 ? GpuBlend::Opaque : GpuBlend::Normal;
+	GpuClip nativeClip{};
+	if (clip) nativeClip = {clip->mX,clip->mY,clip->mWidth,clip->mHeight};
+	const uint32_t sampler = (linearFilter ? 1u : 0u) | (RenderInterface::sSamplerAddressWrap ? 2u : 0u);
+	const GpuTexturedQuad quad{points, source.mU0, source.mV0, source.mU1, source.mV1,
+		packed, CombinedImageSamplingFlags(), sampler};
+	gGpuRenderer->SubmitTexturedQuad(quad, texture, blend, clip ? &nativeClip : nullptr);
+#else
 	const float red = ((packed >> 16) & 0xff) / 255.0f;
 	const float green = ((packed >> 8) & 0xff) / 255.0f;
 	const float blue = (packed & 0xff) / 255.0f;
@@ -533,6 +545,7 @@ static void SubmitTextureQuad(const SexyVector2 (&points)[4], const TextureRegio
 		blend,clip ? &nativeClip : nullptr);
 #else
 	SubmitNativeTriangles(vertices,texture,linearFilter,-1,clip);
+#endif
 #endif
 }
 

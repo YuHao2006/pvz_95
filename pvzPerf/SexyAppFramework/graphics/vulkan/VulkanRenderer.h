@@ -20,6 +20,7 @@ namespace Sexy {
 using VulkanVertex = GpuVertex;
 using VulkanBlend = GpuBlend;
 struct VulkanTexture;
+struct GpuTexturedQuad;
 using VulkanFontGlyph = GpuFontGlyph;
 using VulkanImageOperation = GpuImageOperation;
 using VulkanImageProcessing = GpuImageProcessing;
@@ -162,6 +163,10 @@ public:
     // Native uint16 indexed runs also accept ordinary triangles without reordering.
     void SubmitQuads(std::span<const VulkanVertex> vertices,VulkanTexture* texture,
         bool linear,bool wrap,VulkanBlend blend,const VulkanClip* clip = nullptr);
+
+#if !defined(PVZ_VULKAN_LEGACY) && !defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
+    void SubmitTexturedQuad(const GpuTexturedQuad&, VulkanTexture*, VulkanBlend, const VulkanClip*);
+#endif
     void SubmitPool(VulkanTexture* texture, const GpuPoolParams& params);
     void SavePipelineCache();
     // Nearest/clamp mask sampling, integer byte coverage -> alpha in the GPU,

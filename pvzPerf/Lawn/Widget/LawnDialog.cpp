@@ -442,9 +442,9 @@ void ReanimationWidget::AddReanimation(float x, float y, ReanimationType theRean
     mPosY = y;
     const auto aNowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
-    mReanim = mApp->mEffectSystem->mReanimationHolder->AllocReanimation(x, y, 0, theReanimationType, aNowNs);
+    mReanim = mApp->mEffectSystem->mReanimationHolder->AllocReanimation(x, y, BoardDrawPlacement::BeforeBackdrop(), theReanimationType, aNowNs);
     mReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
-    mReanim->mIsAttachment = true;
+    mReanim->SetAttachment(true);
     if (mReanim->TrackExists(ReanimTrackId::anim_idle))
         mReanim->SetFramesForLayer(ReanimTrackId::anim_idle);
 

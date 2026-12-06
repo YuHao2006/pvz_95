@@ -43,7 +43,7 @@ inline void Initialize(Coin& coin, LawnApp& app, Board& board, CoinMotion motion
     coin.mBoard = &board;
     coin.mX = coin.mY = 0;
     coin.mVisible = true;
-    coin.mRow = coin.mRenderOrder = 0;
+    coin.mRow = 0;
     coin.mType = CoinType::COIN_SUN;
     coin.mCoinMotion = motion;
     coin.mPosX = 310.125f; coin.mPosY = 100.25f;

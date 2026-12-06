@@ -1,4 +1,5 @@
 #pragma once
+#include "GameConstants.h"
 #include "misc/TimeCounter.h"
 #include "ConstEnums.h"
 #include "Sexy.TodLib/DataArray.h"
@@ -11,11 +12,15 @@
 #include "Coin.h"
 #include "LawnMower.h"
 #include "GridItem.h"
+#include <algorithm>
+#include <span>
+#include <vector>
 
 using namespace Sexy;
 
 constexpr int MAX_GRID_SIZE_X = 9;
-constexpr int MAX_GRID_SIZE_Y = 6;
+inline constexpr int kLadderDrawOffset = 800;
+
 // 植物池容量（2026-10-03 用户指令 constexpr 化，原 1024）：合法盘面上限
 // 9x6x4=216，256 留余量；改版扩容单点改此处——池内存与格桶 next 表随之。
 constexpr int PLANT_POOL_CAPACITY = 256;
@@ -25,12 +30,15 @@ static_assert(PLANT_POOL_CAPACITY >= MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y * 4,
 // 僵尸池容量（2026-10-04 收编 Board.cpp DataArrayInitialize 字面量，原值
 // 1024）：dat64 整池镜像语义不动；行段桶表尺寸随之（改版扩容单点改）。
 constexpr int ZOMBIE_POOL_CAPACITY = 1024;
+constexpr unsigned PROJECTILE_POOL_CAPACITY = 1024;
+constexpr unsigned COIN_POOL_CAPACITY = 1024;
+constexpr unsigned LAWNMOWER_POOL_CAPACITY = 32;
+constexpr unsigned GRID_ITEM_POOL_CAPACITY = 128;
 #define MAX_ZOMBIES_IN_WAVE 50
 #define MAX_ZOMBIE_WAVES 100
 // 原为无括号表达式宏（优先级隐患），转 constexpr
 constexpr int MAX_GRAVE_STONES = MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y;
 #define MAX_POOL_GRID_SIZE 10
-#define MAX_RENDER_ITEMS 2048
 #define PROGRESS_METER_COUNTER 150
 
 class LawnApp;
@@ -60,28 +68,6 @@ class HitResult
 public:
 	void*							mObject;
 	GameObjectType					mObjectType;
-};
-
-class RenderItem
-{
-public:
-	RenderObjectType				mRenderObjectType;
-	int								mZPos;
-	union
-	{
-		GameObject*					mGameObject;
-		Plant*						mPlant;
-		Zombie*						mZombie;
-		Coin*						mCoin;
-		Projectile*					mProjectile;
-		CursorPreview*				mCursorPreview;
-		TodParticleSystem*			mParticleSytem;
-		Reanimation*				mReanimation;
-		GridItem*					mGridItem;
-		LawnMower*					mMower;
-		BossPart					mBossPart;
-		int							mBoardGridY;
-	};
 };
 
 struct ZombiePicker
@@ -122,6 +108,132 @@ struct BungeeDropGrid
 
 class Board : public Widget, public ButtonListener
 {
+    template<typename Draw>
+    struct OrderedDrawCache
+    {
+        std::vector<Draw> mSource;
+        std::vector<Draw> mSorted;
+
+        void Collect(std::size_t& theCount, bool& theChanged, Draw aDraw)
+        {
+            if (theCount == mSource.size())
+            {
+                mSource.push_back(aDraw);
+                theChanged = true;
+            }
+            else if (mSource[theCount] != aDraw)
+            {
+                mSource[theCount] = aDraw;
+                theChanged = true;
+            }
+            ++theCount;
+        }
+
+        void Rebuild(std::size_t theCount)
+        {
+            mSource.resize(theCount);
+            mSorted.assign(mSource.begin(), mSource.end());
+            std::sort(mSorted.begin(), mSorted.end());
+        }
+    };
+    static_assert(LAWNMOWER_POOL_CAPACITY <= 65536 && COIN_POOL_CAPACITY <= 65536 && GRID_ITEM_POOL_CAPACITY <= UINT16_MAX);
+    static_assert(ZOMBIE_POOL_CAPACITY <= 65536);
+
+    enum class ForegroundSource : std::uint8_t
+    {
+        Plant, PlantNeed, GridItem, StinkyHint, Particle, Animation, Sleep, ProjectileShadow, Coin,
+        Zombie, RaisedArmor, CursorPreview, FormingBossBall, BossSpitBurst,
+        LawnMower, BungeeTarget, ImpactParticle, ImpactAnimation, RollingBossBall,
+        BossBackLeg, BossFrontLeg, BossMain, BossBackArm, HouseDoorMask,
+        GroundIce, GroundShadows, ZombieShadow, Projectile, Count
+    };
+    static constexpr auto PLANT_FOREGROUND_CACHED_SOURCES = static_cast<unsigned>(ForegroundSource::Coin);
+    static constexpr auto SCREEN_FOREGROUND_CACHED_SOURCES = static_cast<unsigned>(ForegroundSource::Projectile);
+    template<typename Position, bool HasPriority = false>
+    struct ForegroundDraw
+    {
+        static constexpr bool kHasPriority = HasPriority;
+        Position mPosition;
+        std::uint16_t mSlot;
+
+        bool operator==(const ForegroundDraw&) const = default;
+        bool operator<(const ForegroundDraw& theOther) const
+        {
+            return mPosition < theOther.mPosition ||
+                (mPosition == theOther.mPosition && mSlot < theOther.mSlot);
+        }
+    };
+    using PlantForegroundDraw = ForegroundDraw<std::uint16_t>;
+    using PostFlightForegroundDraw = ForegroundDraw<std::uint16_t, true>;
+    using ScreenForegroundDraw = ForegroundDraw<int, true>;
+    using BoundaryDraw = ForegroundDraw<int>;
+    std::array<std::vector<BoundaryDraw>, kBoardBoundaryPassCount> mBoundaryProjectiles;
+    std::array<std::array<OrderedDrawCache<BoundaryDraw>, SCREEN_FOREGROUND_CACHED_SOURCES>, kBoardBoundaryPassCount>
+        mBoundaryDraws;
+    std::array<unsigned, kBoardBoundaryPassCount> mBoundarySources{};
+    struct IrregularProjectileShadow
+    {
+        std::uint16_t mSlot;
+        BoardDrawPlacement mPlacement;
+        bool operator<(const IrregularProjectileShadow& theOther) const { return mSlot < theOther.mSlot; }
+    };
+    std::vector<IrregularProjectileShadow> mIrregularProjectileShadows;
+    using GroundDraw = ForegroundDraw<std::uint16_t, true>;
+    std::array<std::vector<GroundDraw>, GroundDrawPosition::kPassCount> mGroundProjectiles;
+    std::array<std::array<OrderedDrawCache<GroundDraw>, SCREEN_FOREGROUND_CACHED_SOURCES>, GroundDrawPosition::kPassCount>
+        mGroundDraws;
+    std::array<unsigned, GroundDrawPosition::kPassCount> mGroundSources{};
+    using LawnApproachDraw = ForegroundDraw<std::uint16_t, true>;
+    std::array<std::vector<LawnApproachDraw>, MAX_GRID_SIZE_Y> mApproachProjectileSlots;
+    std::array<std::array<OrderedDrawCache<LawnApproachDraw>, SCREEN_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y>
+        mApproachDraws;
+    std::array<unsigned, MAX_GRID_SIZE_Y> mApproachSources{};
+    using ZombieForegroundDraw = ForegroundDraw<std::uint16_t, true>;
+    std::array<std::vector<ZombieForegroundDraw>, MAX_GRID_SIZE_Y> mZombieForegroundProjectileSlots;
+    std::array<std::array<OrderedDrawCache<ZombieForegroundDraw>, SCREEN_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y>
+        mZombieForegroundDraws;
+    std::array<unsigned, MAX_GRID_SIZE_Y> mZombieForegroundSources{};
+    std::array<std::vector<PostFlightForegroundDraw>, MAX_GRID_SIZE_Y> mPostFlightProjectileSlots;
+    std::array<std::array<OrderedDrawCache<PostFlightForegroundDraw>, SCREEN_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y>
+        mPostFlightDraws;
+    std::array<unsigned, MAX_GRID_SIZE_Y> mPostFlightSources{};
+    std::array<std::vector<ScreenForegroundDraw>, kScreenDrawPassCount> mScreenProjectileSlots;
+    std::array<std::array<OrderedDrawCache<ScreenForegroundDraw>, SCREEN_FOREGROUND_CACHED_SOURCES>, kScreenDrawPassCount> mScreenForegroundDraws;
+    std::array<unsigned, kScreenDrawPassCount> mScreenForegroundSources{};
+    std::array<std::vector<std::uint16_t>, static_cast<unsigned>(CoinDrawPhase::Count)> mCoinDrawSlots;
+    void SetCoinDrawSlot(const Coin& theCoin, bool thePresent);
+    friend class Coin;
+    std::array<std::vector<PlantForegroundDraw>, MAX_GRID_SIZE_Y> mPlantLaunchProjectileSlots;
+    std::array<std::array<OrderedDrawCache<PlantForegroundDraw>, PLANT_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y>
+        mPlantForegroundDraws;
+    std::array<unsigned, MAX_GRID_SIZE_Y> mPlantForegroundSources{};
+
+    std::array<std::vector<std::uint16_t>, MAX_GRID_SIZE_Y> mProjectileShadowSlots;
+    std::array<std::vector<std::uint16_t>, MAX_GRID_SIZE_Y> mProjectileFlightSlots;
+    // Authored launch orders and off-board shadows still use the legacy merge.
+    std::vector<std::uint16_t> mPendingUmbrellaOverflow;
+    std::vector<std::uint16_t> mRaisedArmorOverflow;
+    // Cell heads and links store pool slots directly. Empty and end are -1.
+    std::array<std::array<std::int16_t, MAX_GRID_SIZE_X>, MAX_GRID_SIZE_Y> mGridItemCellHeads{};
+    std::array<std::int16_t, GRID_ITEM_POOL_CAPACITY> mGridItemCellNext{};
+    std::array<std::array<bool, MAX_GRID_SIZE_X>, MAX_GRID_SIZE_Y> mCellHasLadder{};
+    // Keep whole-board traversal in pool-slot order, including off-lawn items.
+    static_assert(GRID_ITEM_POOL_CAPACITY <= 32768);
+    std::array<std::uint16_t, GRID_ITEM_POOL_CAPACITY> mOccupiedGridItemSlots{};
+    std::array<std::int16_t, GRID_ITEM_POOL_CAPACITY> mGridItemSlotPositions{};
+    unsigned mOccupiedGridItemCount = 0;
+    void ResetGridItemIndexes();
+    void AddOccupiedGridItemSlot(unsigned theSlot);
+    GridItem* FindGridItemInCell(GridItemType theType, int theGridX, int theGridY);
+    void SetGridItemCell(const GridItem& theItem, bool thePresent);
+    void RefreshGridLadderFlag(int theGridX, int theGridY);
+    friend class GridItem;
+    std::vector<std::uint16_t> mDelayedDrawOverflow;
+    std::vector<std::uint16_t> mOffLawnCarrierOverflow;
+
+    void SetProjectileBodySlot(ProjectileDrawPlacement thePlacement, std::uint16_t theSlot, bool theVisible);
+    void SetProjectileShadowSlot(int theRow, std::uint16_t theSlot, bool theVisible);
+
 public:
 	inline static bool sShownMoreSunTutorial = false;
     // Runtime-only ownership state; precedes the serialized tail at mPaused.
@@ -270,8 +382,10 @@ public:
 	void							DisplayAdvice(const SexyString& theAdvice, MessageStyle theMessageStyle, AdviceType theHelpIndex);
 	void							StartLevel();
 	Plant*							AddPlant(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
-	Projectile*						AddProjectile(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType);
+	Projectile*						AddProjectile(int theX, int theY, BoardDrawPlacement thePlacement, int theRow, ProjectileType theProjectileType);
 	Coin*							AddCoin(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion);
+    void                            ClearCoins();
+    void                            RebuildCoinDrawOrder();
 	void							RefreshSeedPacketFromCursor();
 	ZombieType						PickGraveRisingZombieType();
 	ZombieType						PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePicker* theZombiePicker);
@@ -365,6 +479,8 @@ public:
 	void							UnregisterPlantCellBucket(Plant* thePlant, int theRow, int theOldCol);
 	void							MovePlantCellBucket(Plant* thePlant, int theOldRow, int theOldCol);
 	void							RebuildPlantCellBucket();
+	void							AddPlantSleepDraw(const Plant& thePlant, const Reanimation& theAnimation);
+	void							RemovePlantSleepDraw(const Plant& thePlant);
 	// 僵尸行段桶（2026-10-04 用户方案，行段形态）：按行聚拢的槽位号升序
 	// 紧凑数组 + Boss 侧数组（原查询 Boss 行偏差归零=跨行候选）+ 槽→行内
 	// 下标反向指针。迭代序 = 原全池扫（升序槽）按行过滤后的序，读侧免决胜
@@ -384,6 +500,10 @@ public:
 	void							RemoveZombieRowBucket(Zombie* theZombie);
 	void							MoveZombieRowBucket(Zombie* theZombie, int theOldRow);
 	void							RebuildZombieRowBucket();
+	void							RefreshZombieSpecialDraw(const Zombie& theZombie);
+	void							RefreshPlantNonCellDraw(const Plant& thePlant);
+    void                            RebuildProjectileDrawOrder();
+    void                            RefreshProjectileDrawOrder(Projectile& theProjectile, ProjectileDrawPlacement theOldPlacement, int theOldRow);
 	/*inline*/ int					CountSunFlowers();
 	int								GetSeedPacketPositionX(int theIndex);
 	void							AddGraveStones(int theGridX, int theCount, MTRand& theLevelRNG);
@@ -411,7 +531,6 @@ public:
 	[[nodiscard]] /*inline*/ Zombie*				ZombieTryToGet(ZombieID theZombieID);
 	void							DrawDebugObjectRects(Graphics* g);
 	void							UpdateIce();
-	/*inline*/ int					GetIceZPos(int theRow);
 	/*inline*/ bool					CanAddBobSled();
 	int								CountUntriggerLawnMowers();
 	bool							IterateZombies(Zombie*& theZombie);
@@ -439,7 +558,6 @@ public:
 	void							PickBackground();
 	void							InitZombieWaves();
 	void							InitSurvivalStage();
-	static /*inline*/ int			MakeRenderOrder(RenderLayer theRenderLayer, int theRow, int theLayerOffset);
 	void							UpdateGame(std::uint64_t theDeltaNs);
 	void							InitZombieWavesForLevel(int theForLevel);
 	unsigned int					SeedNotRecommendedForLevel(SeedType theSeedType);
@@ -457,7 +575,7 @@ public:
 	void							PickSpecialGraveStone();
 	float							GetPosYBasedOnRow(float thePosX, int theRow);
 	void							NextWaveComing();
-	bool							BungeeIsTargetingCell(int theGridX, int theGridY);
+    int                             CollectBungeeTargets(std::array<std::uint16_t, MAX_GRID_SIZE_Y>& theTargetColumns);
 	/*inline*/ int					PlantingPixelToGridX(int theX, int theY, SeedType theSeedType);
 	/*inline*/ int					PlantingPixelToGridY(int theX, int theY, SeedType theSeedType);
 	[[nodiscard]] Plant*							FindUmbrellaPlant(int theGridX, int theGridY);
@@ -493,6 +611,7 @@ public:
 	void							DrawHouseDoorTop(Graphics* g);
 	void							DrawHouseDoorBottom(Graphics* g);
 	Zombie*							GetBossZombie();
+	Zombie*                         FindBossBungeeOwner(ZombieID theBungeeId);
 	bool							HasConveyorBeltSeedBank() const;
 	/*inline*/ bool					StageHasRoof();
 	void							SpawnZombiesFromPool();
@@ -515,10 +634,10 @@ public:
 	int								GetLiveGargantuarCount(); // @Patoke: implemented
 	/*inline*/ int					GetNumWavesPerSurvivalStage();
 	int								GetLevelRandSeed();
-	void							AddBossRenderItem(RenderItem* theRenderList, int& theCurRenderItem, Zombie* theBossZombie);
 	/*inline*/ GridItem*			GetCraterAt(int theGridX, int theGridY);
 	/*inline*/ GridItem*			GetGraveStoneAt(int theGridX, int theGridY);
 	/*inline*/ GridItem*			GetLadderAt(int theGridX, int theGridY);
+	bool                            HasLadderAt(int theGridX, int theGridY);
 	/*inline*/ GridItem*			AddALadder(int theGridX, int theGridY);
 	/*inline*/ GridItem*			AddACrater(int theGridX, int theGridY);
 	void							InitLawnMowers();
@@ -542,6 +661,11 @@ public:
 	/*inline*/ void					ResetFPSStats();
 	int								CountEmptyPotsOrLilies(SeedType theSeedType);
 	GridItem*						GetGridItemAt(GridItemType theGridItemType, int theGridX, int theGridY);
+	GridItem*                       AddGridItem(GridItemType theType, int theGridX, int theGridY);
+	void                            MoveGridItem(GridItem& theItem, int theGridX, int theGridY);
+	void                            FreeGridItem(GridItem* theItem);
+	void                            ClearGridItems();
+	void                            RebuildGridItemCells();
 	bool							ProgressMeterHasFlags();
 	/*inline*/ bool					IsLastStandFinalStage();
 	/*inline*/ int					GetNumWavesPerFlag();
@@ -563,7 +687,7 @@ public:
 	void							SetSukhbirMode(bool theEnableSukhbir);
 	bool							MouseHitTestPlant(int x, int y, HitResult* theHitResult);
 	
-	/*inline*/ Reanimation*			CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder);
+	/*inline*/ Reanimation*			CreateRakeReanim(float theRakeX, float theRakeY);
 	void							CompleteEndLevelSequenceForSaving();
 	void							RemoveZombiesForRepick();
 	int								GetGraveStonesCount();

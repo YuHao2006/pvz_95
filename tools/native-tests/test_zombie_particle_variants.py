@@ -105,7 +105,7 @@ class ZombieParticleVariantTests(unittest.TestCase):
         self.assertLess(head.index("PHASE_ZOMBIE_MOWERED"), head.index("else if (mInPool)"))
         self.assertLess(head.index("PARTICLE_ZOMBIE_NEWSPAPER_HEAD"), head.index("GetZombieHeadParticleVariant"))
         self.assertEqual(head.count("RENDER_GROUP_HIDDEN);"), 7)
-        self.assertIn("aRenderOrder = mRenderOrder - 1;", head)
+        self.assertIn("aPlacement = DrawPlacement().Shifted(-1);", head)
         mustache = head.split("if (mBoard->mMustacheMode", 1)[1].split("if (mBoard->mFutureMode", 1)[0]
         self.assertNotIn("Rand", mustache)
         for style in ("2", "3"):

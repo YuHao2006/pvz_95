@@ -51,7 +51,7 @@ inline constexpr std::array<Sheet, 130> Sheets{{
     {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_indexbuttonhighlight", 2464u, 3996u, 656u, 104u, "e70c755dd7c5598d1b9a8381d21cfe5b2d99af35567ac58b560bc62cddc94287"},
     {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_indexheader", 4u, 3732u, 2408u, 276u, "cc6914bb576de4a6ff1b0afae966ab359d7e69e94305eadec860e27ea408c695"},
     {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_paper", 4u, 352u, 3200u, 1800u, "1ca289964a9bfac2e9f2ff068013eb61fbf352fd5dba560102a5a8fdbf434a32"},
-    {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_plantcard", 3440u, 2276u, 1296u, 1936u, "c03386d98b139abed94e1418823fedada0eeb992d1617f8b0e4751584c3db792"},
+    {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_plantcard", 3440u, 2276u, 1296u, 1936u, "b196bb06b5c192a57b55c3da58b918b545baa6b931ad2ed5677476253af4722d"},
     {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_plantheader", 4u, 3492u, 2696u, 232u, "8b9536df793ec0bd57a0b3c94702827fced637d516ae6fb6906b8859af129e16"},
     {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_zombieblank", 2816u, 3684u, 304u, 304u, "a189cdf4405e8cb25a58bf3e1ddc8206ef09c5dd515c5883da46eaf9fae1b37e"},
     {"compiled/atlases/almanac_ui.atlas.png", "scene:images/almanac_zombiecard", 4744u, 2224u, 1296u, 1988u, "5d9d5a54d7fc76d2340eaa7329512937b91ed7ce023146109dc7959e144c732b"},

@@ -174,7 +174,7 @@ inline void Check(LawnApp& app, Board& board)
             app.mGameMode = mode;
             Sexy::gUpdateIntervalNs = delta;
             Sexy::gUpdateTicks = ticks;
-            for (auto* ladder : ladders) board.mGridItems.DataArrayFree(ladder);
+            for (auto* ladder : ladders) board.FreeGridItem(ladder);
         }
     } restore{app, board, oldMode, oldDelta, oldTicks, ladders};
     for (int column = 0; column < 9; ++column)

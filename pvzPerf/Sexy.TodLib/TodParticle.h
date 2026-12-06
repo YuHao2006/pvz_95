@@ -8,10 +8,13 @@
 #include <atomic>
 #include <memory>
 #include <span>
+#include <vector>
+#include "GameConstants.h"
 #include "DataArray.h"
 #include "DefinitionImageRegion.h"
 #include "graphics/TextureRegion.h"
 #include "misc/SexyVector.h"
+struct BoardDrawPlacement;
 namespace Sexy
 {
 	class Graphics;
@@ -19,6 +22,8 @@ namespace Sexy
 };
 //using namespace std;
 using namespace Sexy;
+
+inline constexpr unsigned int PARTICLE_POOL_CAPACITY = 1024U;
 
 #define MAX_PARTICLES_SIZE 900
 #define MAX_PARTICLE_FIELDS 4
@@ -316,6 +321,9 @@ public:
 
 private:
 	friend struct TodParticleRosterStorage;
+	friend class TodParticleHolder;
+	std::array<std::vector<std::uint16_t>, MAX_GRID_SIZE_Y + 2> mBoardDrawSlots;
+	std::array<std::uint8_t, PARTICLE_POOL_CAPACITY> mBoardDrawGroupBySlot{};
 	std::unique_ptr<TodParticleRosterStorage> mRosterStorage;
 
 public:
@@ -344,9 +352,13 @@ public:
 	TodParticleHolder(const TodParticleHolder&) = delete;
 	TodParticleHolder& operator=(const TodParticleHolder&) = delete;
 
-    TodParticleSystem*				AllocParticleSystemFromDef(float theX, float theY, int theRenderOrder, TodParticleDefinition* theDefinition, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant = 0);
-    TodParticleSystem*				AllocParticleSystem(float theX, float theY, int theRenderOrder, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant = 0);
+    TodParticleSystem*				AllocParticleSystemFromDef(float theX, float theY, BoardDrawPlacement thePlacement, TodParticleDefinition* theDefinition, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant = 0);
+    TodParticleSystem*				AllocParticleSystem(float theX, float theY, BoardDrawPlacement thePlacement, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant = 0);
     /*inline*/ bool					IsOverLoaded();
+    std::span<const std::uint16_t>   BoardDrawSlots() const;
+    std::span<const std::uint16_t>   NutCrumbDrawSlots(unsigned theRow) const;
+    void                            RefreshBoardDrawSlot(const TodParticleSystem& theSystem);
+    void                            RebuildBoardDrawSlots();
 };
 
 
@@ -451,6 +463,14 @@ public:
 	void							DeleteNonCrossFading();
 };
 
+enum class ParticleDrawPhase : std::uint8_t
+{
+    Boundary, Ground, LawnApproach,
+    NutCrumbs, PostFlight,
+    ScreenForeground, ProjectileImpact, BossSpitBurst,
+    PlantForeground, ZombieForeground
+};
+
 class TodParticleSystem
 {
 public:
@@ -460,12 +480,20 @@ public:
     TodParticleHolder*				mParticleHolder;
     bool							mDead;
     bool							mIsAttachment;
-    int								mRenderOrder;
+    bool                            mDrawAsCutsceneParticle = false;
+    ParticleDrawPhase               mBoardDrawPhase = ParticleDrawPhase::Boundary;
+    std::uint8_t                    mBoardDrawRowOrScreenPass = 0;
+    int                             mDrawPosition;
     bool							mDontUpdate;
     std::uint32_t                   mRandomState;
 
 public:
     TodParticleSystem();
+    void                            SetBoardDrawOrder(int theLegacyOrder);
+    void                            SetBoardDrawPlacement(BoardDrawPlacement thePlacement);
+    int                             LegacyPlacementOrder() const;
+    void                            SetAttachment(bool theAttached);
+    void                            SetCutsceneAttachment();
     ~TodParticleSystem();
 
     // ── 发射器名册（紧凑侧表口，2026-10-04 P3）──存裸池槽位号（uint16，
@@ -478,7 +506,7 @@ public:
     bool							EmitterRosterAdd(TodParticleEmitter* theEmitter);
     void							EmitterRosterClear();
 
-    void							TodParticleInitializeFromDef(float theX, float theY, int theRenderOrder, TodParticleDefinition* theDefinition, ParticleEffect theEffectType, std::int64_t nowNs, std::uint32_t theVariant = 0);
+    void							TodParticleInitializeFromDef(float theX, float theY, BoardDrawPlacement thePlacement, TodParticleDefinition* theDefinition, ParticleEffect theEffectType, std::int64_t nowNs, std::uint32_t theVariant = 0);
     void							ParticleSystemDie();
     void							Update(std::uint64_t theDeltaNs, std::int64_t nowNs, std::int64_t previousNowNs);
     void                            RebaseClock(std::int64_t previousNowNs, std::int64_t nowNs);

@@ -10,6 +10,26 @@
 #define NUM_BACKUP_DANCERS 4
 #define NUM_BOSS_BUNGEES 3
 
+enum class BungeeDrawPhase : std::uint8_t { StreetPreview, Grave, Drop, CarryingPlant, Repelled };
+
+enum class ZombieSceneDrawSlot : std::uint8_t
+{
+    StreetFirst = 0,
+    StreetLast = StreetFirst + 9,
+    StreetBobsled,
+    Chimney,
+    HouseEntrance,
+    Count,
+    None = 0xff
+};
+inline constexpr int kZombieHouseEntranceRow = 2;
+
+enum class ZombieEffectPlacement : std::uint8_t
+{
+    BobsledBackSeat, BobsledFirstFollower, BobsledSecondFollower, BobsledDriver,
+    Lawn, Released, DiggerTunnel, LargeActor, ThrownByLargeActor, Boss
+};
+
 constexpr const int ZOMBIE_START_RANDOM_OFFSET = 40;
 constexpr const int BUNGEE_ZOMBIE_HEIGHT = 3000;
 constexpr const int RENDER_GROUP_SHIELD = 1;
@@ -80,6 +100,8 @@ class Reanimation;
 class TodParticleSystem;
 class Zombie : public GameObject
 {
+    // This inherited slot is used by other actor types and is not zombie state.
+
 public:
     enum
     {
@@ -114,6 +136,9 @@ public:
     int                             mUseLadderCol;                              //+0x7C
     int                             mTargetCol;                                 //+0x80
     float                           mAltitude;                                  //+0x84
+    BungeeDrawPhase                 mBungeeDrawPhase = BungeeDrawPhase::Grave;
+    ZombieSceneDrawSlot             mSceneDrawSlot = ZombieSceneDrawSlot::None;
+    ZombieEffectPlacement           mEffectPlacement = ZombieEffectPlacement::Lawn;
     bool                            mHitUmbrella;                               //+0x88
     Rect                            mZombieRect;                                //+0x8C
     Rect                            mZombieAttackRect;                          //+0x9C
@@ -210,7 +235,6 @@ public:
     void                            UpdateZombiePolevaulter(std::int64_t ownerNowNs);
     void                            UpdateZombieDolphinRider(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     void                            PickBungeeZombieTarget(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, int theColumn);
-    int                             CountBungeesTargetingSunFlowers();
     [[nodiscard]] Plant*                          FindPlantTarget(ZombieAttackType theAttackType);
     void                            CheckSquish(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, ZombieAttackType theAttackType);
     void                            RiseFromGrave(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, int theCol, int theRow);
@@ -335,6 +359,9 @@ public:
     static /*inline*/ void          SetupDoorArms(Reanimation* aReanim, bool theShow);
     static void                     SetupReanimLayers(Reanimation* aReanim, ZombieType theZombieType);
     /*inline*/ bool                 IsOnBoard();
+    int                             LegacyPlacementOrder() const;
+    BoardDrawPlacement              DrawPlacement() const;
+    void                            RestoreLegacyPlacementOrder(int theOrder);
     void                            DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos);
     bool                            IsImmobilizied(std::int64_t ownerNowNs);
     void                            ApplyButter(std::int64_t ownerNowNs);
@@ -357,6 +384,7 @@ public:
     /*inline*/ bool                 IsDeadOrDying();
     void                            DrawDancerReanim(std::int64_t ownerNowNs, Graphics* g);
     void                            DrawBungeeReanim(std::int64_t ownerNowNs, Graphics* g);
+    bool                            HasBungeeTarget();
     void                            DrawBungeeTarget(Graphics* g);
     void                            BungeeDie(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     void                            ZamboniDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, unsigned int theDamageFlags);

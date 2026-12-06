@@ -574,9 +574,8 @@ void WidgetContainer::DrawAll(ModalFlags* theFlags, Graphics* g)
 	
 	if (theFlags->GetFlags() & WIDGETFLAGS_DRAW)
 	{
-		g->PushState();
-		Draw(g);
-		g->PopState();
+		Graphics aDrawGraphics(*g);
+		Draw(&aDrawGraphics);
 	}
 
 	WidgetList::iterator anItr = mWidgets.begin();

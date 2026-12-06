@@ -28,8 +28,8 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
         buildConfigField 'boolean', 'HIGH_RESOLUTION', providers.gradleProperty('pvzHighResolution').getOrElse('false')
         buildConfigField 'boolean', 'BUNDLED_PAK', providers.gradleProperty('pvzBundledPak').getOrElse('false')
         manifestPlaceholders = [pvzVulkanCompatibility: compatibility]
-        versionCode 42
-        versionName '4.1.12'
+        versionCode 43
+        versionName '4.1.13'
         buildConfigField 'boolean', 'HDR_DEVICE_TEST', providers.gradleProperty('pvzHdrTest').getOrElse('false')
     }
     compileOptions {

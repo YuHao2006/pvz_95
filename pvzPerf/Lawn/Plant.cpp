@@ -1,4 +1,5 @@
 #include "BattleCardAtlas.h"
+#include <bit>
 #include "Sexy.TodLib/generated/EntityStrings.h"  // 动态键实体表（阶段 3）
 #include "Sexy.TodLib/generated/ReanimVariantOptions.h"
 #include "Coin.h"
@@ -165,7 +166,7 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     if (lc.mBodyReanim)
     {
     lc.mBodyReanim->ApplyRate(RandRangeFloat(15.0f, 20.0f));
-    Reanimation* aHeadReanim = p.mApp->AddReanimation(0.0f, 0.0f, p.mRenderOrder + 2, lc.mReanimationType, animationNowNs);
+    Reanimation* aHeadReanim = p.mApp->AddReanimation(0.0f, 0.0f, p.DrawPlacement().Shifted(2), lc.mReanimationType, animationNowNs);
     aHeadReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
     aHeadReanim->ApplyRate(lc.mBodyReanim->mAnimRate);
     aHeadReanim->SetFramesForLayer(ReanimTrackId::anim_head_idle);
@@ -308,21 +309,21 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     TOD_ASSERT(lc.mBodyReanim);
 
     lc.mBodyReanim->ApplyRate(RandRangeFloat(15.0f, 20.0f));
-    Reanimation* aHeadReanim1 = p.mApp->AddReanimation(0.0f, 0.0f, p.mRenderOrder + 2, lc.mReanimationType, animationNowNs);
+    Reanimation* aHeadReanim1 = p.mApp->AddReanimation(0.0f, 0.0f, p.DrawPlacement().Shifted(2), lc.mReanimationType, animationNowNs);
     aHeadReanim1->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
     aHeadReanim1->ApplyRate(lc.mBodyReanim->mAnimRate);
     aHeadReanim1->SetFramesForLayer(ReanimTrackId::anim_head_idle1);
     aHeadReanim1->AttachToAnotherReanimation(lc.mBodyReanim, ReanimTrackId::anim_head1);
     p.mHeadReanimID = p.mApp->ReanimationGetID(aHeadReanim1);
 
-    Reanimation* aHeadReanim2 = p.mApp->AddReanimation(0.0f, 0.0f, p.mRenderOrder + 2, lc.mReanimationType, animationNowNs);
+    Reanimation* aHeadReanim2 = p.mApp->AddReanimation(0.0f, 0.0f, p.DrawPlacement().Shifted(2), lc.mReanimationType, animationNowNs);
     aHeadReanim2->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
     aHeadReanim2->ApplyRate(lc.mBodyReanim->mAnimRate);
     aHeadReanim2->SetFramesForLayer(ReanimTrackId::anim_head_idle2);
     aHeadReanim2->AttachToAnotherReanimation(lc.mBodyReanim, ReanimTrackId::anim_head2);
     p.mHeadReanimID2 = p.mApp->ReanimationGetID(aHeadReanim2);
 
-    Reanimation* aHeadReanim3 = p.mApp->AddReanimation(0.0f, 0.0f, p.mRenderOrder + 2, lc.mReanimationType, animationNowNs);
+    Reanimation* aHeadReanim3 = p.mApp->AddReanimation(0.0f, 0.0f, p.DrawPlacement().Shifted(2), lc.mReanimationType, animationNowNs);
     aHeadReanim3->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
     aHeadReanim3->ApplyRate(lc.mBodyReanim->mAnimRate);
     aHeadReanim3->SetFramesForLayer(ReanimTrackId::anim_head_idle3);
@@ -357,7 +358,7 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 
     if (!p.mIsOnBoard || p.mApp->mGameMode != GameMode::GAMEMODE_LIMBO_ZEN_GARDEN)
     {
-    p.AddAttachedParticle(ownerNowNs, (p.mX) + 40, (p.mY) + 40, (int)RenderLayer::RENDER_LAYER_FOG + 1, ParticleEffect::PARTICLE_LANTERN_SHINE);
+    p.AddAttachedParticle(ownerNowNs, (p.mX) + 40, (p.mY) + 40, BoardDrawPlacement::OnScreen(ScreenDrawPass::Fog, 1), ParticleEffect::PARTICLE_LANTERN_SHINE);
     }
     if (p.IsInPlay())
     {
@@ -392,14 +393,14 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     TOD_ASSERT(lc.mBodyReanim);
 
     lc.mBodyReanim->ApplyRate(RandRangeFloat(15.0f, 20.0f));
-    Reanimation* aHeadReanim1 = p.mApp->AddReanimation(0.0f, 0.0f, p.mRenderOrder + 2, lc.mReanimationType, animationNowNs);
+    Reanimation* aHeadReanim1 = p.mApp->AddReanimation(0.0f, 0.0f, p.DrawPlacement().Shifted(2), lc.mReanimationType, animationNowNs);
     aHeadReanim1->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
     aHeadReanim1->ApplyRate(lc.mBodyReanim->mAnimRate);
     aHeadReanim1->SetFramesForLayer(ReanimTrackId::anim_head_idle);
     aHeadReanim1->AttachToAnotherReanimation(lc.mBodyReanim, ReanimTrackId::anim_idle);
     p.mHeadReanimID = p.mApp->ReanimationGetID(aHeadReanim1);
 
-    Reanimation* aHeadReanim2 = p.mApp->AddReanimation(0.0f, 0.0f, p.mRenderOrder + 2, lc.mReanimationType, animationNowNs);
+    Reanimation* aHeadReanim2 = p.mApp->AddReanimation(0.0f, 0.0f, p.DrawPlacement().Shifted(2), lc.mReanimationType, animationNowNs);
     aHeadReanim2->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
     aHeadReanim2->ApplyRate(lc.mBodyReanim->mAnimRate);
     aHeadReanim2->SetFramesForLayer(ReanimTrackId::anim_splitpea_idle);
@@ -568,13 +569,13 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     mPottedPlantIndex = -1;
     mLaunchPeriodNs = aPlantDef.mLaunchPeriodNs;
     mSubclass = aPlantDef.mSubClass;
-    mRenderOrder = CalcRenderOrder();
+    RefreshDrawPlacement();
 
     Reanimation* aBodyReanim = nullptr;
     if (aPlantDef.mReanimationType != ReanimationType::REANIM_NONE)
     {
         float aOffsetY = PlantDrawHeightOffset(ownerNowNs, mBoard, this, mSeedType, mPlantCol, mRow);
-        aBodyReanim = mApp->AddReanimation(0.0f, aOffsetY, mRenderOrder + 1, aPlantDef.mReanimationType, animationNowNs);
+        aBodyReanim = mApp->AddReanimation(0.0f, aOffsetY, DrawPlacement().Shifted(1), aPlantDef.mReanimationType, animationNowNs);
         aBodyReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
         aBodyReanim->ApplyRate(RandRangeFloat(10.0f, 15.0f));
 
@@ -590,7 +591,7 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
                 aBodyReanim->ApplyRate(RandRangeFloat(6.0f, 10.0f));
         }
 
-        aBodyReanim->mIsAttachment = true;
+        aBodyReanim->SetAttachment(true);
         mBodyReanimID = mApp->ReanimationGetID(aBodyReanim); mRootBindingGeneration = 0;
         if (mApp->IsWallnutBowlingLevel() && aBodyReanim->TrackExists(ReanimTrackId::_ground))
             AdvanceRoot(*this, *aBodyReanim,
@@ -644,10 +645,10 @@ void Plant::PlantInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 }
 
 //0x45E7C0
-int Plant::CalcRenderOrder()
+void Plant::RefreshDrawPlacement()
 {
     PLANT_ORDER anOrder = PLANT_ORDER::PLANT_ORDER_NORMAL;
-    RenderLayer aLayer = RenderLayer::RENDER_LAYER_PLANT;
+    int aPass = BoardDrawPlacement::kPlant;
 
     SeedType aSeedType = mSeedType;
     if (mSeedType == SeedType::SEED_IMITATER && mImitaterType != SeedType::SEED_NONE)
@@ -655,7 +656,7 @@ int Plant::CalcRenderOrder()
 
     if (mApp->IsWallnutBowlingLevel())
     {
-        aLayer = RenderLayer::RENDER_LAYER_PROJECTILE;
+        aPass = BoardDrawPlacement::kProjectile;
     }
     else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
     {
@@ -670,7 +671,27 @@ int Plant::CalcRenderOrder()
         anOrder = PLANT_ORDER::PLANT_ORDER_LILYPAD;
     }
 
-    return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 - (mX) + 800);
+    mDrawPlacement = BoardDrawPlacement::LawnRow(mRow, aPass + static_cast<int>(anOrder * 5 - mX + 800));
+}
+
+void Plant::SetGardenDrawPosition(int thePosition)
+{
+    mDrawPlacement = BoardDrawPlacement::LawnRow(0, BoardDrawPlacement::kPlant + thePosition);
+}
+
+int Plant::LegacyPlacementOrder() const
+{
+    return mDrawPlacement.LegacyOrder();
+}
+
+void Plant::RestoreLegacyPlacementOrder(int theOrder)
+{
+    mDrawPlacement = BoardDrawPlacement::Decode(theOrder);
+}
+
+bool Plant::DrawsAfter(const Plant& theOther) const
+{
+    return theOther.mDrawPlacement < mDrawPlacement;
 }
 
 //0x45E860
@@ -691,16 +712,20 @@ void Plant::SetSleeping(std::int64_t ownerNowNs, std::int64_t animationNowNs, bo
         else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
             aPosY -= 12.0f;
 
-        Reanimation* aSleepReanim = mApp->AddReanimation(aPosX, aPosY, mRenderOrder + 2, ReanimationType::REANIM_SLEEPING, animationNowNs);
+        Reanimation* aSleepReanim = mApp->AddReanimation(aPosX, aPosY, DrawPlacement().Shifted(2), ReanimationType::REANIM_SLEEPING, animationNowNs);
 
-        aSleepReanim->mIsAttachment = true;
+        aSleepReanim->SetAttachment(true);
         aSleepReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
         aSleepReanim->ApplyRate(RandRangeFloat(6.0f, 8.0f));
         aSleepReanim->SeekRatio(RandRangeFloat(0.0f, 0.9f));
         mSleepingReanimID = mApp->ReanimationGetID(aSleepReanim);
+        if (mIsOnBoard)
+            mBoard->AddPlantSleepDraw(*this, *aSleepReanim);
     }
     else
     {
+        if (mIsOnBoard && mSleepingReanimID != REANIMATIONID_NULL)
+            mBoard->RemovePlantSleepDraw(*this);
         mApp->RemoveReanimation(mSleepingReanimID);
         mSleepingReanimID = ReanimationID::REANIMATIONID_NULL;
     }
@@ -898,13 +923,13 @@ void Plant::DoRowAreaDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 }
 
 //0x45EEA0
-TodParticleSystem* Plant::AddAttachedParticle(std::int64_t ownerNowNs, int thePosX, int thePosY, int theRenderPosition, ParticleEffect theEffect)
+TodParticleSystem* Plant::AddAttachedParticle(std::int64_t ownerNowNs, int thePosX, int thePosY, BoardDrawPlacement thePlacement, ParticleEffect theEffect)
 {
     TodParticleSystem* aParticle = mApp->ParticleTryToGet(mParticleID);
     if (aParticle)
         aParticle->ParticleSystemDie();
 
-    TodParticleSystem* aNewParticle = mApp->AddTodParticle(thePosX, thePosY, theRenderPosition, theEffect, ownerNowNs);
+    TodParticleSystem* aNewParticle = mApp->AddTodParticle(thePosX, thePosY, thePlacement, theEffect, ownerNowNs);
     if (aNewParticle)
         mParticleID = mApp->ParticleGetID(aNewParticle);
 
@@ -1161,7 +1186,9 @@ void Plant::StarFruitFire()
     float aShootAngleY = sin(DEG_TO_RAD(30.0f)) * 3.33f;
     for (int i = 0; i < 5; i++)
     {
-        Projectile* aProjectile = mBoard->AddProjectile((mX) + 25, (mY) + 25, mRenderOrder - 1, mRow, ProjectileType::PROJECTILE_STAR);
+        Projectile* aProjectile = mBoard->AddProjectile((mX) + 25, (mY) + 25, DrawPlacement().Shifted(-1), mRow, ProjectileType::PROJECTILE_STAR);
+        if (!aProjectile)
+            break;
         aProjectile->mDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
         aProjectile->mMotionType = ProjectileMotion::MOTION_STAR;
 
@@ -1610,7 +1637,7 @@ void Plant::UpdateGraveBuster(std::int64_t ownerNowNs, std::int64_t visualNowNs,
             PlayBodyReanim(ownerNowNs, ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 10, 12.0f);
             mStateCountdown = 400;
             mState = PlantState::STATE_GRAVEBUSTER_EATING;
-            AddAttachedParticle(ownerNowNs, (mX) + 40, (mY) + 40, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER);
+            AddAttachedParticle(ownerNowNs, (mX) + 40, (mY) + 40, DrawPlacement().Shifted(4), ParticleEffect::PARTICLE_GRAVE_BUSTER);
         }
     }
     else if (mState == PlantState::STATE_GRAVEBUSTER_EATING && mStateCountdown == 0)
@@ -1622,7 +1649,7 @@ void Plant::UpdateGraveBuster(std::int64_t ownerNowNs, std::int64_t visualNowNs,
             mBoard->mGravesCleared++;
         }
 
-        mApp->AddTodParticle((mX) + 40, (mY) + 40, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE, ownerNowNs);
+        mApp->AddTodParticle((mX) + 40, (mY) + 40, DrawPlacement().Shifted(4), ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE, ownerNowNs);
         Die(ownerNowNs, visualNowNs, animationNowNs);
         mBoard->DropLootPiece((mX) + 40, (mY), 12);
     }
@@ -1681,7 +1708,7 @@ void Plant::UpdatePotato(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
     {
         if (mStateCountdown == 0)
         {
-            mApp->AddTodParticle((mX) + mWidth / 2, (mY) + mHeight / 2, mRenderOrder, ParticleEffect::PARTICLE_POTATO_MINE_RISE, ownerNowNs);
+            mApp->AddTodParticle((mX) + mWidth / 2, (mY) + mHeight / 2, DrawPlacement(), ParticleEffect::PARTICLE_POTATO_MINE_RISE, ownerNowNs);
             PlayBodyReanim(ownerNowNs, ReanimTrackId::anim_rise, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 18.0f);
             mState = PlantState::STATE_POTATO_RISING;
             mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
@@ -1694,7 +1721,7 @@ void Plant::UpdatePotato(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
             float aRate = RandRangeFloat(12.0f, 15.0f);
             PlayBodyReanim(ownerNowNs, ReanimTrackId::anim_armed, ReanimLoopType::REANIM_LOOP, 0, aRate);
 
-            Reanimation* aLightReanim = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, GetPlantDefinition(mSeedType).mReanimationType, animationNowNs);
+            Reanimation* aLightReanim = mApp->AddReanimation(0.0f, 0.0f, DrawPlacement().Shifted(2), GetPlantDefinition(mSeedType).mReanimationType, animationNowNs);
 
             aLightReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
             aLightReanim->ApplyRate(aRate - 2.0f);
@@ -1778,13 +1805,13 @@ void Plant::UpdateTanglekelp(std::int64_t ownerNowNs, std::int64_t visualNowNs, 
 
         if (mStateCountdown == 20)
         {
-            int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
-            Reanimation* aSplashReanim = mApp->AddReanimation((mX) - 23, (mY) + 7, aRenderPosition, ReanimationType::REANIM_SPLASH, visualNowNs);
+            auto aPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kRowEffect);
+            Reanimation* aSplashReanim = mApp->AddReanimation((mX) - 23, (mY) + 7, aPlacement, ReanimationType::REANIM_SPLASH, visualNowNs);
 
             aSplashReanim->mOverlayMatrix.m00 = 1.3f;
             aSplashReanim->mOverlayMatrix.m11 = 1.3f;
 
-            mApp->AddTodParticle((mX) + 31, (mY) + 64, aRenderPosition, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
+            mApp->AddTodParticle((mX) + 31, (mY) + 64, aPlacement, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
             mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
         }
 
@@ -2145,7 +2172,7 @@ void Plant::UpdateSquash(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
 
             mState = PlantState::STATE_SQUASH_RISING;
             mStateCountdown = 50;
-            mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
+            mDrawPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kRowEffect);
         }
     }
     else
@@ -2178,7 +2205,7 @@ void Plant::UpdateSquash(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
             {
                 if (mBoard->IsPoolSquare(aTargetCol, mRow))
                 {
-                    mApp->AddReanimation((mX) - 11, (mY) + 20, mRenderOrder + 1, ReanimationType::REANIM_SPLASH, visualNowNs);
+                    mApp->AddReanimation((mX) - 11, (mY) + 20, DrawPlacement().Shifted(1), ReanimationType::REANIM_SPLASH, visualNowNs);
                     mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
                     mApp->PlaySample(SOUND_ZOMBIESPLASH);
 
@@ -2194,7 +2221,7 @@ void Plant::UpdateSquash(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
                     mBoard->mShakeAmountY = 4;
                     mApp->PlayFoley(FoleyType::FOLEY_THUMP);
                     float aOffsetY = mBoard->StageHasRoof() ? 69.0f : 80.0f;
-                    mApp->AddTodParticle((mX) + 40, (mY) + aOffsetY, mRenderOrder + 4, ParticleEffect::PARTICLE_DUST_SQUASH, ownerNowNs);
+                    mApp->AddTodParticle((mX) + 40, (mY) + aOffsetY, DrawPlacement().Shifted(4), ParticleEffect::PARTICLE_DUST_SQUASH, ownerNowNs);
                 }
             }
         }
@@ -2290,7 +2317,7 @@ void Plant::UpdateUmbrella(std::int64_t ownerNowNs)
     {
         if (mStateCountdown == 0)
         {
-            mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow + 1, 0);
+            mDrawPlacement = BoardDrawPlacement::LawnRow(mRow + 1, BoardDrawPlacement::kProjectile);
             mState = PlantState::STATE_UMBRELLA_REFLECTING;
         }
     }
@@ -2302,7 +2329,7 @@ void Plant::UpdateUmbrella(std::int64_t ownerNowNs)
         {
             PlayIdleAnim(ownerNowNs, 0.0f);
             mState = PlantState::STATE_NOTREADY;
-            mRenderOrder = CalcRenderOrder();
+            RefreshDrawPlacement();
         }
     }
 }
@@ -3094,6 +3121,8 @@ void Plant::RemoveEffects()
     mApp->RemoveReanimation(mHeadReanimID3);
     mApp->RemoveReanimation(mLightReanimID);
     mApp->RemoveReanimation(mBlinkReanimID);
+    if (mIsOnBoard && mSleepingReanimID != REANIMATIONID_NULL)
+        mBoard->RemovePlantSleepDraw(*this);
     mApp->RemoveReanimation(mSleepingReanimID);
 }
 
@@ -3121,8 +3150,9 @@ void Plant::Squish(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64
     if (mSeedType == SeedType::SEED_SQUASH && mState != PlantState::STATE_NOTREADY)
         return;
 
-    mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, mRow, 8);
+    mDrawPlacement = BoardDrawPlacement::LawnRow(mRow, LawnApproachPosition::kSquishedPlant);
     mSquished = true;
+    mBoard->RefreshPlantNonCellDraw(*this);
     mDisappearEndTimeNs = ownerNowNs + 5'000'000'000;
     mApp->PlayFoley(FoleyType::FOLEY_SQUISH);
     RemoveEffects();
@@ -3195,7 +3225,7 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
 
                 int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY) | 32U;
                 mBoard->KillAllZombiesInRadius(mRow, aPosX, aPosY, 90, 1, true, aDamageRangeFlags);
-                mApp->AddTodParticle(aPosX, aPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE, ownerNowNs);
+                mApp->AddTodParticle(aPosX, aPosY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_POWIE, ownerNowNs);
                 mBoard->mShakeCounter = 12;
                 mBoard->mShakeAmountX = 3;
                 mBoard->mShakeAmountY = -4;
@@ -3306,7 +3336,7 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
             const int anOldRow = mRow;
             mRow--;
             mState = PlantState::STATE_BOWLING_UP;
-            mRenderOrder = CalcRenderOrder();
+            RefreshDrawPlacement();
             mBoard->MovePlantCellBucket(this, anOldRow, mPlantCol);
             mBowlingRowArrivalTimeNs = ReanimClock::Add(eventTime,
                 aTravelTime(double(mBoard->GridToPixelY(0, mRow)) - mY));
@@ -3314,7 +3344,7 @@ void Plant::UpdateBowling(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
         else if (aNewState == PlantState::STATE_BOWLING_DOWN)
         {
             mState = PlantState::STATE_BOWLING_DOWN;
-            mRenderOrder = CalcRenderOrder();
+            RefreshDrawPlacement();
             const int anOldRow = mRow;
             mRow++;
             mBoard->MovePlantCellBucket(this, anOldRow, mPlantCol);
@@ -3477,7 +3507,9 @@ void Plant::UpdateAbilities(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 		/* SEED_SPLITPEA                   */ nullptr,
 		/* SEED_STARFRUIT                  */ nullptr,
 		/* SEED_PUMPKINSHELL               */ nullptr,
-		/* SEED_MAGNETSHROOM               */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) { p->UpdateMagnetShroom(ownerNowNs); },
+		/* SEED_MAGNETSHROOM               */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) {
+            p->UpdateMagnetShroom(ownerNowNs);
+        },
 		/* SEED_CABBAGEPULT                */ nullptr,
 		/* SEED_FLOWERPOT                  */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) { p->UpdateFlowerPot(); },
 		/* SEED_KERNELPULT                 */ nullptr,
@@ -3491,7 +3523,9 @@ void Plant::UpdateAbilities(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 		/* SEED_GLOOMSHROOM                */ nullptr,
 		/* SEED_CATTAIL                    */ nullptr,
 		/* SEED_WINTERMELON                */ nullptr,
-		/* SEED_GOLD_MAGNET                */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) { p->UpdateGoldMagnetShroom(ownerNowNs, visualNowNs, animationNowNs); },
+		/* SEED_GOLD_MAGNET                */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) {
+            p->UpdateGoldMagnetShroom(ownerNowNs, visualNowNs, animationNowNs);
+        },
 		/* SEED_SPIKEROCK                  */ kSpikeweedUpdate,
 		/* SEED_COBCANNON                  */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) { p->UpdateCobCannon(ownerNowNs); },
 		/* SEED_IMITATER                   */ [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Plant* p) { p->UpdateImitater(ownerNowNs, visualNowNs, animationNowNs); },
@@ -4032,7 +4066,7 @@ Reanimation* Plant::AttachBlinkAnim(std::int64_t ownerNowNs, std::int64_t animat
     if (!theReanimBody->TrackExists(aTrackToPlay))
         return nullptr;
 
-    Reanimation* aBlinkReanim = aApp->AddReanimation(0.0f, 0.0f, 0, aPlantDef.mReanimationType, animationNowNs);
+    Reanimation* aBlinkReanim = aApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), aPlantDef.mReanimationType, animationNowNs);
     aBlinkReanim->SetFramesForLayer(aTrackToPlay);
     aBlinkReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_FULL_LAST_FRAME_AND_HOLD);
     aBlinkReanim->ApplyRate(15.0f);
@@ -4179,7 +4213,7 @@ void Plant::AnimateNuts(std::int64_t ownerNowNs)
         if (aAppearance != aCracked2)
         {
             aBodyReanim->SetVariantOption(aTrackToOverride, aCracked2);
-            mApp->AddTodParticle(aPosX, aPosY, mRenderOrder + 4, ParticleEffect::PARTICLE_WALLNUT_EAT_LARGE, ownerNowNs);
+            mApp->AddTodParticle(aPosX, aPosY, DrawPlacement().Shifted(4), ParticleEffect::PARTICLE_WALLNUT_EAT_LARGE, ownerNowNs);
         }
     }
     else if (mPlantHealth < mPlantMaxHealth * 2 / 3)
@@ -4187,7 +4221,7 @@ void Plant::AnimateNuts(std::int64_t ownerNowNs)
         if (aAppearance != aCracked1)
         {
             aBodyReanim->SetVariantOption(aTrackToOverride, aCracked1);
-            mApp->AddTodParticle(aPosX, aPosY, mRenderOrder + 4, ParticleEffect::PARTICLE_WALLNUT_EAT_LARGE, ownerNowNs);
+            mApp->AddTodParticle(aPosX, aPosY, DrawPlacement().Shifted(4), ParticleEffect::PARTICLE_WALLNUT_EAT_LARGE, ownerNowNs);
         }
     }
     else
@@ -4277,16 +4311,16 @@ void Plant::UpdateShooting(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
 
     if (mSeedType == SeedType::SEED_FUMESHROOM && crossed(15))
     {
-        int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
-        AddAttachedParticle(ownerNowNs, (mX) + 85, (mY) + 31, aRenderPosition, ParticleEffect::PARTICLE_FUMECLOUD);
+        auto aPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kRowEffect);
+        AddAttachedParticle(ownerNowNs, (mX) + 85, (mY) + 31, aPlacement, ParticleEffect::PARTICLE_FUMECLOUD);
     }
 
     if (mSeedType == SeedType::SEED_GLOOMSHROOM)
     {
         for (const auto offset : {136, 108, 80, 52}) if (crossed(offset))
         {
-            int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
-            AddAttachedParticle(ownerNowNs, (mX) + 40, (mY) + 40, aRenderPosition, ParticleEffect::PARTICLE_GLOOMCLOUD);
+            auto aPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kRowEffect);
+            AddAttachedParticle(ownerNowNs, (mX) + 40, (mY) + 40, aPlacement, ParticleEffect::PARTICLE_GLOOMCLOUD);
         }
         for (const auto offset : {126, 98, 70, 42}) if (crossed(offset))
         {
@@ -4814,7 +4848,22 @@ void Plant::GetPeaHeadOffset(std::int64_t ownerNowNs, int& theOffsetX, int& theO
 // The gameplay enum selects an authored atlas sprite; rectangles and scales come
 // from Magnet.atlas.dsl. The old Image* table/if-chain measurements do not measure
 // this atlas path, so this change makes no CPU timing claim.
+std::uint8_t Plant::MagnetItemMask() const
+{
+    static_assert(MAX_MAGNET_ITEMS <= 8);
+    std::uint8_t aItems = 0;
+    for (int i = 0; i < MAX_MAGNET_ITEMS; ++i)
+        if (mMagnetItems[i].mItemType != MAGNET_ITEM_NONE)
+            aItems |= static_cast<std::uint8_t>(1u << i);
+    return aItems;
+}
+
 void Plant::DrawMagnetItems(std::int64_t ownerNowNs, Graphics* g)
+{
+    DrawMagnetItems(ownerNowNs, g, MagnetItemMask());
+}
+
+void Plant::DrawMagnetItems(std::int64_t ownerNowNs, Graphics* g, std::uint8_t theItems)
 {
     const TextureSource aTexture{MagnetAtlas::Texture, 0};
     const auto ageNs = ownerNowNs - mMagnetStartTimeNs;
@@ -4823,31 +4872,24 @@ void Plant::DrawMagnetItems(std::int64_t ownerNowNs, Graphics* g)
     float aOffsetX = 0.0f;
     float aOffsetY = PlantDrawHeightOffset(ownerNowNs, mBoard, this, mSeedType, mPlantCol, mRow);
 
-    for (int i = 0; i < MAX_MAGNET_ITEMS; i++)
+    for (; theItems; theItems &= static_cast<std::uint8_t>(theItems - 1))
     {
-        MagnetItem* aMagnetItem = &mMagnetItems[i];
-        if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
-        {
-            const int aType=static_cast<int>(aMagnetItem->mItemType);
-            TOD_ASSERT(aType > 0 && aType < static_cast<int>(std::size(kMagnetSprites)));
-            const auto aSprite=static_cast<unsigned>(kMagnetSprites[aType]);
-            const TextureRegion& aSrcRect=MagnetAtlas::Images[aSprite];
-            const float baseScale=MagnetAtlas::Scales[aSprite];
-            const float aScale=baseScale * sizeFactor;
-            // Preserve the original sprite center while its geometry shrinks.
-            const float drawX=aMagnetItem->mPosX-mX+aOffsetX +
-                aSrcRect.mWidth * baseScale * (1.0f-sizeFactor) * 0.5f;
-            const float drawY=aMagnetItem->mPosY-mY+aOffsetY +
-                aSrcRect.mHeight * baseScale * (1.0f-sizeFactor) * 0.5f;
-            if (aScale == 1.0f)
-            {
-                DrawAtlasImage(g,aTexture,aSrcRect,drawX,drawY);
-            }
-            else
-            {
-                DrawAtlasImageScaled(g,aTexture,aSrcRect,drawX,drawY,aScale,aScale);
-            }
-        }
+        const auto& aMagnetItem = mMagnetItems[std::countr_zero(theItems)];
+        const int aType = static_cast<int>(aMagnetItem.mItemType);
+        TOD_ASSERT(aType > 0 && aType < static_cast<int>(std::size(kMagnetSprites)));
+        const auto aSprite = static_cast<unsigned>(kMagnetSprites[aType]);
+        const TextureRegion& aSrcRect = MagnetAtlas::Images[aSprite];
+        const float baseScale = MagnetAtlas::Scales[aSprite];
+        const float aScale = baseScale * sizeFactor;
+        // Preserve the original sprite center while its geometry shrinks.
+        const float drawX = aMagnetItem.mPosX - mX + aOffsetX +
+            aSrcRect.mWidth * baseScale * (1.0f - sizeFactor) * 0.5f;
+        const float drawY = aMagnetItem.mPosY - mY + aOffsetY +
+            aSrcRect.mHeight * baseScale * (1.0f - sizeFactor) * 0.5f;
+        if (aScale == 1.0f)
+            DrawAtlasImage(g, aTexture, aSrcRect, drawX, drawY);
+        else
+            DrawAtlasImageScaled(g, aTexture, aSrcRect, drawX, drawY, aScale, aScale);
     }
 }
 
@@ -5022,7 +5064,7 @@ void Plant::Draw(std::int64_t ownerNowNs, Graphics* g)
                 Plant* aPlantInPumpkin = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
                 if (aPlantInPumpkin)
                 {
-                    if (aPlantInPumpkin->mRenderOrder > aPumpkin->mRenderOrder || aPlantInPumpkin->mOnBungeeState == GETTING_GRABBED_BY_BUNGEE)
+                    if (aPlantInPumpkin->DrawsAfter(*aPumpkin) || aPlantInPumpkin->mOnBungeeState == GETTING_GRABBED_BY_BUNGEE)
                     {
                         aPlantInPumpkin = nullptr;
                     }
@@ -5318,7 +5360,7 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
             if (p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 115, 1, true, lc.mDamageRangeFlags) >= 10)
                 ReportAchievement::GiveAchievement(p.mApp, Explodonator, true); // @Patoke: add achievement
 
-            p.mApp->AddTodParticle(lc.mPosX, lc.mPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE, ownerNowNs);
+            p.mApp->AddTodParticle(lc.mPosX, lc.mPosY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_POWIE, ownerNowNs);
             p.mBoard->mShakeCounter = 12;
             p.mBoard->mShakeAmountX = 3;
             p.mBoard->mShakeAmountY = -4;
@@ -5336,8 +5378,8 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
             if (p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 60, 0, false, lc.mDamageRangeFlags) >= 1)
                 ReportAchievement::GiveAchievement(p.mApp, Spudow, true); // @Patoke: add achievement
 
-            int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, p.mRow, 0);
-            p.mApp->AddTodParticle(lc.mPosX + 20.0f, lc.mPosY, aRenderPosition, ParticleEffect::PARTICLE_POTATO_MINE, ownerNowNs);
+            auto aPlacement = BoardDrawPlacement::LawnRow(p.mRow, BoardDrawPlacement::kRowEffect);
+            p.mApp->AddTodParticle(lc.mPosX + 20.0f, lc.mPosY, aPlacement, ParticleEffect::PARTICLE_POTATO_MINE, ownerNowNs);
             p.mBoard->mShakeCounter = 12;
             p.mBoard->mShakeAmountX = 3;
             p.mBoard->mShakeAmountY = -4;
@@ -5358,7 +5400,7 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
     {
             p.mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
             p.IceZombies(ownerNowNs, visualNowNs, animationNowNs);
-            p.mApp->AddTodParticle(lc.mPosX, lc.mPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_ICE_TRAP, ownerNowNs);
+            p.mApp->AddTodParticle(lc.mPosX, lc.mPosY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_ICE_TRAP, ownerNowNs);
 
             p.Die(ownerNowNs, visualNowNs, animationNowNs);
     },  // 14 SEED_ICESHROOM
@@ -5370,7 +5412,7 @@ constexpr PlantSpecialCaseFn kPlantSpecialCases[(int)SeedType::NUM_SEED_TYPES] =
             p.mBoard->KillAllZombiesInRadius(p.mRow, lc.mPosX, lc.mPosY, 250, 3, true, lc.mDamageRangeFlags);
             p.KillAllPlantsNearDoom(ownerNowNs, visualNowNs, animationNowNs);
 
-            p.mApp->AddTodParticle(lc.mPosX, lc.mPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_DOOM, ownerNowNs);
+            p.mApp->AddTodParticle(lc.mPosX, lc.mPosY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_DOOM, ownerNowNs);
             p.mBoard->AddACrater(p.mPlantCol, p.mRow)->mStateEndTimeNs = ownerNowNs + 180'000'000'000LL;
             p.mBoard->mShakeCounter = 12;
             p.mBoard->mShakeAmountX = 3;
@@ -5538,7 +5580,7 @@ void Plant::UpdateImitater(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
 
         if (aBodyReanim->ShouldTriggerTimedEvent(0.8f))
         {
-            mApp->AddTodParticle((mX) + 40, (mY) + 40, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_IMITATER_MORPH, ownerNowNs);
+            mApp->AddTodParticle((mX) + 40, (mY) + 40, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_IMITATER_MORPH, ownerNowNs);
         }
         if (aBodyReanim->mLoopCount > 0)
         {
@@ -5786,21 +5828,23 @@ void Plant::Fire(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t
 
     if (mSeedType == SeedType::SEED_SNOWPEA)
     {
-        int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, mRow, 1);
-        mApp->AddTodParticle(aOriginX + 8, aOriginY + 13, aRenderPosition, ParticleEffect::PARTICLE_SNOWPEA_PUFF, ownerNowNs);
+        auto aPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kProjectile + PostFlightDrawPosition::kMower + 1);
+        mApp->AddTodParticle(aOriginX + 8, aOriginY + 13, aPlacement, ParticleEffect::PARTICLE_SNOWPEA_PUFF, ownerNowNs);
     }
     else if (mSeedType == SeedType::SEED_PUFFSHROOM)
     {
-        int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, mRow, 1);
-        mApp->AddTodParticle(aOriginX + 18, aOriginY + 13, aRenderPosition, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE, ownerNowNs);
+        auto aPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kProjectile + PostFlightDrawPosition::kMower + 1);
+        mApp->AddTodParticle(aOriginX + 18, aOriginY + 13, aPlacement, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE, ownerNowNs);
     }
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
     {
-        int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN_MOWER, mRow, 1);
-        mApp->AddTodParticle(aOriginX + 27, aOriginY + 13, aRenderPosition, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE, ownerNowNs);
+        auto aPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kProjectile + PostFlightDrawPosition::kMower + 1);
+        mApp->AddTodParticle(aOriginX + 27, aOriginY + 13, aPlacement, ParticleEffect::PARTICLE_PUFFSHROOM_MUZZLE, ownerNowNs);
     }
 
-    Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
+    Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement().Shifted(-1), theRow, aProjectileType);
+    if (!aProjectile)
+        return;
     aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 
     // 运动型列随 kFireOrigin 表分派（纯赋值三支已入表退役：PUFFSHROOM/

@@ -9,6 +9,7 @@
 #include <cstdint>
 
 class Board;
+struct BoardDrawPlacement;
 class GameSelector;
 class ChallengeDefinition;
 class SeedChooserScreen;
@@ -221,9 +222,9 @@ public:
 	AlmanacDialog*					DoAlmanacDialog(SeedType theSeedType = SeedType::SEED_NONE, ZombieType theZombieType = ZombieType::ZOMBIE_INVALID);
 	bool							KillAlmanacDialog();
 	int								GetSeedsAvailable();
-	Reanimation*					AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType,
+	Reanimation*					AddReanimation(float theX, float theY, BoardDrawPlacement thePlacement, ReanimationType theReanimationType,
         std::int64_t nowNs, ReanimTimeDomain domain = static_cast<ReanimTimeDomain>(0));
-	TodParticleSystem*				AddTodParticle(float theX, float theY, int theRenderOrder, ParticleEffect theEffect, std::int64_t nowNs, std::uint32_t theVariant = 0);
+	TodParticleSystem*				AddTodParticle(float theX, float theY, BoardDrawPlacement thePlacement, ParticleEffect theEffect, std::int64_t nowNs, std::uint32_t theVariant = 0);
 	/*inline*/ ParticleSystemID		ParticleGetID(TodParticleSystem* theParticle);
 	/*inline*/ TodParticleSystem*	ParticleGet(ParticleSystemID theParticleID);
 	/*inline*/ TodParticleSystem*	ParticleTryToGet(ParticleSystemID theParticleID);

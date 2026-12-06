@@ -124,7 +124,7 @@ Coin* FieldCardAt(Board& board, int x, int y)
     while (board.IterateCoins(coin))
     {
         if (coin->mType != COIN_USABLE_SEED_PACKET || !FieldCardContains(*coin, x, y)) continue;
-        if (!top || coin->mRenderOrder >= top->mRenderOrder) top = coin;
+        if (!top || coin->mDrawPhase >= top->mDrawPhase) top = coin;
     }
     return top;
 }

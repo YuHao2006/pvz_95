@@ -18,6 +18,7 @@ namespace PlantFlags
 	constexpr uint64_t Upgrade   = 1ull << 4;   // 升级紫卡
 	constexpr uint64_t Spiky     = 1ull << 5;   // 地刺族（压路/啃食豁免）
 	constexpr uint64_t Short     = 1ull << 6;   // 矮个（僵尸豌豆免击名单）
+	constexpr uint64_t RaisedItems = 1ull << 7; // Can draw held items above the lawn.
 }
 
 // SeedType → 标志字（行序 = SeedType 枚举序，53 槽稠密直查）。
@@ -54,7 +55,7 @@ constexpr uint64_t kPlantFlags[(int)SeedType::NUM_SEED_TYPES] = {
 	/* SEED_SPLITPEA          = 28 */ 0,
 	/* SEED_STARFRUIT         = 29 */ 0,
 	/* SEED_PUMPKINSHELL      = 30 */ 0,
-	/* SEED_MAGNETSHROOM      = 31 */ PlantFlags::Nocturnal | PlantFlags::Fungus,
+	/* SEED_MAGNETSHROOM      = 31 */ PlantFlags::Nocturnal | PlantFlags::Fungus | PlantFlags::RaisedItems,
 	/* SEED_CABBAGEPULT       = 32 */ 0,
 	/* SEED_FLOWERPOT         = 33 */ 0,
 	/* SEED_KERNELPULT        = 34 */ 0,
@@ -68,7 +69,7 @@ constexpr uint64_t kPlantFlags[(int)SeedType::NUM_SEED_TYPES] = {
 	/* SEED_GLOOMSHROOM       = 42 */ PlantFlags::Nocturnal | PlantFlags::Fungus | PlantFlags::Upgrade,
 	/* SEED_CATTAIL           = 43 */ PlantFlags::Aquatic | PlantFlags::Upgrade,
 	/* SEED_WINTERMELON       = 44 */ PlantFlags::Upgrade,
-	/* SEED_GOLD_MAGNET       = 45 */ PlantFlags::Upgrade,  // 原链不属夜行/真菌（不睡觉；对拍程序抓获初版误抄）
+	/* SEED_GOLD_MAGNET       = 45 */ PlantFlags::Upgrade | PlantFlags::RaisedItems,  // 原链不属夜行/真菌（不睡觉；对拍程序抓获初版误抄）
 	/* SEED_SPIKEROCK         = 46 */ PlantFlags::Spiky | PlantFlags::Upgrade | PlantFlags::Short,  // Short 同土豆雷：fdbc23a9 抄丢（2026-10-06 修）
 	/* SEED_COBCANNON         = 47 */ PlantFlags::Upgrade,
 	/* SEED_IMITATER          = 48 */ 0,
