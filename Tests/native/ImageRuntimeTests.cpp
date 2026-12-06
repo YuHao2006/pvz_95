@@ -3144,6 +3144,8 @@ void PlantAttackCatalogRuntime(TestApp& app)
 
 void CheckFlightDrawRuntime(TestApp& app)
 {
+    ProjectileLoadResources();
+    struct FreeProjectiles { ~FreeProjectiles() { ProjectileFreeResources(); } } freeProjectiles;
     Board board(&app);
     board.mLevel=8;
     board.mBackground=BACKGROUND_1_DAY;
