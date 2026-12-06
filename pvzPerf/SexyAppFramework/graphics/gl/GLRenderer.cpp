@@ -13,6 +13,12 @@
 namespace Sexy {
 using namespace GL3;
 
+namespace {
+// WebGL 2 reserves the largest element index as its fixed restart index.
+// Keep each shared index window on a whole quad without ever emitting it.
+constexpr size_t QuadIndexWindowVertices = 65532;
+}
+
 static void SetBoundTextureSampling(GLTexture& texture, unsigned int sampler)
 {
     const unsigned int changed = texture.sampler ^ sampler;
@@ -153,30 +159,30 @@ GLRenderer::Impl::Impl(GLContext& window, int w, int h)
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maximum);
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_DITHER);
     GLPlatform::InitializeColorState();
+    std::vector<unsigned short> indices(QuadIndexWindowVertices / 4 * 6);
+    for (size_t quad = 0; quad < QuadIndexWindowVertices / 4; ++quad) {
+        const auto base = static_cast<unsigned short>(quad * 4);
+        const size_t at = quad * 6;
+        indices[at] = base;
+        indices[at + 1] = base + 1;
+        indices[at + 2] = base + 2;
+        indices[at + 3] = base + 2;
+        indices[at + 4] = base + 1;
+        indices[at + 5] = base + 3;
+    }
+    glGenBuffers(1, &quadIndices);
     for (auto& frame : frames) {
         glGenVertexArrays(1, &frame.vao); glBindVertexArray(frame.vao);
         glGenBuffers(1, &frame.stream); glBindBuffer(GL_ARRAY_BUFFER, frame.stream);
-        for(unsigned int attribute=0;attribute<5;++attribute)glEnableVertexAttribArray(attribute);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quadIndices);
+        for (unsigned int attribute = 0; attribute < 5; ++attribute)
+            glEnableVertexAttribArray(attribute);
         VertexBase(0);
     }
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(indices.size() * sizeof(unsigned short)),
+        indices.data(), GL_STATIC_DRAW);
     vao = frames[0].vao; stream = frames[0].stream;
     glBindVertexArray(vao);
-    // One reusable 16-bit index pattern covers 16384 complete strip-order quads.
-    // Larger streams split at complete quad boundaries; no 32-bit index requirement.
-    std::vector<unsigned short> indices(65536/4*6);
-    for(unsigned int quad=0;quad<65536/4;++quad) {
-        const unsigned int base=quad*4;
-        const size_t at=size_t(quad)*6;
-        indices[at]=static_cast<unsigned short>(base);
-        indices[at+1]=static_cast<unsigned short>(base+1);
-        indices[at+2]=static_cast<unsigned short>(base+2);
-        indices[at+3]=static_cast<unsigned short>(base+2);
-        indices[at+4]=static_cast<unsigned short>(base+1);
-        indices[at+5]=static_cast<unsigned short>(base+3);
-    }
-    glGenBuffers(1,&quadIndices);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,quadIndices);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER,static_cast<GLsizeiptr>(indices.size()*sizeof(unsigned short)),
-        indices.data(),GL_STATIC_DRAW);
     vertices.reserve(16384); batches.reserve(1024);
 }
 GLRenderer::Impl::~Impl()
@@ -241,11 +247,10 @@ void GLRenderer::Impl::Flush()
     int sceneCoverage=-1;
     unsigned int currentProgram=0;
     unsigned int configuredPrograms=0;
-    size_t vertexBase=~size_t(0);
+    size_t vertexBase = 0;
     // These caches start unknown on every Flush: other passes may have changed
     // all GL state. The draw loop keeps its target and batch storage fixed.
     const Batch* previousBatch=nullptr;
-    bool quadIndicesBound = false;
     glEnable(GL_SCISSOR_TEST);
     for (const auto& batch : batches) {
         const unsigned int program=batch.mixed?mixedSpriteProgram:batch.sprite?spriteProgram:sceneProgram;
@@ -282,36 +287,26 @@ void GLRenderer::Impl::Flush()
             glUniform1i(sceneUniforms[uCoverageInput],batch.coverage);
             sceneCoverage=int(batch.coverage);
         }
-        if(batch.quads) {
-            if (!quadIndicesBound) {
-                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,quadIndices);
-                quadIndicesBound = true;
-            }
-            for(size_t offset=0;offset<batch.count;) {
-                const size_t first=batch.first+offset;
-                // Reuse the static EBO's local origin across adjacent batches.
-                // A preceding triangle batch can make the next quad unaligned;
-                // only then, or at the 16-bit limit, rebase the five attributes.
-                if(vertexBase==~size_t(0) || first<vertexBase ||
-                    first-vertexBase>=65536 || (first-vertexBase)%4!=0) {
-                    VertexBase(first);vertexBase=first;
+        if (batch.quads) {
+            for (size_t offset = 0; offset < batch.count;) {
+                const size_t first = batch.first + offset;
+                if (first - vertexBase >= QuadIndexWindowVertices) {
+                    VertexBase(first);
+                    vertexBase = first;
                 }
-                const size_t relative=first-vertexBase;
-                const size_t count=std::min<size_t>(65536-relative,batch.count-offset);
-                const size_t indexOffset=relative/4*6*sizeof(unsigned short);
-                glDrawElements(GL_TRIANGLES,static_cast<int>(count/4*6),GL_UNSIGNED_SHORT,
+                const size_t relative = first - vertexBase;
+                const size_t count = std::min(QuadIndexWindowVertices - relative, batch.count - offset);
+                const size_t indexOffset = relative / 4 * 6 * sizeof(unsigned short);
+                glDrawElements(GL_TRIANGLES, static_cast<int>(count / 4 * 6), GL_UNSIGNED_SHORT,
                     reinterpret_cast<const void*>(indexOffset));
-                offset+=count;
+                offset += count;
             }
         } else {
-            if(vertexBase==~size_t(0) || batch.first<vertexBase ||
-                batch.first-vertexBase>size_t(std::numeric_limits<int>::max())) {
-                VertexBase(batch.first);vertexBase=batch.first;
-            }
-            glDrawArrays(GL_TRIANGLES,static_cast<int>(batch.first-vertexBase),static_cast<int>(batch.count));
+            glDrawArrays(GL_TRIANGLES, static_cast<int>(batch.first - vertexBase), static_cast<int>(batch.count));
         }
         previousBatch=&batch;
     }
+    if (vertexBase != 0) VertexBase(0);
     vertices.clear(); batches.clear();
     for (auto* texture : retired) delete texture;
     retired.clear();
@@ -349,7 +344,9 @@ void GLRenderer::Impl::Submit(std::span<const GpuVertex> input, GLTexture* sourc
     auto* target = selected ? selected : scene;
     const GpuClip bounds{0, 0, target->width, target->height};
     GpuClip clip = requested ? *requested : bounds;
-    if (requested) {
+    if (requested && (clip.x < 0 || clip.y < 0 ||
+        clip.width > int64_t(bounds.width) - clip.x ||
+        clip.height > int64_t(bounds.height) - clip.y || clip.width <= 0 || clip.height <= 0)) {
         const auto right = std::min<int64_t>(target->width, int64_t(clip.x) + std::max(0, clip.width));
         const auto top = std::min<int64_t>(target->height, int64_t(clip.y) + std::max(0, clip.height));
         clip.x = std::max(0, clip.x); clip.y = std::max(0, clip.y);
@@ -392,6 +389,10 @@ void GLRenderer::Impl::Submit(std::span<const GpuVertex> input, GLTexture* sourc
             while(end<inputCount && input[end].slot==sourceSlot &&
                   (coverage || input[end].sampler==triangleSampler)) end+=primitiveSize;
         const size_t count=end-index;
+        // Align quad runs to the fixed index pattern even after plain triangles.
+        // The pad is outside every batch's draw range.
+        if (quads && vertices.size() % 4 != 0)
+            vertices.resize((vertices.size() + 3) & ~size_t(3));
         const size_t first=vertices.size();
         if constexpr (DirectQuad) {
             if (vertices.capacity() - first < 4)
