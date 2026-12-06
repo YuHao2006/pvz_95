@@ -497,7 +497,9 @@ static void SubmitSolidTriangles(std::span<const SolidPoint> points, const Color
     SubmitNativeTriangles({output, count}, white, gLinearFilter, drawMode, clip);
 }
 
-static void SubmitTextureQuad(const SexyVector2 (&points)[4], const TextureRegion& source,
+// Keep UVs scalar across this call. Wasm LTO can otherwise promote a region
+// reference to v128 and pass it through the JS exception wrapper.
+static void SubmitTextureQuad(const SexyVector2 (&points)[4], float u0, float v0, float u1, float v1,
 	const Color& color, GpuTexture* texture, const Rect* clip, bool linearFilter)
 {
 	if (!gGpuRenderer || (clip && (clip->mWidth <= 0 || clip->mHeight <= 0))) return;
@@ -510,7 +512,7 @@ static void SubmitTextureQuad(const SexyVector2 (&points)[4], const TextureRegio
 	GpuClip nativeClip{};
 	if (clip) nativeClip = {clip->mX,clip->mY,clip->mWidth,clip->mHeight};
 	const uint32_t sampler = (linearFilter ? 1u : 0u) | (RenderInterface::sSamplerAddressWrap ? 2u : 0u);
-	const GpuTexturedQuad quad{points, source.mU0, source.mV0, source.mU1, source.mV1,
+	const GpuTexturedQuad quad{points, u0, v0, u1, v1,
 		packed, CombinedImageSamplingFlags(), sampler};
 	gGpuRenderer->SubmitTexturedQuad(quad, texture, blend, clip ? &nativeClip : nullptr);
 #else
@@ -533,7 +535,7 @@ static void SubmitTextureQuad(const SexyVector2 (&points)[4], const TextureRegio
 	{
 		const auto index = indices[i];
 		vertices[i] = {points[index].x, points[index].y, red, green, blue, alpha,
-			(index & 2) ? source.mU1 : source.mU0, (index & 1) ? source.mV1 : source.mV0,
+			(index & 2) ? u1 : u0, (index & 1) ? v1 : v0,
 			slot, sampler};
 	}
 #if defined(PVZ_GPU_VULKAN) || defined(PVZ_GPU_D3D12) || defined(PVZ_GPU_METAL) || (defined(PVZ_GPU_OPENGL) || defined(PVZ_GPU_WEBGL) || defined(PVZ_GPU_WEBGPU))
@@ -558,7 +560,8 @@ void TextureSource::Blt(float theX, float theY, const TextureRegion& theSrcRect,
 	const float right=theX+theSrcRect.mWidth;
 	const float bottom=theY+theSrcRect.mHeight;
 	const SexyVector2 points[4]{{theX,theY},{theX,bottom},{right,theY},{right,bottom}};
-	SubmitTextureQuad(points,theSrcRect,theColor,mTexture,nullptr,linearFilter);
+	SubmitTextureQuad(points,theSrcRect.mU0,theSrcRect.mV0,theSrcRect.mU1,theSrcRect.mV1,
+		theColor,mTexture,nullptr,linearFilter);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -580,7 +583,8 @@ void TextureSource::BltTransformed(const SexyMatrix3 &theTrans, const TextureReg
 		point.x+=theX;
 		point.y+=theY;
 	}
-	SubmitTextureQuad(p,theSrcRect,theColor,mTexture,theClipRect,gLinearFilter);
+	SubmitTextureQuad(p,theSrcRect.mU0,theSrcRect.mV0,theSrcRect.mU1,theSrcRect.mV1,
+		theColor,mTexture,theClipRect,gLinearFilter);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

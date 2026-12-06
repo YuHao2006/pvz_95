@@ -78,7 +78,9 @@ const saveRoot='/persist/development-v331';
 const storageKey='pvz_perf_web_launcher_v1';
 // Distribution policy is read once, outside the game loop and user preferences.
 const webConfig=window.PVZWebConfig;
-if(webConfig.unlockVideoBvid)document.getElementById('unlock-requirement').textContent='需关注作者，并给指定视频点赞、投币、收藏。';
+const unlockRequirement=document.getElementById('unlock-requirement');
+if(webConfig.bypassBilibiliChecks)unlockRequirement.textContent='本地版可直接开启。';
+else if(webConfig.unlockVideoBvid)unlockRequirement.textContent='作者可直接开启，其他玩家需关注作者，并给指定视频点赞、投币、收藏。';
 if(typeof webConfig?.bypassBilibiliChecks!=='boolean')throw Error('缺少有效的 web-config.js 配置');
 const fixedMobileRate=mobileUA&&!webConfig.bypassBilibiliChecks;
 let fpsTimer=0;
@@ -385,7 +387,7 @@ import('./save-editor-host.js').then(({connectSaveEditor})=>connectSaveEditor({
 })).catch(showError);
 import('./save-maintenance.js').then(({connectSaveMaintenance})=>connectSaveMaintenance({
  module:Module,root:saveRoot,ready:()=>runtimeReady,idle:()=>!rewardBusy,running:()=>running,
- setActive:active=>{rewardBusy=active;start.disabled=active||!runtimeReady},sync:syncSaves,tools:saveToolsReady
+ setActive:active=>{rewardBusy=active;start.disabled=active||!runtimeReady},sync:syncSaves,tools:saveToolsReady,mobile:mobileInput
 })).catch(showError);
 async function progressAction(operation){
  if(!runtimeReady||running||rewardBusy)return;
@@ -436,7 +438,7 @@ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();showEr
 var Module={canvas,pvzSetLandscapePreference(enabled){
  landscape.checked=enabled;
  try{localStorage.setItem(storageKey,JSON.stringify(preferences()))}catch{}
-},locateFile:name=>'./'+name,pvzRefreshRate:60,pvzMobileInput:mobileInput,
+},locateFile:name=>webAsset(name),pvzRefreshRate:60,pvzMobileInput:mobileInput,
  pvzStartupPhase:setStartupPhase,
  pvzSetFullscreen:enabled=>{void setBrowserFullscreen(enabled)},
  pvzOnQuit:()=>returnToSettings().catch(showError),
@@ -527,12 +529,14 @@ async function boot(){
  Module.pvzSelectedBackend=backend;
  const stem=runtimeStem(config,backend,memoryModel);
  Module.pvzRuntimeStem=stem;
- const response=await fetch('./'+stem+'.wasm.gz');if(!response.ok)throw Error('Wasm 下载失败：'+response.status);
+ const response=await fetch(webAsset(stem+'.wasm.gz'));if(!response.ok)throw Error('Wasm 下载失败：'+response.status);
  const packed=new Uint8Array(await response.arrayBuffer());
  const binary=packed[0]===31&&packed[1]===139?await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():packed.buffer;
  Module.instantiateWasm=(imports,receive)=>{WebAssembly.instantiate(binary,imports).then(result=>{Module.pvzMemory=Object.values(result.instance.exports).find(value=>value instanceof WebAssembly.Memory)||Object.values(imports).flatMap(Object.values).find(value=>value instanceof WebAssembly.Memory);delete Module.instantiateWasm;receive(result.instance)}).catch(showError);return {}};
- const script=document.createElement('script');script.src='./'+stem+'.js';script.onerror=()=>showError('无法加载游戏 JavaScript');document.body.appendChild(script);
+ const script=document.createElement('script');script.src=webAsset(stem+'.js');script.onerror=()=>showError('无法加载游戏 JavaScript');document.body.appendChild(script);
 }
+
+function webAsset(name){return './'+(window.PVZAssetNames?.[name]??name)}
 window.PVZLauncher={viewportFor,normalizePreferences,preferences,fitCanvas,pointerPosition};
 if(!fixedMobileRate)measureRefreshRate().catch(()=>updateControls());
 const textInputReady=import('./text-input.js').then(m=>{Module.pvzTextInput=m.createTextInput()});

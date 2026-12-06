@@ -20,6 +20,14 @@ const following=async()=>({status:'ok',data:{isFollowing:true}});
 await authorizeFullUnlock({...config,unlockVideoBvid:''},async()=>({getAuthorRelation:following}));
 await assert.rejects(authorizeFullUnlock(config,async()=>({getAuthorRelation:async()=>({status:'ok',data:{isFollowing:false}})})),/关注/);
 const unlockVideoBvid='BV0000000001',videoConfig={...config,unlockVideoBvid};
+await authorizeFullUnlock(videoConfig,async()=>({
+ getAuthorRelation:async()=>({status:'ok',data:{isAuthor:true,isFollowing:false}}),
+ getVideoUserActions:async()=>{throw Error('Author should not require video actions');}
+}));
+await assert.rejects(authorizeFullUnlock(videoConfig,async()=>({
+ getAuthorRelation:async()=>({status:'not_login',data:{isAuthor:true}})
+})),/无法验证/);
+await assert.rejects(authorizeFullUnlock(videoConfig,async()=>({})),/无法验证/);
 for(const liked of [false,true]){
  const check=authorizeFullUnlock(videoConfig,async()=>({getAuthorRelation:following,getVideoUserActions:async()=>({status:'ok',items:[{status:'ok',bvid:unlockVideoBvid,liked,favorited:true,coinCount:1}]})}));
  if(liked)await check;else await assert.rejects(check,/点赞/);
