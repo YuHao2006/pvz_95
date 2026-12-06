@@ -1,6 +1,10 @@
 #include "BattleCardAtlas.h"
 #include <time.h>
 #include <type_traits>
+#include <functional>
+#include <optional>
+#include <bit>
+#include <initializer_list>
 #include "ZenGarden.h"
 #include "LandscapeHud.h"
 #include "Sexy.TodLib/generated/SceneAtlasData.h"
@@ -9,6 +13,7 @@
 #include "graphics/DDInterface.h"
 #include "graphics/GameViewport.h"
 #include "graphics/Image.h"
+#include "PlantFlags.h"
 #include "ZombieFlags.h"
 #include "LawnCommon.h"
 #include "System/Music.h"
@@ -72,12 +77,14 @@ Board::Board(LawnApp* theApp)
 
 	mZombies.DataArrayInitialize(ZOMBIE_POOL_CAPACITY, DataArrayKind::Zombies);
 	mPlants.DataArrayInitialize(PLANT_POOL_CAPACITY, DataArrayKind::Plants);
-	mProjectiles.DataArrayInitialize(1024U, DataArrayKind::Projectiles);
-	mCoins.DataArrayInitialize(1024U, DataArrayKind::Coins);
+	mProjectiles.DataArrayInitialize(PROJECTILE_POOL_CAPACITY, DataArrayKind::Projectiles);
+    RebuildProjectileDrawOrder();
+	mCoins.DataArrayInitialize(COIN_POOL_CAPACITY, DataArrayKind::Coins);
 	RebuildPlantCellBucket();  // 函数域 static 桶跨 Board 存续，构造时必须清
 	RebuildZombieRowBucket();  // 行段桶同款：构造时清跨局残留
-	mLawnMowers.DataArrayInitialize(32U, DataArrayKind::LawnMowers);
-	mGridItems.DataArrayInitialize(128U, DataArrayKind::GridItems);
+	mLawnMowers.DataArrayInitialize(LAWNMOWER_POOL_CAPACITY, DataArrayKind::LawnMowers);
+	mGridItems.DataArrayInitialize(GRID_ITEM_POOL_CAPACITY, DataArrayKind::GridItems);
+	ResetGridItemIndexes();
 
 	mApp->mEffectSystem->EffectSystemFreeAll();
 	mBoardRandSeed = mApp->mAppRandSeed;
@@ -406,9 +413,148 @@ bool Board::LoadGame(const std::string& theFileName)
 	return true;
 }
 
+namespace
+{
+bool IsIndexedGridItemCell(int x, int y)
+{
+	return static_cast<unsigned>(x) < MAX_GRID_SIZE_X && static_cast<unsigned>(y) < MAX_GRID_SIZE_Y;
+}
+}
+
+GridItem* Board::FindGridItemInCell(GridItemType theType, int theGridX, int theGridY)
+{
+	for (auto aSlot = mGridItemCellHeads[theGridY][theGridX]; aSlot >= 0; aSlot = mGridItemCellNext[aSlot])
+	{
+		auto& aGridItem = mGridItems.mBlock[aSlot].mItem;
+		if (!aGridItem.mDead && aGridItem.mGridItemType == theType)
+			return &aGridItem;
+	}
+	return nullptr;
+}
+
+void Board::RefreshGridLadderFlag(int theGridX, int theGridY)
+{
+	if (IsIndexedGridItemCell(theGridX, theGridY))
+		mCellHasLadder[theGridY][theGridX] = FindGridItemInCell(GRIDITEM_LADDER, theGridX, theGridY) != nullptr;
+}
+
+void Board::SetGridItemCell(const GridItem& theItem, bool thePresent)
+{
+	if (!IsIndexedGridItemCell(theItem.mGridX, theItem.mGridY))
+		return;
+	const auto aSlot = static_cast<std::int16_t>(mGridItems.DataArrayIndexOf(&theItem));
+	auto* aLink = &mGridItemCellHeads[theItem.mGridY][theItem.mGridX];
+	// Keep the first matching item identical to an ascending pool scan.
+	while (*aLink >= 0 && *aLink < aSlot)
+		aLink = &mGridItemCellNext[*aLink];
+	if (thePresent)
+	{
+		if (*aLink != aSlot)
+		{
+			mGridItemCellNext[aSlot] = *aLink;
+			*aLink = aSlot;
+		}
+		if (!theItem.mDead && theItem.mGridItemType == GRIDITEM_LADDER)
+			mCellHasLadder[theItem.mGridY][theItem.mGridX] = true;
+	}
+	else if (*aLink == aSlot)
+	{
+		*aLink = mGridItemCellNext[aSlot];
+		mGridItemCellNext[aSlot] = -1;
+		if (theItem.mGridItemType == GRIDITEM_LADDER)
+			RefreshGridLadderFlag(theItem.mGridX, theItem.mGridY);
+	}
+}
+
+void Board::AddOccupiedGridItemSlot(unsigned theSlot)
+{
+	auto aFirst = mOccupiedGridItemSlots.begin();
+	auto anEnd = aFirst + mOccupiedGridItemCount;
+	auto aPosition = std::lower_bound(aFirst, anEnd, theSlot);
+	std::move_backward(aPosition, anEnd, anEnd + 1);
+	*aPosition = static_cast<std::uint16_t>(theSlot);
+	++mOccupiedGridItemCount;
+	for (auto anEntry = aPosition; anEntry <= anEnd; ++anEntry)
+		mGridItemSlotPositions[*anEntry] = static_cast<std::int16_t>(anEntry - aFirst);
+}
+
+GridItem* Board::AddGridItem(GridItemType theType, int theGridX, int theGridY)
+{
+	auto* aGridItem = mGridItems.DataArrayAlloc();
+	if (aGridItem)
+	{
+		aGridItem->mBoard = this;
+		aGridItem->mGridItemType = theType;
+		aGridItem->mGridX = theGridX;
+		aGridItem->mGridY = theGridY;
+		AddOccupiedGridItemSlot(mGridItems.DataArrayIndexOf(aGridItem));
+		SetGridItemCell(*aGridItem, true);
+	}
+	return aGridItem;
+}
+
+void Board::MoveGridItem(GridItem& theItem, int theGridX, int theGridY)
+{
+	SetGridItemCell(theItem, false);
+	theItem.mGridX = theGridX;
+	theItem.mGridY = theGridY;
+	SetGridItemCell(theItem, true);
+}
+
+void Board::FreeGridItem(GridItem* theItem)
+{
+	SetGridItemCell(*theItem, false);
+	const auto aSlot = mGridItems.DataArrayIndexOf(theItem);
+	const unsigned aPosition = mGridItemSlotPositions[aSlot];
+	auto aFirst = mOccupiedGridItemSlots.begin();
+	std::move(aFirst + aPosition + 1, aFirst + mOccupiedGridItemCount, aFirst + aPosition);
+	--mOccupiedGridItemCount;
+	mGridItemSlotPositions[aSlot] = -1;
+	for (unsigned i = aPosition; i < mOccupiedGridItemCount; ++i)
+		mGridItemSlotPositions[mOccupiedGridItemSlots[i]] = static_cast<std::int16_t>(i);
+	mGridItems.DataArrayFree(theItem);
+}
+
+void Board::ResetGridItemIndexes()
+{
+	for (auto& aRow : mGridItemCellHeads)
+		aRow.fill(-1);
+	mGridItemCellNext.fill(-1);
+	mCellHasLadder = {};
+	mOccupiedGridItemCount = 0;
+	mGridItemSlotPositions.fill(-1);
+}
+
+void Board::ClearGridItems()
+{
+	ResetGridItemIndexes();
+	mGridItems.DataArrayFreeAll();
+}
+
+void Board::RebuildGridItemCells()
+{
+	ResetGridItemIndexes();
+	GridItem* aGridItem = nullptr;
+	while (mGridItems.IterateNext(aGridItem))
+	{
+		const auto aSlot = mGridItems.DataArrayIndexOf(aGridItem);
+		mOccupiedGridItemSlots[mOccupiedGridItemCount] = static_cast<std::uint16_t>(aSlot);
+		mGridItemSlotPositions[aSlot] = static_cast<std::int16_t>(mOccupiedGridItemCount++);
+		SetGridItemCell(*aGridItem, true);
+	}
+}
+
 //0x408E40
 GridItem* Board::GetGridItemAt(GridItemType theGridItemType, int theGridX, int theGridY)
 {
+	if (IsIndexedGridItemCell(theGridX, theGridY))
+	{
+		if (theGridItemType == GRIDITEM_LADDER && !mCellHasLadder[theGridY][theGridX])
+			return nullptr;
+		return FindGridItemInCell(theGridItemType, theGridX, theGridY);
+	}
+
+	// Some modes and saves can place grid items beyond the lawn.
 	GridItem* aGridItem = nullptr;
 	while (IterateGridItems(aGridItem))
 	{
@@ -449,6 +595,13 @@ GridItem* Board::GetLadderAt(int theGridX, int theGridY)
 	return GetGridItemAt(GridItemType::GRIDITEM_LADDER, theGridX, theGridY);
 }
 
+bool Board::HasLadderAt(int theGridX, int theGridY)
+{
+	if (IsIndexedGridItemCell(theGridX, theGridY))
+		return mCellHasLadder[theGridY][theGridX];
+	return GetLadderAt(theGridX, theGridY) != nullptr;
+}
+
 GridItem* Board::GetScaryPotAt(int theGridX, int theGridY)
 {
 	return GetGridItemAt(GridItemType::GRIDITEM_SCARY_POT, theGridX, theGridY);
@@ -474,59 +627,40 @@ bool Board::CanAddGraveStoneAt(int theGridX, int theGridY)
 		return false;
 	}
 
-	GridItem* aGridItem = nullptr;
-	while (IterateGridItems(aGridItem))
+	for (auto aSlot = mGridItemCellHeads[theGridY][theGridX]; aSlot >= 0; aSlot = mGridItemCellNext[aSlot])
 	{
-		if (aGridItem->mGridX == theGridX && aGridItem->mGridY == theGridY)
-		{
-			if (aGridItem->mGridItemType == GridItemType::GRIDITEM_GRAVESTONE ||
-				aGridItem->mGridItemType == GridItemType::GRIDITEM_CRATER ||
-				aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
-				return false;
-		}
+		const auto& aGridItem = mGridItems.mBlock[aSlot].mItem;
+		if (!aGridItem.mDead &&
+			(aGridItem.mGridItemType == GRIDITEM_GRAVESTONE ||
+			 aGridItem.mGridItemType == GRIDITEM_CRATER ||
+			 aGridItem.mGridItemType == GRIDITEM_LADDER))
+			return false;
 	}
 	return true;
-}
-
-int Board::MakeRenderOrder(RenderLayer theRenderLayer, int theRow, int theLayerOffset)
-{
-	return theRow * (int)RenderLayer::RENDER_LAYER_ROW_OFFSET + theRenderLayer + theLayerOffset;
 }
 
 //0x408F40
 GridItem* Board::AddALadder(int theGridX, int theGridY)
 {
-	GridItem* aLadder = mGridItems.DataArrayAlloc();
-	aLadder->mGridItemType = GridItemType::GRIDITEM_LADDER;
-	aLadder->mRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_PLANT, theGridY, 800);
-	aLadder->mGridX = theGridX;
-	aLadder->mGridY = theGridY;
+	GridItem* aLadder = AddGridItem(GridItemType::GRIDITEM_LADDER, theGridX, theGridY);
 	return aLadder;
 }
 
 //0x408F80
 GridItem* Board::AddACrater(int theGridX, int theGridY)
 {
-	GridItem* aCrater = mGridItems.DataArrayAlloc();
-	aCrater->mGridItemType = GridItemType::GRIDITEM_CRATER;
-	aCrater->mRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, theGridY, 1);
-	aCrater->mGridX = theGridX;
-	aCrater->mGridY = theGridY;
+	GridItem* aCrater = AddGridItem(GridItemType::GRIDITEM_CRATER, theGridX, theGridY);
 	return aCrater;
 }
 
 GridItem* Board::AddAGraveStone(int theGridX, int theGridY)
 {
-	GridItem* aGraveStone = mGridItems.DataArrayAlloc();
-	aGraveStone->mGridItemType = GridItemType::GRIDITEM_GRAVESTONE;
+	GridItem* aGraveStone = AddGridItem(GridItemType::GRIDITEM_GRAVESTONE, theGridX, theGridY);
 	aGraveStone->mStateStartTimeNs = static_cast<std::int64_t>(mLevelTimeNs) + static_cast<std::int64_t>(Rand(50)) * 10'000'000;
 	// Before the intro enables runtime graves, scenery is already fully risen.
 	// Keep the random draw above so later gameplay RNG is unchanged.
 	if (!mEnableGraveStones)
 		aGraveStone->mStateStartTimeNs = static_cast<std::int64_t>(mLevelTimeNs) - 1'000'000'000;
-	aGraveStone->mRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, theGridY, 3);
-	aGraveStone->mGridX = theGridX;
-	aGraveStone->mGridY = theGridY;
 	return aGraveStone;
 }
 
@@ -1861,12 +1995,12 @@ void Board::InitLevel()
 	mChallenge->InitLevel();
 }
 
-Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY, int theRenderOrder)
+Reanimation* Board::CreateRakeReanim(float theRakeX, float theRakeY)
 {
-	Reanimation* aReanim = mApp->AddReanimation(theRakeX + 20, theRakeY, theRenderOrder, REANIM_RAKE, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
+	Reanimation* aReanim = mApp->AddReanimation(theRakeX + 20, theRakeY, BoardDrawPlacement::BeforeBackdrop(), REANIM_RAKE, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
 	aReanim->ApplyRate(0.0f);
 	aReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD);
-	aReanim->mIsAttachment = true;
+	aReanim->SetAttachment(true);
 	return aReanim;
 }
 
@@ -1911,14 +2045,10 @@ void Board::PlaceRake()
 
 	int aGridY = TodPickFromWeightedArray(aPickArray, aPickCount);
 	mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_RAKE]--;
-	GridItem* aRake = mGridItems.DataArrayAlloc();
-	aRake->mGridItemType = GridItemType::GRIDITEM_RAKE;
-	aRake->mGridX = aGridX;
-	aRake->mGridY = aGridY;
+	GridItem* aRake = AddGridItem(GridItemType::GRIDITEM_RAKE, aGridX, aGridY);
 	aRake->mPosX = GridToPixelX(aGridX, aGridY);
 	aRake->mPosY = GridToPixelY(aGridX, aGridY);
-	aRake->mRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, aGridY, 9);
-	aRake->mGridItemReanimID = mApp->ReanimationGetID(CreateRakeReanim(aRake->mPosX, aRake->mPosY, 0)); // Lmao gotta pass in the right coords
+	aRake->mGridItemReanimID = mApp->ReanimationGetID(CreateRakeReanim(aRake->mPosX, aRake->mPosY));
 	aRake->mGridItemState = GridItemState::GRIDITEM_STATE_RAKE_ATTRACTING;
 }
 
@@ -2324,11 +2454,55 @@ void Board::ClearAdvice(AdviceType theHelpIndex)
 	}
 }
 
+static unsigned CoinDrawIndex(CoinDrawPhase thePhase)
+{
+	const auto anIndex = static_cast<unsigned>(thePhase);
+	return anIndex < static_cast<unsigned>(CoinDrawPhase::Count) ?
+		anIndex : static_cast<unsigned>(CoinDrawPhase::Bank);
+}
+
+void Board::SetCoinDrawSlot(const Coin& theCoin, bool thePresent)
+{
+	const auto anOffset = reinterpret_cast<std::uintptr_t>(&theCoin) -
+		reinterpret_cast<std::uintptr_t>(mCoins.mBlock);
+	const auto aSlot = anOffset / sizeof(*mCoins.mBlock);
+	if (aSlot >= mCoins.mMaxUsedCount || anOffset % sizeof(*mCoins.mBlock) != 0)
+		return; // A standalone Coin can use Board state without belonging to its pool.
+
+	auto& aSlots = mCoinDrawSlots[CoinDrawIndex(theCoin.mDrawPhase)];
+	const auto aPosition = std::lower_bound(aSlots.begin(), aSlots.end(), aSlot);
+	const bool aFound = aPosition != aSlots.end() && *aPosition == aSlot;
+	if (thePresent && !theCoin.mDead && !aFound)
+		aSlots.insert(aPosition, static_cast<std::uint16_t>(aSlot));
+	else if (!thePresent && aFound)
+		aSlots.erase(aPosition);
+}
+
+void Board::ClearCoins()
+{
+	for (auto& aSlots : mCoinDrawSlots)
+		aSlots.clear();
+	mCoins.DataArrayFreeAll();
+}
+
+void Board::RebuildCoinDrawOrder()
+{
+	for (auto& aSlots : mCoinDrawSlots)
+		aSlots.clear();
+	for (unsigned aSlot = 0; aSlot < mCoins.mMaxUsedCount; ++aSlot)
+	{
+		const auto& anEntry = mCoins.mBlock[aSlot];
+		if (anEntry.mGeneration != 0 && !anEntry.mItem.mDead)
+			mCoinDrawSlots[CoinDrawIndex(anEntry.mItem.mDrawPhase)].push_back(static_cast<std::uint16_t>(aSlot));
+	}
+}
+
 //0x40CB10
 Coin* Board::AddCoin(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion)
 {
 	Coin* aCoin = mCoins.DataArrayAlloc();
 	aCoin->CoinInitialize(theX, theY, theCoinType, theCoinMotion);
+	SetCoinDrawSlot(*aCoin, true);
 	if (mApp->IsFirstTimeAdventureMode() && mLevel == 1)
 	{
 		DisplayAdvice(gStr.ADVICE_CLICK_ON_SUN, MessageStyle::MESSAGE_STYLE_TUTORIAL_LEVEL1_STAY, AdviceType::ADVICE_CLICK_ON_SUN);
@@ -2455,12 +2629,12 @@ void Board::DoPlantingEffects(int theGridX, int theGridY, Plant* thePlant)
 	if (IsPoolSquare(theGridX, theGridY))
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_PLANT_WATER);
-		mApp->AddTodParticle(aXPos, aYPos, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_PLANTING_POOL, static_cast<std::int64_t>(mLevelTimeNs));
+		mApp->AddTodParticle(aXPos, aYPos, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_PLANTING_POOL, static_cast<std::int64_t>(mLevelTimeNs));
 	}
 	else
 	{
 		mApp->PlayFoley(FoleyType::FOLEY_PLANT);
-		mApp->AddTodParticle(aXPos, aYPos, RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_PLANTING, static_cast<std::int64_t>(mLevelTimeNs));
+		mApp->AddTodParticle(aXPos, aYPos, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_PLANTING, static_cast<std::int64_t>(mLevelTimeNs));
 	}
 }
 
@@ -2564,21 +2738,75 @@ namespace
 constexpr uint16_t PLANT_CELL_NEXT_NONE = 0xFFFF;
 // 桶表尺寸统一走 Board.h 的 PLANT_POOL_CAPACITY（改版扩容单点改）
 constexpr int PLANT_POOL_SLOTS = PLANT_POOL_CAPACITY;
+static_assert(MAX_GRID_SIZE_X * PLANT_CELL_COUNT <= 64);
+
+constexpr uint64_t PlantDrawCellBit(int theCol, int theLayer)
+{
+	return uint64_t{1} << ((MAX_GRID_SIZE_X - 1 - theCol) * PLANT_CELL_COUNT + theLayer);
+}
+
+template<typename T>
+static void UpdateOrderedDrawList(std::vector<T>& theEntries, const T& theValue, bool theVisible)
+{
+    const auto aPosition = std::lower_bound(theEntries.begin(), theEntries.end(), theValue);
+    const bool aFound = aPosition != theEntries.end() && !(theValue < *aPosition);
+    if (theVisible && !aFound)
+        theEntries.insert(aPosition, theValue);
+    else if (!theVisible && aFound)
+        theEntries.erase(aPosition);
+}
+
 struct PlantCellBucket
 {
+	struct SleepDraw
+	{
+		int mOrder;
+		std::uint16_t mAnimationSlot;
+		std::uint16_t mPlantSlot;
+
+		bool operator<(const SleepDraw& theOther) const
+		{
+			return mOrder < theOther.mOrder ||
+				(mOrder == theOther.mOrder && mAnimationSlot < theOther.mAnimationSlot);
+		}
+	};
+	static_assert(ReanimationHolder::Capacity <= 65536);
+
 	// 头槽与链同域（2026-10-03 用户方案）：uint16 池槽位号，0xFFFF=空——
 	// 全结构纯索引域，无指针；槽位号经 PlantAtSlot 换 Plant*（纪律保证
 	// 结构内索引恒为活槽：摘链先于 free）
 	uint16_t mCells[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X][PLANT_CELL_COUNT];
 	uint16_t mNext[PLANT_POOL_SLOTS];
+	// The render chain contains only anchor cells. A cob cannon's second
+	// lookup cell can overlap a different stack of plants.
+	uint16_t mDrawCells[MAX_GRID_SIZE_Y][MAX_GRID_SIZE_X][PLANT_CELL_COUNT];
+	uint16_t mDrawNext[PLANT_POOL_SLOTS];
+	uint64_t mOccupied[MAX_GRID_SIZE_Y];
+	std::vector<std::uint16_t> mEarlyOrNonCellDraws;
+	static constexpr unsigned kBoundarySleepList = MAX_GRID_SIZE_Y;
+	static constexpr unsigned kScreenSleepList = kBoundarySleepList + kBoardBoundaryPassCount;
+	static constexpr unsigned kPostFlightSleepList = kScreenSleepList + kScreenDrawPassCount;
+	static constexpr unsigned kZombieForegroundSleepList = kPostFlightSleepList + MAX_GRID_SIZE_Y;
+	static constexpr unsigned kApproachSleepList = kZombieForegroundSleepList + MAX_GRID_SIZE_Y;
+	static constexpr unsigned kGroundSleepList = kApproachSleepList + MAX_GRID_SIZE_Y;
+	std::array<std::vector<SleepDraw>, kGroundSleepList + GroundDrawPosition::kPassCount> mSleepDraws;
+	std::array<std::uint8_t, PLANT_POOL_CAPACITY> mSleepListByPlant;
 	std::vector<unsigned int> mHighlightedPlants;
 	PlantCellBucket() { Clear(); }
 	void Clear()
 	{
 		std::memset(mCells, 0xFF, sizeof(mCells));
 		std::memset(mNext, 0xFF, sizeof(mNext));
+		std::memset(mDrawCells, 0xFF, sizeof(mDrawCells));
+		std::memset(mDrawNext, 0xFF, sizeof(mDrawNext));
+		std::fill_n(mOccupied, MAX_GRID_SIZE_Y, uint64_t{0});
+		mEarlyOrNonCellDraws.clear();
+		for (auto& aList : mSleepDraws)
+			aList.clear();
+		mSleepListByPlant.fill(kBoundarySleepList);
 		mHighlightedPlants.clear();
 	}
+
 };
 
 PlantCellBucket& ThePlantCellBucket()
@@ -2652,14 +2880,16 @@ struct ZombieRowBucket
 {
 	uint16_t mRows[MAX_GRID_SIZE_Y][ZOMBIE_POOL_CAPACITY];
 	uint16_t mRowCount[MAX_GRID_SIZE_Y];
-	uint16_t mBosses[ZOMBIE_POOL_CAPACITY];  // 上限防御性取池容量；实际活 Boss ≤1
+	uint16_t mBosses[ZOMBIE_POOL_CAPACITY];  // Slot order, including custom levels with multiple bosses.
 	uint16_t mBossCount;
+	std::vector<std::uint16_t> mSpecialDraws;
 	uint16_t mSlotIdx[ZOMBIE_POOL_CAPACITY];  // 槽→侧数组下标（Boss）/ 行段下标（其余）
 	ZombieRowBucket() { Clear(); }
 	void Clear()
 	{
 		std::memset(mRowCount, 0, sizeof(mRowCount));
 		mBossCount = 0;
+		mSpecialDraws.clear();
 		std::memset(mSlotIdx, 0xFF, sizeof(mSlotIdx));
 	}
 };
@@ -2773,72 +3003,70 @@ Plant* Board::NextCellPlant(const Plant* thePlant)
 }
 
 
+template<bool ascending = false>
+static void InsertPlantSlot(uint16_t& theHead, uint16_t* theNext, unsigned int theSlot)
+{
+	auto* aLink = &theHead;
+	while (*aLink != PLANT_CELL_NEXT_NONE && (ascending ? *aLink < theSlot : *aLink > theSlot))
+		aLink = &theNext[*aLink];
+	if (*aLink == theSlot)
+		return;
+	theNext[theSlot] = *aLink;
+	*aLink = static_cast<uint16_t>(theSlot);
+}
+
+static void RemovePlantSlot(uint16_t& theHead, uint16_t* theNext, unsigned int theSlot)
+{
+	auto* aLink = &theHead;
+	while (*aLink != PLANT_CELL_NEXT_NONE && *aLink != theSlot)
+		aLink = &theNext[*aLink];
+	if (*aLink == theSlot)
+	{
+		*aLink = theNext[theSlot];
+		theNext[theSlot] = PLANT_CELL_NEXT_NONE;
+	}
+}
+
 void Board::InsertCellChain(int theRow, int theCol, int theLayer, unsigned int theSlot)
 {
-	// 原语边界契约（2026-10-06 玉米炮双格修复）：越界格（含玉米炮右格
-	// 越出最右列）无桶可挂——此前会写进相邻行头或 mNext 损坏链（密集表
-	// 边界保护方针）
 	if ((unsigned)theRow >= MAX_GRID_SIZE_Y || (unsigned)theCol >= MAX_GRID_SIZE_X ||
 		(unsigned)theLayer >= PLANT_CELL_COUNT || theSlot >= PLANT_POOL_SLOTS)
 		return;
-	PlantCellBucket& aBucket = ThePlantCellBucket();
-	uint16_t* aHead = &aBucket.mCells[theRow][theCol][theLayer];
-	if (*aHead == PLANT_CELL_NEXT_NONE || theSlot > *aHead)
-	{
-		aBucket.mNext[theSlot] = *aHead;  // 空槽写入 NONE 亦正确
-		*aHead = (uint16_t)theSlot;
-		return;
-	}
-	// 已有更大头：沿链找插入位（正常玩法链长 1，走 0 步）
-	unsigned int aCur = *aHead;
-	for (;;)
-	{
-		const uint16_t aNext = aBucket.mNext[aCur];
-		if (aNext == PLANT_CELL_NEXT_NONE || aNext < theSlot)
-		{
-			aBucket.mNext[theSlot] = aNext;
-			aBucket.mNext[aCur] = (uint16_t)theSlot;
-			return;
-		}
-		aCur = aNext;
-	}
+	auto& aBucket = ThePlantCellBucket();
+	InsertPlantSlot(aBucket.mCells[theRow][theCol][theLayer], aBucket.mNext, theSlot);
 }
 
 void Board::RemoveCellChain(int theRow, int theCol, int theLayer, unsigned int theSlot)
 {
-	// 原语边界契约（与 InsertCellChain 同判）——越界格无链可摘
 	if ((unsigned)theRow >= MAX_GRID_SIZE_Y || (unsigned)theCol >= MAX_GRID_SIZE_X ||
 		(unsigned)theLayer >= PLANT_CELL_COUNT || theSlot >= PLANT_POOL_SLOTS)
 		return;
-	PlantCellBucket& aBucket = ThePlantCellBucket();
-	uint16_t* aHead = &aBucket.mCells[theRow][theCol][theLayer];
-	if (*aHead == theSlot)
-	{
-		*aHead = aBucket.mNext[theSlot];
-		aBucket.mNext[theSlot] = PLANT_CELL_NEXT_NONE;
-		return;
-	}
-	unsigned int aCur = *aHead;
-	while (aCur != PLANT_CELL_NEXT_NONE)
-	{
-		const uint16_t aNext = aBucket.mNext[aCur];
-		if (aNext == theSlot)
-		{
-			aBucket.mNext[aCur] = aBucket.mNext[theSlot];
-			aBucket.mNext[theSlot] = PLANT_CELL_NEXT_NONE;
-			return;
-		}
-		aCur = aNext;
-	}
+	auto& aBucket = ThePlantCellBucket();
+	RemovePlantSlot(aBucket.mCells[theRow][theCol][theLayer], aBucket.mNext, theSlot);
+}
+
+void Board::RefreshPlantNonCellDraw(const Plant& thePlant)
+{
+	const bool needsEarlyOrNonCellDraw = thePlant.mSquished ||
+		static_cast<unsigned>(thePlant.mRow) >= MAX_GRID_SIZE_Y ||
+		static_cast<unsigned>(thePlant.mPlantCol) >= MAX_GRID_SIZE_X ||
+		mApp->mGameMode == GAMEMODE_LIMBO_ZEN_GARDEN || mApp->IsWallnutBowlingLevel();
+	UpdateOrderedDrawList(ThePlantCellBucket().mEarlyOrNonCellDraws,
+		static_cast<std::uint16_t>(PlantSlotOf(&thePlant)), needsEarlyOrNonCellDraw);
 }
 
 void Board::RegisterPlantCellBucket(Plant* thePlant)
 {
-	if (thePlant == nullptr || (unsigned)thePlant->mPlantCol >= MAX_GRID_SIZE_X ||
-		(unsigned)thePlant->mRow >= MAX_GRID_SIZE_Y)
+	if (thePlant == nullptr)
 		return;
 	const unsigned int aSlot = PlantSlotOf(thePlant);
+	auto& aBucket = ThePlantCellBucket();
+	RefreshPlantNonCellDraw(*thePlant);
+	if ((unsigned)thePlant->mPlantCol >= MAX_GRID_SIZE_X || (unsigned)thePlant->mRow >= MAX_GRID_SIZE_Y)
+		return;
 	const int aLayer = ResolvePlantCellLayer(ResolvePlantSeedType(thePlant), mApp->mGameMode);
+	InsertPlantSlot<true>(aBucket.mDrawCells[thePlant->mRow][thePlant->mPlantCol][aLayer], aBucket.mDrawNext, aSlot);
+	aBucket.mOccupied[thePlant->mRow] |= PlantDrawCellBit(thePlant->mPlantCol, aLayer);
 	InsertCellChain(thePlant->mRow, thePlant->mPlantCol, aLayer, aSlot);
 	// 玉米炮占锚列+右列两格（原查询 mPlantCol∈[x-1,x] 的双格命中）；
 	// 右格越出最右列时由 InsertCellChain 边界兜底弃挂（2026-10-06 修复：
@@ -2856,7 +3084,16 @@ void Board::UnregisterPlantCellBucket(Plant* thePlant, int theRow, int theOldCol
 	if (thePlant == nullptr)
 		return;
 	const unsigned int aSlot = PlantSlotOf(thePlant);
+	auto& aBucket = ThePlantCellBucket();
+	UpdateOrderedDrawList(aBucket.mEarlyOrNonCellDraws, static_cast<std::uint16_t>(aSlot), false);
 	const int aLayer = ResolvePlantCellLayer(ResolvePlantSeedType(thePlant), mApp->mGameMode);
+	if (static_cast<unsigned>(theRow) < MAX_GRID_SIZE_Y && static_cast<unsigned>(theOldCol) < MAX_GRID_SIZE_X)
+	{
+		auto& aHead = aBucket.mDrawCells[theRow][theOldCol][aLayer];
+		RemovePlantSlot(aHead, aBucket.mDrawNext, aSlot);
+		if (aHead == PLANT_CELL_NEXT_NONE)
+			aBucket.mOccupied[theRow] &= ~PlantDrawCellBit(theOldCol, aLayer);
+	}
 	RemoveCellChain(theRow, theOldCol, aLayer, aSlot);
 	if (PlantCoversTwoCols(thePlant))
 	{
@@ -2880,10 +3117,64 @@ void Board::RebuildPlantCellBucket()
 	while (IteratePlants(aPlant))
 	{
 		RegisterPlantCellBucket(aPlant);
+		if (const auto* aSleep = mApp->ReanimationTryToGet(aPlant->mSleepingReanimID); aSleep && !aSleep->mDead)
+			AddPlantSleepDraw(*aPlant, *aSleep);
 		// Older saves can contain active highlights. Track them until the next pointer update.
 		if (aPlant->mHighlighted)
 			aBucket.mHighlightedPlants.push_back(mPlants.DataArrayGetID(aPlant));
 	}
+}
+
+void Board::AddPlantSleepDraw(const Plant& thePlant, const Reanimation& theAnimation)
+{
+	auto& aCells = ThePlantCellBucket();
+	const auto& aPool = mApp->mEffectSystem->mReanimationHolder->mReanimations;
+	const auto aPlantSlot = static_cast<std::uint16_t>(PlantSlotOf(&thePlant));
+	unsigned aList = PlantCellBucket::kBoundarySleepList;
+	int anOrder = theAnimation.mDrawPosition;
+	switch (theAnimation.mBoardDrawPhase)
+	{
+	case ReanimationDrawPhase::Ground:
+		aList = PlantCellBucket::kGroundSleepList + theAnimation.mBoardDrawRowOrScreenPass;
+		break;
+	case ReanimationDrawPhase::LawnApproach:
+		aList = PlantCellBucket::kApproachSleepList + theAnimation.mBoardDrawRowOrScreenPass;
+		break;
+	case ReanimationDrawPhase::PlantForeground: aList = theAnimation.mBoardDrawRowOrScreenPass; break;
+	case ReanimationDrawPhase::ScreenForeground:
+		aList = PlantCellBucket::kScreenSleepList + theAnimation.mBoardDrawRowOrScreenPass;
+		break;
+	case ReanimationDrawPhase::ZombieForeground:
+		aList = PlantCellBucket::kZombieForegroundSleepList + theAnimation.mBoardDrawRowOrScreenPass;
+		break;
+	case ReanimationDrawPhase::PostFlight:
+		aList = PlantCellBucket::kPostFlightSleepList + theAnimation.mBoardDrawRowOrScreenPass;
+		break;
+	case ReanimationDrawPhase::ProjectileImpact:
+		aList = PlantCellBucket::kPostFlightSleepList + theAnimation.mBoardDrawRowOrScreenPass;
+		anOrder = 1;
+		break;
+	case ReanimationDrawPhase::Boundary:
+		aList += theAnimation.mBoardDrawRowOrScreenPass;
+		break;
+	}
+	aCells.mSleepListByPlant[aPlantSlot] = static_cast<std::uint8_t>(aList);
+	auto& aDraws = aCells.mSleepDraws[aList];
+	const PlantCellBucket::SleepDraw aDraw{
+		anOrder, static_cast<std::uint16_t>(aPool.DataArrayIndexOf(&theAnimation)), aPlantSlot
+	};
+	aDraws.insert(std::lower_bound(aDraws.begin(), aDraws.end(), aDraw), aDraw);
+}
+
+void Board::RemovePlantSleepDraw(const Plant& thePlant)
+{
+	auto& aCells = ThePlantCellBucket();
+	const auto aSlot = PlantSlotOf(&thePlant);
+	auto& aDraws = aCells.mSleepDraws[aCells.mSleepListByPlant[aSlot]];
+	const auto anEntry = std::find_if(aDraws.begin(), aDraws.end(),
+		[aSlot](const PlantCellBucket::SleepDraw& theDraw) { return theDraw.mPlantSlot == aSlot; });
+	if (anEntry != aDraws.end())
+		aDraws.erase(anEntry);
 }
 
 // ── 僵尸行段桶读写口（2026-10-04 用户方案）──
@@ -3046,6 +3337,15 @@ bool Board::IterateZombiesInRowRange(int theRowLo, int theRowHi, Zombie*& theZom
 	return false;
 }
 
+void Board::RefreshZombieSpecialDraw(const Zombie& theZombie)
+{
+	const bool needsSpecialDraw = (ZombieFlagsOf(theZombie.mZombieType) & ZombieFlags::Boss) == 0 &&
+		(theZombie.mZombieType == ZOMBIE_BUNGEE || theZombie.mSceneDrawSlot != ZombieSceneDrawSlot::None ||
+		 static_cast<unsigned>(theZombie.mRow) >= MAX_GRID_SIZE_Y);
+	UpdateOrderedDrawList(TheZombieRowBucket().mSpecialDraws,
+		static_cast<std::uint16_t>(ZombieSlotOf(&theZombie)), needsSpecialDraw);
+}
+
 void Board::RegisterZombieRowBucket(Zombie* theZombie)
 {
 	if (theZombie == nullptr)
@@ -3054,6 +3354,7 @@ void Board::RegisterZombieRowBucket(Zombie* theZombie)
 	if (aSlot >= ZOMBIE_POOL_CAPACITY)
 		return;
 	ZombieRowBucket& aBucket = TheZombieRowBucket();
+	RefreshZombieSpecialDraw(*theZombie);
 	if (aBucket.mSlotIdx[aSlot] != ZOMBIE_ROWSEG_NONE)
 		return;  // 幂等（Rebuild 与初始化尾重叠场景）
 	if ((ZombieFlagsOf(theZombie->mZombieType) & ZombieFlags::Boss) != 0)
@@ -3075,6 +3376,7 @@ void Board::RemoveZombieRowBucket(Zombie* theZombie)
 	if (aSlot >= ZOMBIE_POOL_CAPACITY)
 		return;
 	ZombieRowBucket& aBucket = TheZombieRowBucket();
+	UpdateOrderedDrawList(aBucket.mSpecialDraws, static_cast<std::uint16_t>(aSlot), false);
 	if (aBucket.mSlotIdx[aSlot] == ZOMBIE_ROWSEG_NONE)
 		return;
 	if ((ZombieFlagsOf(theZombie->mZombieType) & ZombieFlags::Boss) != 0)
@@ -3098,6 +3400,7 @@ void Board::MoveZombieRowBucket(Zombie* theZombie, int theOldRow)
 	ZombieRowBucket& aBucket = TheZombieRowBucket();
 	if ((ZombieFlagsOf(theZombie->mZombieType) & ZombieFlags::Boss) != 0)
 		return;  // Boss 只在侧数组，与行无关
+	RefreshZombieSpecialDraw(*theZombie);
 	if (aBucket.mSlotIdx[aSlot] != ZOMBIE_ROWSEG_NONE)
 	{
 		TOD_ASSERT((unsigned)theOldRow < MAX_GRID_SIZE_Y);
@@ -3280,11 +3583,112 @@ bool Board::HasValidCobCannonSpot()
 }
 
 //0x40D620
-Projectile* Board::AddProjectile(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType)
+Projectile* Board::AddProjectile(int theX, int theY, BoardDrawPlacement thePlacement, int theRow, ProjectileType theProjectileType)
 {
 	Projectile* aProjectile = mProjectiles.DataArrayAlloc();
-	aProjectile->ProjectileInitialize(theX, theY, theRenderOrder, theRow, theProjectileType);
+    if (!aProjectile)
+        return nullptr;
+	aProjectile->ProjectileInitialize(theX, theY, thePlacement, theRow, theProjectileType);
+    const auto aSlot = static_cast<std::uint16_t>(mProjectiles.DataArrayIndexOf(aProjectile));
+    SetProjectileBodySlot(aProjectile->mDrawPlacement, aSlot, true);
+    SetProjectileShadowSlot(aProjectile->mRow, aSlot, true);
 	return aProjectile;
+}
+
+void Board::SetProjectileBodySlot(ProjectileDrawPlacement thePlacement, std::uint16_t theSlot, bool theVisible)
+{
+    switch (thePlacement.mPhase)
+    {
+    case ProjectileDrawPhase::Flight:
+        UpdateOrderedDrawList(mProjectileFlightSlots[thePlacement.mRowOrScreenPass], theSlot, theVisible);
+        break;
+    case ProjectileDrawPhase::ZombieForeground:
+        UpdateOrderedDrawList(mZombieForegroundProjectileSlots[thePlacement.mRowOrScreenPass],
+            ZombieForegroundDraw{static_cast<std::uint16_t>(thePlacement.mPosition), theSlot}, theVisible);
+        break;
+    case ProjectileDrawPhase::Ground:
+        UpdateOrderedDrawList(mGroundProjectiles[thePlacement.mRowOrScreenPass],
+            GroundDraw{static_cast<std::uint16_t>(thePlacement.mPosition), theSlot}, theVisible);
+        break;
+    case ProjectileDrawPhase::LawnApproach:
+        UpdateOrderedDrawList(mApproachProjectileSlots[thePlacement.mRowOrScreenPass],
+            LawnApproachDraw{static_cast<std::uint16_t>(thePlacement.mPosition), theSlot}, theVisible);
+        break;
+    case ProjectileDrawPhase::PlantLaunch:
+        UpdateOrderedDrawList(mPlantLaunchProjectileSlots[thePlacement.mRowOrScreenPass],
+            PlantForegroundDraw{static_cast<std::uint16_t>(thePlacement.mPosition), theSlot}, theVisible);
+        break;
+    case ProjectileDrawPhase::PostFlight:
+        UpdateOrderedDrawList(mPostFlightProjectileSlots[thePlacement.mRowOrScreenPass],
+            PostFlightForegroundDraw{static_cast<std::uint16_t>(thePlacement.mPosition), theSlot}, theVisible);
+        break;
+    case ProjectileDrawPhase::ScreenForeground:
+        UpdateOrderedDrawList(mScreenProjectileSlots[thePlacement.mRowOrScreenPass],
+            ScreenForegroundDraw{thePlacement.mPosition, theSlot}, theVisible);
+        break;
+    case ProjectileDrawPhase::Boundary:
+        UpdateOrderedDrawList(mBoundaryProjectiles[thePlacement.mRowOrScreenPass],
+            BoundaryDraw{thePlacement.mPosition, theSlot}, theVisible);
+        break;
+    }
+}
+
+void Board::SetProjectileShadowSlot(int theRow, std::uint16_t theSlot, bool theVisible)
+{
+    if (static_cast<unsigned>(theRow) < MAX_GRID_SIZE_Y)
+        UpdateOrderedDrawList(mProjectileShadowSlots[theRow], theSlot, theVisible);
+    else
+        UpdateOrderedDrawList(mIrregularProjectileShadows,
+            IrregularProjectileShadow{theSlot, BoardDrawPlacement::GroundShadow(theRow)}, theVisible);
+}
+
+void Board::RefreshProjectileDrawOrder(Projectile& theProjectile, ProjectileDrawPlacement theOldPlacement, int theOldRow)
+{
+    using Slot = DataArray<Projectile>::DataArrayItem;
+    const auto anOffset = reinterpret_cast<std::uintptr_t>(&theProjectile) -
+        reinterpret_cast<std::uintptr_t>(mProjectiles.mBlock);
+    if (anOffset / sizeof(Slot) >= mProjectiles.mMaxSize || anOffset % sizeof(Slot) != 0)
+        return;
+    const auto aSlot = static_cast<std::uint16_t>(anOffset / sizeof(Slot));
+    if (!mProjectiles.mBlock[aSlot].mGeneration)
+        return;
+    if (theOldPlacement != theProjectile.mDrawPlacement)
+    {
+        SetProjectileBodySlot(theOldPlacement, aSlot, false);
+        SetProjectileBodySlot(theProjectile.mDrawPlacement, aSlot, true);
+    }
+    if (theOldRow != theProjectile.mRow)
+    {
+        SetProjectileShadowSlot(theOldRow, aSlot, false);
+        SetProjectileShadowSlot(theProjectile.mRow, aSlot, true);
+    }
+}
+
+void Board::RebuildProjectileDrawOrder()
+{
+    mIrregularProjectileShadows.clear();
+    for (auto& aPass : mBoundaryProjectiles)
+        aPass.clear();
+    for (auto& aPass : mGroundProjectiles)
+        aPass.clear();
+    for (auto& aPass : mScreenProjectileSlots)
+        aPass.clear();
+    for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; ++aRow)
+    {
+        mProjectileShadowSlots[aRow].clear();
+        mProjectileFlightSlots[aRow].clear();
+        mPostFlightProjectileSlots[aRow].clear();
+        mZombieForegroundProjectileSlots[aRow].clear();
+        mApproachProjectileSlots[aRow].clear();
+        mPlantLaunchProjectileSlots[aRow].clear();
+    }
+
+    for (Projectile* aProjectile = nullptr; IterateProjectiles(aProjectile); )
+    {
+        const auto aSlot = static_cast<std::uint16_t>(mProjectiles.DataArrayIndexOf(aProjectile));
+        SetProjectileBodySlot(aProjectile->mDrawPlacement, aSlot, true);
+        SetProjectileShadowSlot(aProjectile->mRow, aSlot, true);
+    }
 }
 
 //0x40D660
@@ -5090,7 +5494,7 @@ Plant* Board::ToolHitTest(int theX, int theY)
 void Board::TutorialArrowShow(int theX, int theY)
 {
 	TutorialArrowRemove();
-	TodParticleSystem* aParticle = mApp->AddTodParticle(theX, theY, MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_SEED_PACKET_PICK, static_cast<std::int64_t>(mLevelTimeNs));
+	TodParticleSystem* aParticle = mApp->AddTodParticle(theX, theY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_SEED_PACKET_PICK, static_cast<std::int64_t>(mLevelTimeNs));
 	mTutorialParticleID = mApp->ParticleGetID(aParticle);
 }
 
@@ -5276,7 +5680,7 @@ bool Board::MouseHitTest(int x, int y, HitResult* theHitResult)
 			if (aCoin->MouseHitTest(x, y, &aHitResultCoin))
 			{
 				aCoin = (Coin*)aHitResultCoin.mObject;
-				if (aTopCoin == nullptr || aCoin->mRenderOrder >= aTopCoin->mRenderOrder)
+				if (aTopCoin == nullptr || aCoin->mDrawPhase >= aTopCoin->mDrawPhase)
 				{
 					theHitResult->mObjectType = aHitResultCoin.mObjectType;
 					theHitResult->mObject = aCoin;
@@ -6574,7 +6978,7 @@ void Board::ZombiesWon(Zombie* theZombie)
 	mApp->PlaySample(Sexy::SOUND_LOSEMUSIC);
 
 	ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIES_WON, true);
-	Reanimation* aReanim = mApp->AddReanimation(-BOARD_OFFSET, 0, MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0), ReanimationType::REANIM_ZOMBIES_WON, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
+	Reanimation* aReanim = mApp->AddReanimation(-BOARD_OFFSET, 0, BoardDrawPlacement::OnScreen(ScreenDrawPass::AfterFade), ReanimationType::REANIM_ZOMBIES_WON, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
 	aReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD);
 	aReanim->GetTrackInstanceByName(ReanimTrackId::fullscreen)->mTrackColor = Color::Black;
 	aReanim->SetFramesForLayer(ReanimTrackId::anim_screen);
@@ -6684,7 +7088,7 @@ void Board::NextWaveComing()
 			// Battle viewports can extend asymmetrically, so use their actual center.
 			const auto& aBounds = mApp->mScreenBounds;
 			const float aBannerX = aBounds.mX - mX + (aBounds.mWidth - BOARD_WIDTH) * 0.5f;
-			mApp->AddReanimation(aBannerX, 30, MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0), ReanimationType::REANIM_FINAL_WAVE, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
+			mApp->AddReanimation(aBannerX, 30, BoardDrawPlacement::OnScreen(ScreenDrawPass::AboveUi), ReanimationType::REANIM_FINAL_WAVE, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
 			mFinalWaveSoundCounter = 60;
 		}
 	}
@@ -6897,8 +7301,8 @@ void Board::UpdateIce()
 				}
 				else
 				{
-					int aRenderPosition = MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, aRow, 3);
-					aParticleIce = mApp->AddTodParticle(aPosX, aPosY, aRenderPosition, ParticleEffect::PARTICLE_ICE_SPARKLE, static_cast<std::int64_t>(mLevelTimeNs));
+					auto aPlacement = BoardDrawPlacement::GroundRow(aRow, GroundDrawPosition::kShadow);
+					aParticleIce = mApp->AddTodParticle(aPosX, aPosY, aPlacement, ParticleEffect::PARTICLE_ICE_SPARKLE, static_cast<std::int64_t>(mLevelTimeNs));
 					mIceParticleID[aRow] = mApp->ParticleGetID(aParticleIce);
 				}
 			}
@@ -7288,6 +7692,7 @@ void Board::UpdateScreenShake()
     mY=TodAnimateCurveNs(120'000'000,0,mShakeCounter.mNanoseconds,0,mShakeAmountY,Curves::Bounce);
 }
 
+
 //0x415D40
 void Board::Update()
 {
@@ -7300,10 +7705,12 @@ void Board::Update()
     const auto aVisualNowNs = mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
     const auto waterNowNs = mPoolIntroVisual && mApp->mGameScene == SCENE_LEVEL_INTRO &&
         !mCutScene->IsSurvivalRepick() ? aVisualNowNs : static_cast<std::int64_t>(mLevelTimeNs);
-	if (mBackground == BackgroundType::BACKGROUND_3_POOL && mPoolSparklyParticleID == ParticleSystemID::PARTICLESYSTEMID_NULL)
+	const bool aSpawnedPoolSparkle = mBackground == BACKGROUND_3_POOL &&
+		mPoolSparklyParticleID == PARTICLESYSTEMID_NULL;
+	if (aSpawnedPoolSparkle)
 	{
-		int aRenderPosition = MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, 2, 0);
-		TodParticleSystem* aPoolParticle = mApp->AddTodParticle(450, 295, aRenderPosition, ParticleEffect::PARTICLE_POOL_SPARKLY, waterNowNs);
+		const auto aPlacement = BoardDrawPlacement::GroundRow(kPoolSparkleRow, 0);
+		TodParticleSystem* aPoolParticle = mApp->AddTodParticle(450, 295, aPlacement, ParticleEffect::PARTICLE_POOL_SPARKLY, waterNowNs);
 		mPoolSparklyParticleID = mApp->ParticleGetID(aPoolParticle);
 	}
 
@@ -7312,8 +7719,11 @@ void Board::Update()
     if (mPoolIntroVisual && mApp->mGameScene == SCENE_PLAYING)
     {
         if (auto* sparkle = mApp->ParticleTryToGet(mPoolSparklyParticleID))
-            sparkle->RebaseClock(waterNowNs == static_cast<std::int64_t>(mLevelTimeNs) ? waterNowNs :
-                mApp->mPoolEffect->mSampleTimeNs, static_cast<std::int64_t>(mLevelTimeNs));
+        {
+            // The scene may already be playing on entry. A retained sparkle still owns the last water sample.
+            const auto aPreviousSample = aSpawnedPoolSparkle ? waterNowNs : mApp->mPoolEffect->mSampleTimeNs;
+            sparkle->RebaseClock(aPreviousSample, static_cast<std::int64_t>(mLevelTimeNs));
+        }
         if (StageHasPool() && mApp->mPoolEffect)
             mApp->mPoolEffect->RebaseClock(static_cast<long long>(mLevelTimeNs));
         mPoolIntroVisual = false;
@@ -7436,11 +7846,6 @@ bool Board::RowCanHaveZombies(int theRow)
 		return false;
 
 	return (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_RESODDED && theRow <= 4) || mPlantRow[theRow] != PlantRowType::PLANTROW_DIRT;
-}
-
-int Board::GetIceZPos(int theRow)
-{
-	return MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, theRow, 2);
 }
 
 //0x416140
@@ -7586,448 +7991,1176 @@ void Board::DrawBackdrop(Graphics* g)
 	}
 }
 
-//0x416690
-static bool RenderItemSortFunc(const RenderItem& theItem1, const RenderItem& theItem2)
+struct BossLegDrawRows
 {
-	if (theItem1.mZPos == theItem2.mZPos)
-	{
-		return theItem1.mGameObject < theItem2.mGameObject;
-	}
+	int mBack = 1;
+	int mFront = 3;
+};
 
-	return theItem1.mZPos < theItem2.mZPos;
-}
-
-//0x4166C0
-void Board::AddBossRenderItem(RenderItem* theRenderList, int& theCurRenderItem, Zombie* theBossZombie)
+static BossLegDrawRows GetBossLegDrawRows(LawnApp& theApp, Zombie& theBoss)
 {
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	int aBackLegRow = 1;
-	int aFrontLegRow = 3;
-	int aBackArmRow = 4;
-	if (theBossZombie->IsDeadOrDying())
+	BossLegDrawRows aRows;
+	if (!theBoss.IsDeadOrDying() && theBoss.mZombiePhase == PHASE_BOSS_STOMPING)
 	{
-		aBackArmRow = 1;
-	}
-	else if (theBossZombie->mZombiePhase == ZombiePhase::PHASE_BOSS_STOMPING)
-	{
-		Reanimation* aBossReanim = mApp->ReanimationTryToGet(theBossZombie->mBodyReanimID);
-		const auto aPhaseNs = aBossReanim->SamplePlayback().phaseNs;
-		if (aPhaseNs > aBossReanim->mPeriodNs / 4 &&
-			aPhaseNs < aBossReanim->mPeriodNs - aBossReanim->mPeriodNs / 4)
+		const auto* aReanim = theApp.ReanimationTryToGet(theBoss.mBodyReanimID);
+		const auto aPhaseNs = aReanim->SamplePlayback().phaseNs;
+		if (aPhaseNs > aReanim->mPeriodNs / 4 && aPhaseNs < aReanim->mPeriodNs - aReanim->mPeriodNs / 4)
 		{
-			if (theBossZombie->mTargetRow == 1)
-			{
-				aBackLegRow = 2;
-			}
-			else if (theBossZombie->mTargetRow == 3)
-			{
-				aFrontLegRow = 4;
-			}
+			if (theBoss.mTargetRow == 1)
+				aRows.mBack = 2;
+			else if (theBoss.mTargetRow == 3)
+				aRows.mFront = 4;
 		}
 	}
+	return aRows;
+}
 
-	RenderItem* aItem = &theRenderList[theCurRenderItem];
-	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aBackLegRow, 2);
-	aItem->mBossPart = BossPart::BOSS_PART_BACK_LEG;
-	theCurRenderItem++;
-	aItem = &theRenderList[theCurRenderItem];
-	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aFrontLegRow, 2);
-	aItem->mBossPart = BossPart::BOSS_PART_FRONT_LEG;
-	theCurRenderItem++;
-	aItem = &theRenderList[theCurRenderItem];
-	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, 4, 2);
-	aItem->mBossPart = BossPart::BOSS_PART_MAIN;
-	theCurRenderItem++;
-	aItem = &theRenderList[theCurRenderItem];
-	aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-	aItem->mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_BOSS, aBackArmRow, 3);
-	aItem->mBossPart = BossPart::BOSS_PART_BACK_ARM;
-	theCurRenderItem++;
-
-	Reanimation* aBallReanim = mApp->ReanimationTryToGet(theBossZombie->mBossFireBallReanimID);
-	if (aBallReanim)
+static void DrawBoardPlant(Plant& thePlant, Graphics* g, std::int64_t theNow)
+{
+	const float x = g->mTransX, y = g->mTransY;
+	if (thePlant.BeginDraw(g))
 	{
-		RenderItem* aItem = &theRenderList[theCurRenderItem];
-		aItem->mRenderObjectType = RenderObjectType::RENDER_ITEM_BOSS_PART;
-		aItem->mZPos = aBallReanim->mRenderOrder;
-		aItem->mBossPart = BossPart::BOSS_PART_FIREBALL;
-		theCurRenderItem++;
+		thePlant.Draw(theNow, g);
+		thePlant.EndDraw(g, x, y);
 	}
 }
 
-/*
-[[maybe_unused]]
-static inline void AddGameObjectRenderItem(RenderItem* theRenderList, int& theCurRenderItem, RenderObjectType theRenderObjectType, GameObject* theGameObject)
+static void DrawBoardZombie(Board& theBoard, Zombie& theZombie, Graphics* g)
 {
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	RenderItem& aRenderItem = theRenderList[theCurRenderItem];
-	aRenderItem.mRenderObjectType = theRenderObjectType;
-	aRenderItem.mZPos = theGameObject->mRenderOrder;
-	aRenderItem.mGameObject = theGameObject;
-	theCurRenderItem++;
-}
-*/
-
-static inline void AddGameObjectRenderItemCursorPreview(RenderItem* theRenderList, int& theCurRenderItem, RenderObjectType theRenderObjectType, GameObject* theGameObject)
-{
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	RenderItem& aRenderItem = theRenderList[theCurRenderItem];
-	aRenderItem.mRenderObjectType = theRenderObjectType;
-	aRenderItem.mZPos = theGameObject->mRenderOrder;
-	aRenderItem.mGameObject = theGameObject;
-	aRenderItem.mCursorPreview = (CursorPreview*)theGameObject;
-
-	theCurRenderItem++;
+	const auto aNow = theZombie.IsOnBoard() ? static_cast<std::int64_t>(theBoard.mLevelTimeNs) :
+		theBoard.mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
+	const float x = g->mTransX, y = g->mTransY;
+	if (theZombie.BeginDraw(g))
+	{
+		theZombie.Draw(aNow, g);
+		theZombie.EndDraw(g, x, y);
+	}
 }
 
-static inline void AddGameObjectRenderItemPlant(RenderItem* theRenderList, int& theCurRenderItem, RenderObjectType theRenderObjectType, Plant* theGameObject)
+static void DrawBoardBossPart(Zombie& theBoss, Graphics* g, std::int64_t theNow, BossPart thePart)
 {
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	RenderItem& aRenderItem = theRenderList[theCurRenderItem];
-	aRenderItem.mRenderObjectType = theRenderObjectType;
-	aRenderItem.mZPos = theGameObject->mRenderOrder;
-	aRenderItem.mPlant = theGameObject;
-
-	theCurRenderItem++;
+	const float x = g->mTransX, y = g->mTransY;
+	if (theBoss.BeginDraw(g))
+	{
+		theBoss.DrawBossPart(theNow, g, thePart);
+		theBoss.EndDraw(g, x, y);
+	}
 }
 
-static inline void AddGameObjectRenderItemZombie(RenderItem* theRenderList, int& theCurRenderItem, RenderObjectType theRenderObjectType, Zombie* theGameObject)
+static void DrawBoardZombieShadow(Zombie& theZombie, Graphics* g)
 {
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	RenderItem& aRenderItem = theRenderList[theCurRenderItem];
-	aRenderItem.mRenderObjectType = theRenderObjectType;
-	aRenderItem.mZPos = theGameObject->mRenderOrder;
-	aRenderItem.mZombie = theGameObject;
-	theCurRenderItem++;
+	const float x = g->mTransX, y = g->mTransY;
+	if (theZombie.BeginDraw(g))
+	{
+		theZombie.DrawShadow(g);
+		theZombie.EndDraw(g, x, y);
+	}
 }
 
-static inline void AddGameObjectRenderItemProjectile(RenderItem* theRenderList, int& theCurRenderItem, RenderObjectType theRenderObjectType, GameObject* theGameObject)
+static void DrawBoardSeedBankParticle(Board& theBoard, TodParticleSystem& theParticle, Graphics* g, std::int64_t theNow)
 {
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	RenderItem& aRenderItem = theRenderList[theCurRenderItem];
-	aRenderItem.mRenderObjectType = theRenderObjectType;
-	aRenderItem.mZPos = theGameObject->mRenderOrder;
-	aRenderItem.mGameObject = theGameObject;
-	aRenderItem.mProjectile = (Projectile*)theGameObject;
-	theCurRenderItem++;
+	Graphics aBankGraphics(*g);
+	aBankGraphics.Translate(theBoard.mApp->mScreenBounds.mX, 0);
+	theParticle.Draw(&aBankGraphics, theNow);
 }
 
-static inline void AddGameObjectRenderItemCoin(RenderItem* theRenderList, int& theCurRenderItem, RenderObjectType theRenderObjectType, GameObject* theGameObject)
+static void DrawBoardCoin(Coin& theCoin, Graphics* g)
 {
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	RenderItem& aRenderItem = theRenderList[theCurRenderItem];
-	aRenderItem.mRenderObjectType = theRenderObjectType;
-	aRenderItem.mZPos = theGameObject->mRenderOrder;
-	aRenderItem.mGameObject = theGameObject;
-	aRenderItem.mCoin = (Coin*)theGameObject;
-	theCurRenderItem++;
+	const float x = g->mTransX, y = g->mTransY;
+	if (theCoin.BeginDraw(g))
+	{
+		theCoin.Draw(g);
+		theCoin.EndDraw(g, x, y);
+	}
 }
 
-static inline void AddUIRenderItem(RenderItem* theRenderList, int& theCurRenderItem, RenderObjectType theRenderObjectType, int thePosZ)
+static void DrawBoardParticle(Board& theBoard, TodParticleSystem& theParticle, Graphics* g)
 {
-	TOD_ASSERT(theCurRenderItem < MAX_RENDER_ITEMS);
-	RenderItem& aRenderItem = theRenderList[theCurRenderItem];
-	aRenderItem.mRenderObjectType = theRenderObjectType;
-	aRenderItem.mZPos = thePosZ;
-	aRenderItem.mGameObject = nullptr;
-	theCurRenderItem++;
+	const auto aEffect = theParticle.mEffectType;
+	const bool aUseVisualClock = theParticle.mIsAttachment ||
+		(aEffect == PARTICLE_POOL_SPARKLY && theBoard.mPoolIntroVisual &&
+		 theBoard.mApp->mGameScene == SCENE_LEVEL_INTRO && !theBoard.mCutScene->IsSurvivalRepick());
+	const auto aNow = aUseVisualClock ? theBoard.mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs :
+		static_cast<std::int64_t>(theBoard.mLevelTimeNs);
+	const bool aBankArrow = aEffect == PARTICLE_SEED_PACKET_PICK &&
+		theBoard.mApp->mGameMode != GAMEMODE_LIMBO_ZEN_GARDEN &&
+		theBoard.mApp->mGameMode != GAMEMODE_TREE_OF_WISDOM;
+	if (aEffect == PARTICLE_SEED_PACKET_FLASH || aBankArrow)
+		DrawBoardSeedBankParticle(theBoard, theParticle, g, aNow);
+	else
+		theParticle.Draw(g, aNow);
 }
+
+template <std::size_t InlineCapacity>
+struct BoardDrawSlotStack
+{
+	std::array<std::uint16_t, InlineCapacity> slots;
+	std::uint16_t size = 0;
+
+	void Push(unsigned slot, std::vector<std::uint16_t>& overflow)
+	{
+		if (size < slots.size())
+			slots[size] = static_cast<std::uint16_t>(slot);
+		else
+		{
+			if (size == slots.size())
+			{
+				if (overflow.capacity() < slots.size() * 2)
+					overflow.reserve(slots.size() * 2);
+				overflow.assign(slots.begin(), slots.end());
+			}
+			overflow.push_back(static_cast<std::uint16_t>(slot));
+		}
+		++size;
+	}
+
+	void Append(std::span<const std::uint16_t> source, std::vector<std::uint16_t>& overflow)
+	{
+		if (source.empty())
+			return;
+		const auto newSize = size + source.size();
+		if (newSize <= slots.size())
+			std::copy(source.begin(), source.end(), slots.begin() + size);
+		else
+		{
+			if (size <= slots.size())
+			{
+				if (overflow.capacity() < newSize)
+					overflow.reserve(std::max(newSize, slots.size() * 2));
+				overflow.assign(slots.begin(), slots.begin() + size);
+			}
+			overflow.insert(overflow.end(), source.begin(), source.end());
+		}
+		size = static_cast<std::uint16_t>(newSize);
+	}
+
+	void Rewind(std::uint16_t start, std::vector<std::uint16_t>& overflow)
+	{
+		size = start;
+		if (size > slots.size())
+			overflow.resize(size);
+	}
+
+	std::span<std::uint16_t> View(std::vector<std::uint16_t>& overflow)
+	{
+		return {size <= slots.size() ? slots.data() : overflow.data(), size};
+	}
+};
 
 //0x416880
 void Board::DrawGameObjects(Graphics* g)
 {
-
-	RenderItem aRenderList[MAX_RENDER_ITEMS];
-	int aRenderItemCount = 0;
-
+	constexpr int kCursorTopPosition = 1;
+	constexpr int kBossMouthPosition = 2;
+	constexpr int kBossBurstPosition = 7;
+	const auto& aParticleHolder = *mApp->mEffectSystem->mParticleHolder;
+	const auto& aParticlePool = aParticleHolder.mParticleSystems;
+	const auto& aAnimationHolder = *mApp->mEffectSystem->mReanimationHolder;
+	const auto& aAnimationPool = aAnimationHolder.mReanimations;
+	BoardDrawSlotStack<16> aPendingUmbrellas;
+	BoardDrawSlotStack<8> aRaisedArmor;
+	BoardDrawSlotStack<16> aDelayedDraws;
+	BoardDrawSlotStack<4> aOffLawnCarriers;
+	std::optional<std::uint16_t> anUmbrellaStart;
+	std::optional<std::uint16_t> aBungeeStart;
+	static_assert(PLANT_POOL_CAPACITY + ZOMBIE_POOL_CAPACITY + PARTICLE_POOL_CAPACITY <= UINT16_MAX);
+	// Bowling and plants outside the grid have no drawable cell entry.
+	std::optional<std::array<std::vector<std::uint16_t>, MAX_GRID_SIZE_Y>> aLooseUmbrellas;
+	static_assert(GRID_ITEM_POOL_CAPACITY <= 65536);
+	struct PlantNeedDraw
 	{
-		Plant* aPlant = nullptr;
-		while (IteratePlants(aPlant))
-		{
-			if (aPlant->mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE)
-			{
-				AddGameObjectRenderItemPlant(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_PLANT, aPlant);
-				// Actor-managed sleep animations keep world-space rendering and
-				// their original render order, while the plant supplies their time.
-				if (auto* sleeping=mApp->ReanimationTryToGet(aPlant->mSleepingReanimID))
-				{
-					RenderItem& item=aRenderList[aRenderItemCount++];
-					item.mRenderObjectType=RENDER_ITEM_REANIMATION;
-					item.mZPos=sleeping->mRenderOrder;
-					item.mReanimation=sleeping;
-				}
-
-				if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN && aPlant->mPottedPlantIndex != -1)
-				{
-					RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-					aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_PLANT_OVERLAY;
-					aRenderItem.mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, 0, mY);
-					aRenderItem.mPlant = aPlant;
-					aRenderItemCount++;
-				}
-
-				if ((aPlant->mSeedType == SeedType::SEED_MAGNETSHROOM || aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET) && aPlant->DrawMagnetItemsOnTop())
-				{
-					RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-					aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_PLANT_MAGNET_ITEMS;
-					aRenderItem.mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, -1);
-					aRenderItem.mPlant = aPlant;
-					aRenderItemCount++;
-				}
-			}
-		}
-	}
-	{
-		Coin* aCoin = nullptr;
-		while (IterateCoins(aCoin))
-		{
-			AddGameObjectRenderItemCoin(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_COIN, aCoin);
-		}
-	}
-	{
-		Zombie* aZombie = nullptr;
-		while (IterateZombies(aZombie))
-		{
-			if (((ZombieFlagsOf(aZombie->mZombieType) & ZombieFlags::Boss) != 0))
-			{
-				AddBossRenderItem(aRenderList, aRenderItemCount, aZombie);
-			}
-			else
-			{
-				AddGameObjectRenderItemZombie(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_ZOMBIE, aZombie);
-
-				if (aZombie->HasShadow())
-				{
-					RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-					aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_ZOMBIE_SHADOW;
-					aRenderItem.mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, aZombie->mRow, 3);
-					aRenderItem.mZombie = aZombie;
-					aRenderItemCount++;
-				}
-
-				if (aZombie->mZombieType == ZombieType::ZOMBIE_BUNGEE)
-				{
-					RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-					aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_ZOMBIE_BUNGEE_TARGET;
-					aRenderItem.mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, aZombie->mRow, 1);
-					aRenderItem.mZombie = aZombie;
-					aRenderItemCount++;
-				}
-			}
-		}
-	}
-	{
-		Projectile* aProjectile = nullptr;
-		while (IterateProjectiles(aProjectile))
-		{
-			AddGameObjectRenderItemProjectile(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_PROJECTILE, aProjectile);
-
-			RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-			aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_PROJECTILE_SHADOW;
-			aRenderItem.mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, aProjectile->mRow, 3);
-			aRenderItem.mProjectile = aProjectile;
-			aRenderItemCount++;
-		}
-	}
-	{
-		LawnMower* aLawnMower = nullptr;
-		while (IterateLawnMowers(aLawnMower))
-		{
-			RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-			aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_MOWER;
-			aRenderItem.mZPos = aLawnMower->mRenderOrder;
-			aRenderItem.mMower = aLawnMower;
-			aRenderItemCount++;
-		}
-	}
-	{
-		TodParticleSystem* aParticle = nullptr;
-		while (IterateParticles(aParticle))
-		{
-			if (!aParticle->mIsAttachment)
-			{
-				RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-				aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_PARTICLE;
-				aRenderItem.mZPos = aParticle->mRenderOrder;
-				aRenderItem.mParticleSytem = aParticle;
-				aRenderItemCount++;
-			}
-		}
-		for (const auto id : mCutScene->mVisualParticleIDs)
-			if (auto* particle=mApp->ParticleTryToGet(id); particle && !particle->mDead)
-			{
-				RenderItem& item=aRenderList[aRenderItemCount++];
-				item.mRenderObjectType=RENDER_ITEM_PARTICLE;
-				item.mZPos=particle->mRenderOrder;
-				item.mParticleSytem=particle;
-			}
-	}
-	{
-		Reanimation* aReanimation = nullptr;
-		while (IterateReanimations(aReanimation))
-		{
-			if (!aReanimation->mIsAttachment)
-			{
-				RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-				aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_REANIMATION;
-				aRenderItem.mZPos = aReanimation->mRenderOrder;
-				aRenderItem.mReanimation = aReanimation;
-				aRenderItemCount++;
-			}
-		}
-	}
-	{
-		GridItem* aGridItem = nullptr;
-		while (IterateGridItems(aGridItem))
-		{
-			RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-			aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_GRID_ITEM;
-			aRenderItem.mZPos = aGridItem->mRenderOrder;
-			aRenderItem.mGridItem = aGridItem;
-			aRenderItemCount++;
-
-			if (mApp->mGameMode == GameMode::GAMEMODE_LIMBO_ZEN_GARDEN && aGridItem->mGridItemType == GridItemType::GRIDITEM_STINKY)
-			{
-				RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-				aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_GRID_ITEM_OVERLAY;
-				aRenderItem.mZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, 0, aGridItem->mPosY - 30.0f);
-				aRenderItem.mGridItem = aGridItem;
-				aRenderItemCount++;
-			}
-		}
-	}
-	for (int i = 0; i < MAX_GRID_SIZE_Y; i++)
-	{
-		if (mIceTimer[i])
-		{
-			RenderItem& aRenderItem = aRenderList[aRenderItemCount];
-			aRenderItem.mRenderObjectType = RenderObjectType::RENDER_ITEM_ICE;
-			aRenderItem.mBoardGridY = i;
-			aRenderItem.mZPos = GetIceZPos(i);
-			aRenderItemCount++;
-		}
-	}
-	{
-		int aZPos;
-		if (mTimeStopCounter > 0)
-		{
-			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0);
-		}
-		else if (mApp->mGameScene == GameScenes::SCENE_PLAYING || mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
-		{
-			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_BOTTOM, 0, 1);
-		}
-		else if (mCutScene->IsAfterSeedChooser() || mCutScene->IsInShovelTutorial() || mHelpIndex == AdviceType::ADVICE_CLICK_TO_CONTINUE)
-		{
-			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_BOTTOM, 0, 1);
-		}
-		else
-		{
-			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0);
-		}
-
-		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_BACKDROP, MakeRenderOrder(RenderLayer::RENDER_LAYER_UI_BOTTOM, 0, 0));
-		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_BOTTOM_UI, aZPos);
-		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_COIN_BANK, MakeRenderOrder(RenderLayer::RENDER_LAYER_COIN_BANK, 0, 0));
-        AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_TOP_UI,
-            MakeRenderOrder(RENDER_LAYER_UI_TOP,0,0));
-		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_SCREEN_FADE, MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0));
-	}
-	if (mApp->mGameScene == GameScenes::SCENE_ZOMBIES_WON)
-	{
-		int aZPos;
-		if (StageHasRoof())
-		{
-			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, 0, 4);
-		}
-		else
-		{
-			aZPos = MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, 3, 2);
-		}
-		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_DOOR_MASK, aZPos);
-	}
-	if (StageHasFog())
-	{
-		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_FOG, MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 0));
-	}
-	if (mApp->IsStormyNightLevel() || mApp->mGameMode == GameMode::GAMEMODE_MINIGAME_RAINING_SEEDS)
-	{
-		AddUIRenderItem(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_STORM, MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 3));
-	}
-	AddGameObjectRenderItemCursorPreview(aRenderList, aRenderItemCount, RenderObjectType::RENDER_ITEM_CURSOR_PREVIEW, mCursorPreview);
-
-	std::sort(aRenderList, aRenderList + aRenderItemCount, RenderItemSortFunc);
-
-	// 渲染项绘制分发：25 类型 lambda 表——union 对象变体/板 UI/带参项统一形态，
-	// 原 24 case 跳转表化为取指直呼，循环体只剩越界守卫 + 间接调用。槽位锚
-	// 枚举首尾（RENDER_ITEM_COIN=0、GRID_ITEM_OVERLAY=24）；越界保持原
-	// default 断言语义（Release 下安全跳过不绘制）。
-	static_assert(RENDER_ITEM_COIN == 0, "渲染项表以枚举首项为基 0");
-	static constexpr void (*kRenderItemDraws[])(Board*, Graphics*, RenderItem&) = {
-		/* [0]  RENDER_ITEM_COIN                 */ [](Board*, Graphics* g, RenderItem& aRenderItem) { Coin* aCoin = aRenderItem.mCoin; const float x = g->mTransX, y = g->mTransY; if (aCoin->BeginDraw(g)) { aCoin->Draw(g); aCoin->EndDraw(g, x, y); } },
-		/* [1]  RENDER_ITEM_PROJECTILE           */ [](Board*, Graphics* g, RenderItem& aRenderItem) { Projectile* aProjectile = aRenderItem.mProjectile; const float x = g->mTransX, y = g->mTransY; if (aProjectile->BeginDraw(g)) { aProjectile->Draw(g); aProjectile->EndDraw(g, x, y); } },
-		/* [2]  RENDER_ITEM_ZOMBIE               */ [](Board* aBoard, Graphics* g, RenderItem& aRenderItem) { Zombie* aZombie = aRenderItem.mZombie; const auto nowNs = aZombie->IsOnBoard() ? static_cast<std::int64_t>(aBoard->mLevelTimeNs) : aBoard->mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs; const float x = g->mTransX, y = g->mTransY; if (aZombie->BeginDraw(g)) { aZombie->Draw(nowNs, g); aZombie->EndDraw(g, x, y); } },
-		/* [3]  RENDER_ITEM_ZOMBIE_SHADOW        */ [](Board*, Graphics* g, RenderItem& aRenderItem) { Zombie* aZombie = aRenderItem.mZombie; const float x = g->mTransX, y = g->mTransY; if (aZombie->BeginDraw(g)) { aZombie->DrawShadow(g); aZombie->EndDraw(g, x, y); } },
-		/* [4]  RENDER_ITEM_ZOMBIE_BUNGEE_TARGET */ [](Board*, Graphics* g, RenderItem& aRenderItem) { aRenderItem.mZombie->DrawBungeeTarget(g); },
-		/* [5]  RENDER_ITEM_PLANT                */ [](Board* aBoard, Graphics* g, RenderItem& aRenderItem) { Plant* aPlant = aRenderItem.mPlant; const float x = g->mTransX, y = g->mTransY; if (aPlant->BeginDraw(g)) { aPlant->Draw(static_cast<std::int64_t>(aBoard->mLevelTimeNs), g); aPlant->EndDraw(g, x, y); } },
-		/* [6]  RENDER_ITEM_PLANT_OVERLAY        */ [](Board* aBoard, Graphics* g, RenderItem& aRenderItem) { Plant* aPlant = aRenderItem.mPlant; const float x = g->mTransX, y = g->mTransY; if (aPlant->BeginDraw(g)) { aBoard->mApp->mZenGarden->DrawPlantOverlay(g, aPlant); aPlant->EndDraw(g, x, y); } },
-		/* [7]  RENDER_ITEM_PLANT_MAGNET_ITEMS   */ [](Board* aBoard, Graphics* g, RenderItem& aRenderItem) { Plant* aPlant = aRenderItem.mPlant; const float x = g->mTransX, y = g->mTransY; if (aPlant->BeginDraw(g)) { aPlant->DrawMagnetItems(static_cast<std::int64_t>(aBoard->mLevelTimeNs), g); aPlant->EndDraw(g, x, y); } },
-		/* [8]  RENDER_ITEM_CURSOR_PREVIEW       */ [](Board* board, Graphics* g, RenderItem& aRenderItem) { CursorPreview* aCursorPreview = aRenderItem.mCursorPreview; const float x = g->mTransX, y = g->mTransY; if (aCursorPreview->BeginDraw(g)) { aCursorPreview->Draw(g); aCursorPreview->EndDraw(g, x, y); } board->DrawTouchPreviews(g); },
-		/* [9]  RENDER_ITEM_PARTICLE             */ [](Board* aBoard, Graphics* g, RenderItem& aRenderItem) {
-            const auto visualNow = aBoard->mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
-            const auto* system = aRenderItem.mParticleSytem;
-            const auto sampleNow = system->mIsAttachment ||
-                (system->mEffectType == PARTICLE_POOL_SPARKLY && aBoard->mPoolIntroVisual &&
-                 aBoard->mApp->mGameScene == SCENE_LEVEL_INTRO && !aBoard->mCutScene->IsSurvivalRepick())
-                ? visualNow : static_cast<std::int64_t>(aBoard->mLevelTimeNs);
-			const ParticleEffect aEffect = aRenderItem.mParticleSytem->mEffectType;
-			const bool aBankArrow = aEffect == ParticleEffect::PARTICLE_SEED_PACKET_PICK &&
-				aBoard->mApp->mGameMode != GameMode::GAMEMODE_LIMBO_ZEN_GARDEN &&
-				aBoard->mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM;
-			if (aEffect == ParticleEffect::PARTICLE_SEED_PACKET_FLASH || aBankArrow)
-			{
-                Graphics aBankGraphics(*g);
-                aBankGraphics.Translate(aBoard->mApp->mScreenBounds.mX, 0);
-				aRenderItem.mParticleSytem->Draw(&aBankGraphics, sampleNow);
-				return;
-			}
-			aRenderItem.mParticleSytem->Draw(g, sampleNow);
-		},
-		/* [10] RENDER_ITEM_REANIMATION          */ [](Board*, Graphics* g, RenderItem& aRenderItem) { aRenderItem.mReanimation->Draw(g); },
-		/* [11] RENDER_ITEM_ICE                  */ [](Board* aBoard, Graphics* g, RenderItem& aRenderItem) { aBoard->DrawIce(g, aRenderItem.mBoardGridY); },
-		/* [12] RENDER_ITEM_TOP_UI               */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->DrawUITop(g); },
-		/* [13] RENDER_ITEM_FOG                  */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->DrawFog(g); },
-		/* [14] RENDER_ITEM_STORM                */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->mChallenge->DrawWeather(g); },
-		/* [15] RENDER_ITEM_BOTTOM_UI            */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->DrawUIBottom(g); },
-		/* [16] RENDER_ITEM_BACKDROP             */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->DrawBackdrop(g); },
-		/* [17] RENDER_ITEM_DOOR_MASK            */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->DrawHouseDoorTop(g); },
-		/* [18] RENDER_ITEM_COIN_BANK            */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->DrawUICoinBank(g); },
-		/* [19] RENDER_ITEM_PROJECTILE_SHADOW    */ [](Board*, Graphics* g, RenderItem& aRenderItem) { Projectile* aProjectile = aRenderItem.mProjectile; const float x = g->mTransX, y = g->mTransY; if (aProjectile->BeginDraw(g)) { aProjectile->DrawShadow(g); aProjectile->EndDraw(g, x, y); } },
-		/* [20] RENDER_ITEM_MOWER                */ [](Board*, Graphics* g, RenderItem& aRenderItem) { aRenderItem.mMower->Draw(g); },
-		/* [21] RENDER_ITEM_SCREEN_FADE          */ [](Board* aBoard, Graphics* g, RenderItem&) { aBoard->DrawFadeOut(g); },
-		/* [22] RENDER_ITEM_BOSS_PART            */ [](Board* aBoard, Graphics* g, RenderItem& aRenderItem) { Zombie* aBossZombie = aBoard->GetBossZombie(); const float x = g->mTransX, y = g->mTransY; if (aBossZombie && aBossZombie->BeginDraw(g)) { aBossZombie->DrawBossPart(static_cast<std::int64_t>(aBoard->mLevelTimeNs), g, aRenderItem.mBossPart); aBossZombie->EndDraw(g, x, y); } },
-		/* [23] RENDER_ITEM_GRID_ITEM            */ [](Board*, Graphics* g, RenderItem& aRenderItem) { aRenderItem.mGridItem->DrawGridItem(g); },
-		/* [24] RENDER_ITEM_GRID_ITEM_OVERLAY    */ [](Board*, Graphics* g, RenderItem& aRenderItem) { aRenderItem.mGridItem->DrawGridItemOverlay(g); },
+		std::uint16_t mSlot;
+		PottedPlantNeed mNeed;
 	};
-	static_assert(sizeof(kRenderItemDraws) / sizeof(kRenderItemDraws[0]) == RENDER_ITEM_GRID_ITEM_OVERLAY + 1,
-		"渲染项绘制槽位须与 RenderObjectType 枚举尾同步");
-	static constexpr int kRenderItemCount = (int)(sizeof(kRenderItemDraws) / sizeof(kRenderItemDraws[0]));
-	for (int i = 0; i < aRenderItemCount; i++)
+	std::array<PlantNeedDraw, PLANT_POOL_CAPACITY> aPlantNeedSlots;
+	std::size_t aPlantNeedCount = 0;
+	const auto& aZombieRows = TheZombieRowBucket();
+	auto& aCells = ThePlantCellBucket();
+	const bool aZenGarden = mApp->mGameMode == GAMEMODE_LIMBO_ZEN_GARDEN;
+	const bool aUsePlantCells = !aZenGarden && !mApp->IsWallnutBowlingLevel();
+	struct ForegroundCollectState { std::size_t mCount; bool mChanged; };
+	std::array<std::array<ForegroundCollectState, PLANT_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y> aForegroundState;
+	std::array<unsigned, MAX_GRID_SIZE_Y> aForegroundUsed{};
+	const auto collectOrderedForeground = [](auto& theCaches, auto& theStates, unsigned& theUsed,
+		ForegroundSource theSource, auto theDraw)
 	{
-		RenderItem& aRenderItem = aRenderList[i];
-		int aType = (int)aRenderItem.mRenderObjectType;
-		if ((unsigned)aType < (unsigned)kRenderItemCount)
+		const auto aSource = static_cast<unsigned>(theSource);
+		const auto aBit = 1u << aSource;
+		auto& aState = theStates[aSource];
+		if (!(theUsed & aBit))
 		{
-			kRenderItemDraws[aType](this, g, aRenderItem);
+			aState = {};
+			theUsed |= aBit;
 		}
-		else
+		theCaches[aSource].Collect(aState.mCount, aState.mChanged, theDraw);
+	};
+	const auto collectPlantForeground = [&](ForegroundSource theSource, PlantForegroundPosition thePosition, unsigned theSlot)
+	{
+		if (!thePosition.IsValid())
+			return false;
+		const auto aRow = thePosition.mRow;
+		collectOrderedForeground(mPlantForegroundDraws[aRow], aForegroundState[aRow], aForegroundUsed[aRow],
+			theSource, PlantForegroundDraw{static_cast<std::uint16_t>(thePosition.mPosition), static_cast<std::uint16_t>(theSlot)});
+		return true;
+	};
+	std::array<std::array<ForegroundCollectState, SCREEN_FOREGROUND_CACHED_SOURCES>, kScreenDrawPassCount> aScreenState;
+	std::array<unsigned, kScreenDrawPassCount> aScreenUsed{};
+	const auto collectScreenForeground = [&](ForegroundSource theSource, ScreenBoardPosition thePosition, unsigned theSlot)
+	{
+		if (!thePosition.IsValid())
+			return false;
+		const auto aPass = static_cast<unsigned>(thePosition.mPass);
+		collectOrderedForeground(mScreenForegroundDraws[aPass], aScreenState[aPass], aScreenUsed[aPass],
+			theSource, ScreenForegroundDraw{thePosition.mPosition, static_cast<std::uint16_t>(theSlot)});
+		return true;
+	};
+	std::array<std::array<ForegroundCollectState, SCREEN_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y> aPostFlightState;
+	std::array<unsigned, MAX_GRID_SIZE_Y> aPostFlightUsed{};
+	const auto collectPostFlight = [&](ForegroundSource theSource, PostFlightDrawPosition thePosition, unsigned theSlot)
+	{
+		if (!thePosition.IsValid())
+			return false;
+		const auto aRow = thePosition.mRow;
+		collectOrderedForeground(mPostFlightDraws[aRow], aPostFlightState[aRow], aPostFlightUsed[aRow],
+			theSource, PostFlightForegroundDraw{static_cast<std::uint16_t>(thePosition.mPosition), static_cast<std::uint16_t>(theSlot)});
+		return true;
+	};
+	std::array<std::array<ForegroundCollectState, SCREEN_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y> aZombieForegroundState;
+	std::array<unsigned, MAX_GRID_SIZE_Y> aZombieForegroundUsed{};
+	const auto collectZombieForeground = [&](ForegroundSource theSource, ZombieForegroundPosition thePosition, unsigned theSlot)
+	{
+		if (!thePosition.IsValid())
+			return false;
+		const auto aRow = thePosition.mRow;
+		collectOrderedForeground(mZombieForegroundDraws[aRow], aZombieForegroundState[aRow], aZombieForegroundUsed[aRow],
+			theSource, ZombieForegroundDraw{static_cast<std::uint16_t>(thePosition.mPosition), static_cast<std::uint16_t>(theSlot)});
+		return true;
+	};
+	std::array<std::array<ForegroundCollectState, SCREEN_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y> anApproachState;
+	std::array<unsigned, MAX_GRID_SIZE_Y> anApproachUsed{};
+	const auto collectApproach = [&](ForegroundSource theSource, LawnApproachPosition thePosition, unsigned theSlot)
+	{
+		if (!thePosition.IsValid())
+			return false;
+		const auto aRow = thePosition.mRow;
+		collectOrderedForeground(mApproachDraws[aRow], anApproachState[aRow], anApproachUsed[aRow], theSource,
+			LawnApproachDraw{static_cast<std::uint16_t>(thePosition.mPosition), static_cast<std::uint16_t>(theSlot)});
+		return true;
+	};
+	std::array<std::array<ForegroundCollectState, SCREEN_FOREGROUND_CACHED_SOURCES>, GroundDrawPosition::kPassCount> aGroundState;
+	std::array<unsigned, GroundDrawPosition::kPassCount> aGroundUsed{};
+	const auto collectGround = [&](ForegroundSource theSource, GroundDrawPosition thePosition, unsigned theSlot)
+	{
+		if (!thePosition.IsValid())
+			return false;
+		const auto aPass = thePosition.mPass;
+		collectOrderedForeground(mGroundDraws[aPass], aGroundState[aPass], aGroundUsed[aPass], theSource,
+			GroundDraw{static_cast<std::uint16_t>(thePosition.mPosition), static_cast<std::uint16_t>(theSlot)});
+		return true;
+	};
+	std::array<std::array<ForegroundCollectState, SCREEN_FOREGROUND_CACHED_SOURCES>, kBoardBoundaryPassCount> aBoundaryState;
+	std::array<unsigned, kBoardBoundaryPassCount> aBoundaryUsed{};
+	const auto collectBoundary = [&](ForegroundSource theSource, BoardBoundaryPosition thePosition, unsigned theSlot)
+	{
+		const auto aPass = static_cast<unsigned>(thePosition.mPass);
+		collectOrderedForeground(mBoundaryDraws[aPass], aBoundaryState[aPass], aBoundaryUsed[aPass], theSource,
+			BoundaryDraw{thePosition.mPosition, static_cast<std::uint16_t>(theSlot)});
+	};
+	const auto collectForeground = [&](ForegroundSource theSource, const BoardDrawPlacement& thePlacement, unsigned theSlot)
+	{
+		using Stage = BoardDrawPlacement::Stage;
+		const auto aPass = thePlacement.mPass;
+		const auto aPosition = static_cast<unsigned>(thePlacement.mPosition);
+		switch (thePlacement.mStage)
 		{
-			TOD_ASSERT(false);
+		case Stage::Boundary:
+			collectBoundary(theSource, {static_cast<BoardBoundaryPass>(aPass), thePlacement.mPosition}, theSlot);
+			break;
+		case Stage::Ground: collectGround(theSource, {aPass, aPosition}, theSlot); break;
+		case Stage::Approach: collectApproach(theSource, {aPass, aPosition}, theSlot); break;
+		case Stage::Plant: collectPlantForeground(theSource, {aPass, aPosition}, theSlot); break;
+		case Stage::Zombie: collectZombieForeground(theSource, {aPass, aPosition}, theSlot); break;
+		case Stage::PostFlight: collectPostFlight(theSource, {aPass, aPosition}, theSlot); break;
+		case Stage::Screen:
+			collectScreenForeground(theSource, {static_cast<ScreenDrawPass>(aPass), thePlacement.mPosition}, theSlot);
+			break;
+		}
+	};
+	const auto collectOffLawnZombie = [&](unsigned thePosition, unsigned theSlot)
+	{
+		collectBoundary(ForegroundSource::Zombie,
+			{BoardBoundaryPass::OffLawnBeforeOverlay, static_cast<int>(thePosition)}, theSlot);
+	};
+	for (const auto& aShadow : mIrregularProjectileShadows)
+		collectForeground(ForegroundSource::ProjectileShadow, aShadow.mPlacement, aShadow.mSlot);
+	const auto queueRaisedArmor = [&](Plant& thePlant, std::uint16_t theSlot)
+	{
+		if ((PlantFlagsOf(thePlant.mSeedType) & PlantFlags::RaisedItems) &&
+			thePlant.mIsOnBoard && thePlant.DrawMagnetItemsOnTop())
+		{
+			aRaisedArmor.Push(theSlot, mRaisedArmorOverflow);
+			const auto aSlots = aRaisedArmor.View(mRaisedArmorOverflow);
+			const auto aTail = aSlots.end() - 1;
+			// Cells are visited by row and column. Lawn-top ties still use pool-slot order.
+			const auto aPosition = std::lower_bound(aSlots.begin(), aTail, theSlot);
+			std::move_backward(aPosition, aTail, aSlots.end());
+			*aPosition = theSlot;
+		}
+	};
+	const auto plantIsInAir = [](const Plant& thePlant)
+	{
+		return thePlant.mState == STATE_SQUASH_RISING || thePlant.mState == STATE_SQUASH_FALLING ||
+			thePlant.mState == STATE_SQUASH_DONE_FALLING;
+	};
+	const auto plantDrawsInCell = [aUsePlantCells, plantIsInAir](const Plant& thePlant)
+	{
+		return aUsePlantCells && static_cast<unsigned>(thePlant.mRow) < MAX_GRID_SIZE_Y &&
+			static_cast<unsigned>(thePlant.mPlantCol) < MAX_GRID_SIZE_X && !thePlant.mSquished &&
+			!plantIsInAir(thePlant) && thePlant.mState != STATE_UMBRELLA_REFLECTING;
+	};
+	const auto zombieDrawsInRow = [](const Zombie& theZombie)
+	{
+		return static_cast<unsigned>(theZombie.mRow) < MAX_GRID_SIZE_Y &&
+			theZombie.mZombieType != ZOMBIE_BUNGEE && theZombie.mZombieType != ZOMBIE_BOSS &&
+			theZombie.mSceneDrawSlot == ZombieSceneDrawSlot::None;
+	};
+
+	{
+		for (const auto aSlot : aCells.mEarlyOrNonCellDraws)
+		{
+			auto* aPlant = PlantAtSlot(aSlot);
+			if (!aPlant->mDead && aPlant->mVisible && aPlant->mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE)
+			{
+				if (!plantDrawsInCell(*aPlant))
+				{
+					queueRaisedArmor(*aPlant, aSlot);
+					const unsigned aDrawRow = aPlant->mRow;
+					if (aPlant->mSquished && aDrawRow < MAX_GRID_SIZE_Y)
+					{
+						collectApproach(ForegroundSource::Plant, {aDrawRow, LawnApproachPosition::kSquishedPlant}, aSlot);
+					}
+					else if (!aZenGarden && aDrawRow < MAX_GRID_SIZE_Y && aPlant->mState == STATE_UMBRELLA_REFLECTING)
+					{
+						if (!aUsePlantCells || static_cast<unsigned>(aPlant->mPlantCol) >= MAX_GRID_SIZE_X)
+						{
+							if (!aLooseUmbrellas)
+								aLooseUmbrellas.emplace();
+							(*aLooseUmbrellas)[aDrawRow].push_back(aSlot);
+						}
+					}
+					else if (aDrawRow < MAX_GRID_SIZE_Y && plantIsInAir(*aPlant))
+					{
+						collectPostFlight(ForegroundSource::Plant, {aDrawRow, PostFlightDrawPosition::kRowEffect}, aSlot);
+					}
+					else
+					{
+						collectForeground(ForegroundSource::Plant, aPlant->DrawPlacement(), aSlot);
+					}
+				}
+
+				if (aZenGarden && aPlant->mVisible && aPlant->mPottedPlantIndex != -1)
+				{
+					auto& aGarden = *mApp->mZenGarden;
+					const auto aNeed = aGarden.GetPlantsNeed(aGarden.PottedPlantFromIndex(aPlant->mPottedPlantIndex));
+					if (aNeed != PLANTNEED_NONE)
+					{
+						collectForeground(ForegroundSource::PlantNeed,
+							BoardDrawPlacement::LawnRow(0, BoardDrawPlacement::kRowEffect + mY), static_cast<unsigned>(aPlantNeedCount));
+						aPlantNeedSlots[aPlantNeedCount++] = {aSlot, aNeed};
+					}
+				}
+			}
 		}
 	}
+	for (unsigned i = 0; i < aZombieRows.mBossCount; ++i)
+	{
+		const auto aSlot = aZombieRows.mBosses[i];
+		auto* aZombie = ZombieAtSlot(aSlot);
+		if (aZombie->mDead)
+			continue;
+		const auto aLegRows = GetBossLegDrawRows(*mApp, *aZombie);
+		using Position = ZombieForegroundPosition;
+		collectZombieForeground(ForegroundSource::BossBackLeg, {static_cast<unsigned>(aLegRows.mBack), Position::kBossBody}, aSlot);
+		collectZombieForeground(ForegroundSource::BossFrontLeg, {static_cast<unsigned>(aLegRows.mFront), Position::kBossBody}, aSlot);
+		collectZombieForeground(ForegroundSource::BossMain, {4, Position::kBossBody}, aSlot);
+		collectZombieForeground(ForegroundSource::BossBackArm, {aZombie->IsDeadOrDying() ? 1u : 4u, Position::kBossBackArm}, aSlot);
+		if (const auto* aBall = mApp->ReanimationTryToGet(aZombie->mBossFireBallReanimID))
+		{
+			if (aBall->mLoopType == REANIM_LOOP)
+			{
+				collectPostFlight(ForegroundSource::RollingBossBall,
+					{static_cast<unsigned>(aZombie->mFireballRow), PostFlightDrawPosition::kRowEffect}, aSlot);
+			}
+			else if (static_cast<unsigned>(aZombie->mRow) <= MAX_GRID_SIZE_Y)
+				collectScreenForeground(ForegroundSource::FormingBossBall,
+					{ScreenDrawPass::LawnTop, aZombie->mRow * RENDER_LAYER_ROW_OFFSET + kBossMouthPosition}, aSlot);
+		}
+	}
+	for (const auto aSlot : aZombieRows.mSpecialDraws)
+	{
+		auto* aZombie = ZombieAtSlot(aSlot);
+		if (aZombie->mDead || zombieDrawsInRow(*aZombie))
+			continue;
+		const auto aRow = static_cast<unsigned>(aZombie->mRow);
+		if (aRow <= GroundDrawPosition::kTail && aZombie->HasShadow())
+			collectGround(ForegroundSource::ZombieShadow, {aRow, GroundDrawPosition::kShadow}, aSlot);
+		if (aZombie->mZombieType == ZOMBIE_BUNGEE && aRow <= MAX_GRID_SIZE_Y)
+		{
+			if (aRow < MAX_GRID_SIZE_Y && aZombie->HasBungeeTarget())
+				collectPostFlight(ForegroundSource::BungeeTarget, {aRow, 1}, aSlot);
+			switch (aZombie->mBungeeDrawPhase)
+			{
+			case BungeeDrawPhase::StreetPreview:
+				collectGround(ForegroundSource::Zombie, {0, 0}, aSlot);
+				break;
+			case BungeeDrawPhase::Grave:
+				if (aRow == MAX_GRID_SIZE_Y)
+					collectOffLawnZombie(LawnApproachPosition::kBungee, aSlot);
+				else
+					collectApproach(ForegroundSource::Zombie, {aRow, LawnApproachPosition::kBungee}, aSlot);
+				break;
+			case BungeeDrawPhase::Drop:
+				if (aRow == MAX_GRID_SIZE_Y)
+					collectOffLawnZombie(RENDER_LAYER_ZOMBIE - RENDER_LAYER_LAWN + ZombieForegroundPosition::kDrop, aSlot);
+				else
+					collectZombieForeground(ForegroundSource::Zombie, {aRow, ZombieForegroundPosition::kDrop}, aSlot);
+				break;
+			case BungeeDrawPhase::CarryingPlant:
+				if (aRow == MAX_GRID_SIZE_Y && aZombie->mVisible)
+					aOffLawnCarriers.Push(aSlot, mOffLawnCarrierOverflow);
+				// Zombies inside the lawn are collected during their row traversal.
+				break;
+			case BungeeDrawPhase::Repelled:
+				collectScreenForeground(ForegroundSource::Zombie, {ScreenDrawPass::LawnTop, kBossMouthPosition}, aSlot);
+				break;
+			}
+		}
+		else if (aZombie->mSceneDrawSlot == ZombieSceneDrawSlot::HouseEntrance)
+			collectZombieForeground(ForegroundSource::Zombie, {kZombieHouseEntranceRow, 0}, aSlot);
+		else if (aZombie->mSceneDrawSlot <= ZombieSceneDrawSlot::StreetLast)
+			collectApproach(ForegroundSource::Zombie, {0, 2 * static_cast<unsigned>(aZombie->mSceneDrawSlot)}, aSlot);
+		else if (aZombie->mSceneDrawSlot == ZombieSceneDrawSlot::StreetBobsled)
+			collectApproach(ForegroundSource::Zombie, {0, LawnApproachPosition::kGrave}, aSlot);
+		else if (aZombie->mSceneDrawSlot == ZombieSceneDrawSlot::Chimney)
+			collectApproach(ForegroundSource::Zombie, {0, LawnApproachPosition::kChimney}, aSlot);
+		else if (aRow == MAX_GRID_SIZE_Y)
+			collectOffLawnZombie(RENDER_LAYER_ZOMBIE - RENDER_LAYER_LAWN + ZombieForegroundPosition::kDrop, aSlot);
+	}
+	{
+		LawnMower* aMower = nullptr;
+		while (IterateLawnMowers(aMower))
+		{
+			const auto aRow = static_cast<unsigned>(aMower->mRow);
+			collectPostFlight(ForegroundSource::LawnMower, {aRow, PostFlightDrawPosition::kMower}, mLawnMowers.DataArrayIndexOf(aMower));
+		}
+	}
+	{
+		for (const auto aSlot : aParticleHolder.BoardDrawSlots())
+		{
+			auto* aParticle = &aParticlePool.mBlock[aSlot].mItem;
+			const auto aRow = aParticle->mBoardDrawRowOrScreenPass;
+			const auto aPhase = aParticle->mBoardDrawPhase;
+			switch (aPhase)
+			{
+			case ParticleDrawPhase::Ground:
+				collectGround(ForegroundSource::Particle, {aRow, static_cast<unsigned>(aParticle->mDrawPosition)}, aSlot);
+				break;
+			case ParticleDrawPhase::NutCrumbs:
+				if (aParticle->mIsAttachment)
+					collectPostFlight(ForegroundSource::Particle, {aRow, 0}, aSlot);
+				break;
+			case ParticleDrawPhase::ProjectileImpact:
+				collectPostFlight(aParticle->mIsAttachment ? ForegroundSource::Particle : ForegroundSource::ImpactParticle,
+					{aRow, 1}, aSlot);
+				break;
+			case ParticleDrawPhase::BossSpitBurst:
+				collectScreenForeground(aParticle->mIsAttachment ? ForegroundSource::Particle : ForegroundSource::BossSpitBurst,
+					{ScreenDrawPass::LawnTop, aRow * RENDER_LAYER_ROW_OFFSET + kBossBurstPosition}, aSlot);
+				break;
+			case ParticleDrawPhase::PostFlight:
+				collectPostFlight(ForegroundSource::Particle,
+					{aRow, static_cast<unsigned>(aParticle->mDrawPosition)}, aSlot);
+				break;
+			case ParticleDrawPhase::ScreenForeground:
+				collectScreenForeground(ForegroundSource::Particle,
+					{static_cast<ScreenDrawPass>(aRow), aParticle->mDrawPosition}, aSlot);
+				break;
+			case ParticleDrawPhase::LawnApproach:
+				collectApproach(ForegroundSource::Particle,
+					{aRow, static_cast<unsigned>(aParticle->mDrawPosition)}, aSlot);
+				break;
+			case ParticleDrawPhase::PlantForeground:
+				collectPlantForeground(ForegroundSource::Particle,
+					{aRow, static_cast<unsigned>(aParticle->mDrawPosition)}, aSlot);
+				break;
+			case ParticleDrawPhase::Boundary:
+				collectBoundary(ForegroundSource::Particle,
+					{static_cast<BoardBoundaryPass>(aRow), aParticle->mDrawPosition}, aSlot);
+				break;
+			case ParticleDrawPhase::ZombieForeground:
+			{
+				const auto aPosition = static_cast<unsigned>(aParticle->mDrawPosition);
+				const bool aFixedEffect = !aParticle->mIsAttachment && aPosition > ZombieForegroundPosition::kDrop &&
+					aPosition <= ZombieForegroundPosition::kLastFixedEffect;
+				const auto aSource = aFixedEffect ? ForegroundSource::ImpactParticle : ForegroundSource::Particle;
+				collectZombieForeground(aSource, {aRow, aPosition}, aSlot);
+				break;
+			}
+			}
+		}
+	}
+	{
+		for (const auto aSlot : aAnimationHolder.BoardDrawSlots())
+		{
+			const auto* aReanimation = &aAnimationPool.mBlock[aSlot].mItem;
+			const auto aRow = aReanimation->mBoardDrawRowOrScreenPass;
+			switch (aReanimation->mBoardDrawPhase)
+			{
+			case ReanimationDrawPhase::Ground:
+				collectGround(ForegroundSource::Animation, {aRow, static_cast<unsigned>(aReanimation->mDrawPosition)}, aSlot);
+				break;
+			case ReanimationDrawPhase::ScreenForeground:
+				collectScreenForeground(ForegroundSource::Animation,
+					{static_cast<ScreenDrawPass>(aRow), aReanimation->mDrawPosition}, aSlot);
+				break;
+			case ReanimationDrawPhase::ProjectileImpact:
+				collectPostFlight(ForegroundSource::ImpactAnimation, {aRow, 1}, aSlot);
+				break;
+			case ReanimationDrawPhase::PostFlight:
+				collectPostFlight(ForegroundSource::Animation,
+					{aRow, static_cast<unsigned>(aReanimation->mDrawPosition)}, aSlot);
+				break;
+			case ReanimationDrawPhase::LawnApproach:
+				collectApproach(ForegroundSource::Animation,
+					{aRow, static_cast<unsigned>(aReanimation->mDrawPosition)}, aSlot);
+				break;
+			case ReanimationDrawPhase::PlantForeground:
+				collectPlantForeground(ForegroundSource::Animation,
+					{aRow, static_cast<unsigned>(aReanimation->mDrawPosition)}, aSlot);
+				break;
+			case ReanimationDrawPhase::Boundary:
+				collectBoundary(ForegroundSource::Animation,
+					{static_cast<BoardBoundaryPass>(aRow), aReanimation->mDrawPosition}, aSlot);
+				break;
+			case ReanimationDrawPhase::ZombieForeground:
+			{
+				const auto aPosition = static_cast<unsigned>(aReanimation->mDrawPosition);
+				const auto aSource = aPosition > ZombieForegroundPosition::kDrop && aPosition <= ZombieForegroundPosition::kLastFixedEffect ?
+					ForegroundSource::ImpactAnimation : ForegroundSource::Animation;
+				collectZombieForeground(aSource, {aRow, aPosition}, aSlot);
+				break;
+			}
+			}
+		}
+	}
+	const bool aShowStinkyHint = aZenGarden && mCursorObject->mCursorType == CURSOR_TYPE_CHOCOLATE &&
+		!mApp->mZenGarden->IsStinkyHighOnChocolate();
+	{
+		for (unsigned i = 0; i < mOccupiedGridItemCount; ++i)
+		{
+			const unsigned aSlot = mOccupiedGridItemSlots[i];
+			auto* aGridItem = &mGridItems.mBlock[aSlot].mItem;
+			if (aGridItem->mDead)
+				continue;
+			const auto aRow = static_cast<unsigned>(aGridItem->mGridY);
+			switch (aGridItem->mGridItemType)
+			{
+			case GRIDITEM_CRATER:
+				if (aRow < MAX_GRID_SIZE_Y)
+					collectGround(ForegroundSource::GridItem, {aRow, GroundDrawPosition::kCrater}, aSlot);
+				break;
+			case GRIDITEM_GRAVESTONE:
+				if (aRow < MAX_GRID_SIZE_Y)
+					collectApproach(ForegroundSource::GridItem, {aRow, LawnApproachPosition::kTombstone}, aSlot);
+				break;
+			case GRIDITEM_RAKE:
+				if (aRow < MAX_GRID_SIZE_Y)
+					collectApproach(ForegroundSource::GridItem, {aRow, LawnApproachPosition::kRake}, aSlot);
+				break;
+			case GRIDITEM_SCARY_POT:
+				if (aRow < MAX_GRID_SIZE_Y)
+					collectPlantForeground(ForegroundSource::GridItem, {aRow, 0}, aSlot);
+				break;
+			case GRIDITEM_IZOMBIE_BRAIN:
+				if (aRow < MAX_GRID_SIZE_Y)
+				{
+					if (aGridItem->mGridItemState == GRIDITEM_STATE_BRAIN_SQUISHED)
+						collectApproach(ForegroundSource::GridItem, {aRow, LawnApproachPosition::kGrave}, aSlot);
+					else
+						collectPlantForeground(ForegroundSource::GridItem, {aRow, 0}, aSlot);
+				}
+				break;
+			case GRIDITEM_LADDER:
+				if (aRow < MAX_GRID_SIZE_Y)
+					collectPlantForeground(ForegroundSource::GridItem, {aRow, kLadderDrawOffset}, aSlot);
+				break;
+			case GRIDITEM_PORTAL_CIRCLE:
+			case GRIDITEM_PORTAL_SQUARE:
+				collectPostFlight(ForegroundSource::GridItem, {aRow, PostFlightDrawPosition::kRowEffect}, aSlot);
+				break;
+			case GRIDITEM_ZEN_TOOL:
+				collectScreenForeground(ForegroundSource::GridItem, {ScreenDrawPass::AboveUi, 0}, aSlot);
+				break;
+			case GRIDITEM_BRAIN:
+				collectScreenForeground(ForegroundSource::GridItem, {ScreenDrawPass::LawnTop, kCursorTopPosition}, aSlot);
+				break;
+			case GRIDITEM_SQUIRREL:
+				// A squirrel has no sprite. Only an attached animation or particle can draw.
+				if (aRow < MAX_GRID_SIZE_Y && (aGridItem->mGridItemReanimID != REANIMATIONID_NULL ||
+					aGridItem->mGridItemParticleID != PARTICLESYSTEMID_NULL))
+					collectApproach(ForegroundSource::GridItem, {aRow, LawnApproachPosition::kSquirrel}, aSlot);
+				break;
+			case GRIDITEM_STINKY:
+			{
+				const int aRowPosition = static_cast<int>(aGridItem->mPosY - 30.0f);
+				collectForeground(ForegroundSource::GridItem,
+					BoardDrawPlacement::LawnRow(0, BoardDrawPlacement::kPlant + aRowPosition), aSlot);
+				if (aShowStinkyHint)
+					collectForeground(ForegroundSource::StinkyHint,
+						BoardDrawPlacement::LawnRow(0, BoardDrawPlacement::kRowEffect + aRowPosition), aSlot);
+				break;
+			}
+			case GRIDITEM_NONE:
+				break;
+			}
+		}
+	}
+	const bool aBottomUIOverlaysLawn = mTimeStopCounter > 0 ||
+        !(mApp->mGameScene == SCENE_PLAYING || mApp->mGameScene == SCENE_ZOMBIES_WON ||
+          mCutScene->IsAfterSeedChooser() || mCutScene->IsInShovelTutorial() ||
+          mHelpIndex == ADVICE_CLICK_TO_CONTINUE);
+    if (mApp->mGameScene == SCENE_ZOMBIES_WON)
+    {
+        const bool aRoof = StageHasRoof();
+        collectApproach(ForegroundSource::HouseDoorMask,
+            {aRoof ? 0u : 3u, aRoof ? LawnApproachPosition::kDoorMaskRoof : LawnApproachPosition::kDoorMaskFlat}, 0);
+    }
+    const bool aDrawWeather = mApp->IsStormyNightLevel() || mApp->mGameMode == GAMEMODE_MINIGAME_RAINING_SEEDS;
+    const auto drawProjectile = [g](Projectile& theProjectile, bool theShadow)
+    {
+        if (theProjectile.mDead)
+            return;
+        const float aParentX = g->mTransX, aParentY = g->mTransY;
+        if (theProjectile.BeginDraw(g))
+        {
+            if (theShadow)
+                theProjectile.DrawShadow(g);
+            else
+                theProjectile.Draw(g);
+            theProjectile.EndDraw(g, aParentX, aParentY);
+        }
+    };
+    const auto drawProjectileRow = [&](int theRow, bool theShadow)
+    {
+        const auto& aRows = theShadow ? mProjectileShadowSlots : mProjectileFlightSlots;
+        for (auto aSlot : aRows[theRow])
+            drawProjectile(mProjectiles.mBlock[aSlot].mItem, theShadow);
+    };
+	const auto findSleepAnimation = [&](const PlantCellBucket::SleepDraw& theDraw) -> Reanimation*
+	{
+		const auto& aPlant = mPlants.mBlock[theDraw.mPlantSlot].mItem;
+		if (!aPlant.mDead && aPlant.mOnBungeeState == NOT_ON_BUNGEE)
+			if (auto* aSleep = mApp->ReanimationTryToGet(aPlant.mSleepingReanimID); aSleep && !aSleep->mDead)
+				return aSleep;
+		return nullptr;
+	};
+	if (mCursorPreview)
+		collectScreenForeground(ForegroundSource::CursorPreview, {ScreenDrawPass::LawnTop, kCursorTopPosition}, 0);
+	const auto finalizeForeground = [](auto& theDraws, const auto& theStates, unsigned theUsed, unsigned& theSources)
+	{
+		for (auto aMask = theUsed | theSources; aMask; aMask &= aMask - 1)
+		{
+			const auto aSource = std::countr_zero(aMask);
+			auto& aDraws = theDraws[aSource];
+			if (!(theUsed & (1u << aSource)))
+			{
+				aDraws.Rebuild(0);
+				continue;
+			}
+			const auto& aState = theStates[aSource];
+			if (aState.mChanged || aState.mCount != aDraws.mSorted.size())
+				aDraws.Rebuild(aState.mCount);
+		}
+		theSources = theUsed;
+	};
+	for (unsigned aRow = 0; aRow < MAX_GRID_SIZE_Y; ++aRow)
+	{
+		for (const auto& aSleep : aCells.mSleepDraws[PlantCellBucket::kApproachSleepList + aRow])
+			if (findSleepAnimation(aSleep) == &aAnimationPool.mBlock[aSleep.mAnimationSlot].mItem)
+				collectApproach(ForegroundSource::Sleep, {aRow, static_cast<unsigned>(aSleep.mOrder)}, aSleep.mAnimationSlot);
+		finalizeForeground(mApproachDraws[aRow], anApproachState[aRow], anApproachUsed[aRow], mApproachSources[aRow]);
+		for (const auto& aSleep : aCells.mSleepDraws[aRow])
+			if (findSleepAnimation(aSleep) == &aAnimationPool.mBlock[aSleep.mAnimationSlot].mItem)
+				collectPlantForeground(ForegroundSource::Sleep, {aRow, static_cast<unsigned>(aSleep.mOrder)}, aSleep.mAnimationSlot);
+		finalizeForeground(mPlantForegroundDraws[aRow], aForegroundState[aRow],
+			aForegroundUsed[aRow], mPlantForegroundSources[aRow]);
+		for (const auto& aSleep : aCells.mSleepDraws[PlantCellBucket::kPostFlightSleepList + aRow])
+			if (findSleepAnimation(aSleep) == &aAnimationPool.mBlock[aSleep.mAnimationSlot].mItem)
+				collectPostFlight(ForegroundSource::Sleep, {aRow, static_cast<unsigned>(aSleep.mOrder)}, aSleep.mAnimationSlot);
+		for (const auto& aSleep : aCells.mSleepDraws[PlantCellBucket::kZombieForegroundSleepList + aRow])
+			if (findSleepAnimation(aSleep) == &aAnimationPool.mBlock[aSleep.mAnimationSlot].mItem)
+				collectZombieForeground(ForegroundSource::Sleep, {aRow, static_cast<unsigned>(aSleep.mOrder)}, aSleep.mAnimationSlot);
+		finalizeForeground(mZombieForegroundDraws[aRow], aZombieForegroundState[aRow],
+			aZombieForegroundUsed[aRow], mZombieForegroundSources[aRow]);
+	}
+	for (unsigned aPass = 0; aPass < GroundDrawPosition::kPassCount; ++aPass)
+	{
+		if (aPass < MAX_GRID_SIZE_Y)
+		{
+			if (mIceTimer[aPass])
+				collectGround(ForegroundSource::GroundIce, {aPass, GroundDrawPosition::kIce}, aPass);
+			if (aZombieRows.mRowCount[aPass] || !mProjectileShadowSlots[aPass].empty())
+				collectGround(ForegroundSource::GroundShadows, {aPass, GroundDrawPosition::kShadow}, aPass);
+		}
+		for (const auto& aSleep : aCells.mSleepDraws[PlantCellBucket::kGroundSleepList + aPass])
+			if (findSleepAnimation(aSleep) == &aAnimationPool.mBlock[aSleep.mAnimationSlot].mItem)
+				collectGround(ForegroundSource::Sleep, {aPass, static_cast<unsigned>(aSleep.mOrder)}, aSleep.mAnimationSlot);
+		finalizeForeground(mGroundDraws[aPass], aGroundState[aPass], aGroundUsed[aPass], mGroundSources[aPass]);
+	}
+	for (unsigned aPass = 0; aPass < mScreenForegroundDraws.size(); ++aPass)
+	{
+		for (const auto& aSleep : aCells.mSleepDraws[PlantCellBucket::kScreenSleepList + aPass])
+			if (findSleepAnimation(aSleep) == &aAnimationPool.mBlock[aSleep.mAnimationSlot].mItem)
+				collectScreenForeground(ForegroundSource::Sleep, {static_cast<ScreenDrawPass>(aPass), aSleep.mOrder}, aSleep.mAnimationSlot);
+		finalizeForeground(mScreenForegroundDraws[aPass], aScreenState[aPass], aScreenUsed[aPass], mScreenForegroundSources[aPass]);
+	}
+	for (unsigned aPass = 0; aPass < kBoardBoundaryPassCount; ++aPass)
+	{
+		for (const auto& aSleep : aCells.mSleepDraws[PlantCellBucket::kBoundarySleepList + aPass])
+			if (findSleepAnimation(aSleep) == &aAnimationPool.mBlock[aSleep.mAnimationSlot].mItem)
+				collectBoundary(ForegroundSource::Sleep, {static_cast<BoardBoundaryPass>(aPass), aSleep.mOrder}, aSleep.mAnimationSlot);
+		finalizeForeground(mBoundaryDraws[aPass], aBoundaryState[aPass], aBoundaryUsed[aPass], mBoundarySources[aPass]);
+	}
+	const auto drawPlantNeed = [&](const PlantNeedDraw& theDraw)
+	{
+		auto* aPlant = PlantAtSlot(theDraw.mSlot);
+		const float x = g->mTransX, y = g->mTransY;
+		if (aPlant->BeginDraw(g))
+		{
+			ZenGarden::DrawPlantOverlay(g, theDraw.mNeed);
+			aPlant->EndDraw(g, x, y);
+		}
+	};
+	const auto aNow = static_cast<std::int64_t>(mLevelTimeNs);
+	const auto queueOverlayCandidates = [&](int theRow)
+	{
+		aDelayedDraws.Append(aParticleHolder.NutCrumbDrawSlots(theRow), mDelayedDrawOverflow);
+		if (aPendingUmbrellas.size)
+		{
+			anUmbrellaStart = aDelayedDraws.size;
+			aDelayedDraws.Append(aPendingUmbrellas.View(mPendingUmbrellaOverflow), mDelayedDrawOverflow);
+			aPendingUmbrellas.size = 0;
+		}
+	};
+	const auto drawOverlays = [&]
+	{
+		auto aSlots = aDelayedDraws.View(mDelayedDrawOverflow);
+		if (aBungeeStart)
+		{
+			for (const auto aSlot : aSlots.subspan(*aBungeeStart))
+				DrawBoardZombie(*this, *ZombieAtSlot(aSlot), g);
+			aSlots = aSlots.first(*aBungeeStart);
+			aBungeeStart.reset();
+		}
+		if (anUmbrellaStart)
+		{
+			for (const auto aSlot : aSlots.subspan(*anUmbrellaStart))
+				DrawBoardPlant(*PlantAtSlot(aSlot), g, aNow);
+			aSlots = aSlots.first(*anUmbrellaStart);
+			anUmbrellaStart.reset();
+		}
+		for (const auto aSlot : aSlots)
+			DrawBoardParticle(*this, aParticlePool.mBlock[aSlot].mItem, g);
+		aDelayedDraws.size = 0;
+	};
+	const auto drawGridItem = [&](GridItem& theGridItem) { theGridItem.DrawGridItem(g); };
+	const auto drawOrderedForeground = [&]<bool IncludeRaisedArmor = false, typename Draw>(
+		const auto& theDraws, unsigned aSources, const std::vector<Draw>& aShots,
+		std::span<const std::uint16_t> aArmor = {})
+	{
+		using Source = ForegroundSource;
+		constexpr auto aSourceCount = static_cast<unsigned>(Source::Count);
+		constexpr auto aProjectileSource = static_cast<unsigned>(Source::Projectile);
+		constexpr auto anArmorSource = static_cast<unsigned>(Source::RaisedArmor);
+		if (aSources == 0 && aShots.empty() && (!IncludeRaisedArmor || aArmor.empty()))
+			return;
+		std::array<std::span<const Draw>, aSourceCount> aEntries;
+		for (auto aMask = aSources; aMask; aMask &= aMask - 1)
+		{
+			const auto aSource = std::countr_zero(aMask);
+			aEntries[aSource] = theDraws[aSource].mSorted;
+		}
+		if (!aShots.empty())
+		{
+			aEntries[aProjectileSource] = aShots;
+			aSources |= 1u << aProjectileSource;
+		}
+
+		const auto object = [&](unsigned theSource, std::uint16_t theSlot) -> const void*
+		{
+			switch (static_cast<Source>(theSource))
+			{
+			case Source::Plant:
+			case Source::RaisedArmor: return PlantAtSlot(theSlot);
+			case Source::PlantNeed: return PlantAtSlot(aPlantNeedSlots[theSlot].mSlot);
+			case Source::GridItem:
+			case Source::StinkyHint: return &mGridItems.mBlock[theSlot].mItem;
+			case Source::Particle:
+			case Source::ImpactParticle:
+			case Source::BossSpitBurst: return &aParticlePool.mBlock[theSlot].mItem;
+			case Source::Zombie:
+			case Source::FormingBossBall:
+			case Source::RollingBossBall:
+			case Source::BungeeTarget:
+			case Source::ZombieShadow:
+			case Source::BossBackLeg:
+			case Source::BossFrontLeg:
+			case Source::BossMain:
+			case Source::BossBackArm: return ZombieAtSlot(theSlot);
+			case Source::LawnMower: return &mLawnMowers.mBlock[theSlot].mItem;
+			case Source::CursorPreview: return mCursorPreview;
+			case Source::Animation:
+			case Source::ImpactAnimation:
+			case Source::Sleep: return &aAnimationPool.mBlock[theSlot].mItem;
+			case Source::Coin: return &mCoins.mBlock[theSlot].mItem;
+			case Source::ProjectileShadow:
+			case Source::Projectile: return &mProjectiles.mBlock[theSlot].mItem;
+			case Source::GroundIce:
+			case Source::GroundShadows:
+			case Source::HouseDoorMask:
+			case Source::Count: return nullptr;
+			}
+			return nullptr;
+		};
+		const auto priorityAtPosition = [](unsigned theSource)
+		{
+			switch (static_cast<Source>(theSource))
+			{
+			case Source::GroundIce:
+			case Source::GroundShadows:
+			case Source::HouseDoorMask:
+			case Source::BossBackLeg:
+			case Source::BungeeTarget: return 0;
+			case Source::BossFrontLeg:
+			case Source::FormingBossBall:
+			case Source::BossSpitBurst:
+			case Source::RollingBossBall:
+			case Source::ImpactParticle:
+			case Source::ImpactAnimation: return 1;
+			case Source::BossMain:
+			case Source::BossBackArm: return 2;
+			default: return 3;
+			}
+		};
+		const auto comesBefore = [&](unsigned theLeftSource, const Draw& theLeft, unsigned theRightSource, const Draw& aRight)
+		{
+			if (theLeft.mPosition != aRight.mPosition)
+				return theLeft.mPosition < aRight.mPosition;
+			if constexpr (Draw::kHasPriority)
+			{
+				const int aLeftPriority = priorityAtPosition(theLeftSource);
+				const int aRightPriority = priorityAtPosition(theRightSource);
+				if (aLeftPriority != aRightPriority)
+					return aLeftPriority < aRightPriority;
+			}
+			const auto* aLeftObject = object(theLeftSource, theLeft.mSlot);
+			const auto* aRightObject = object(theRightSource, aRight.mSlot);
+			if (aLeftObject == aRightObject)
+			{
+				if (theLeftSource == aProjectileSource)
+					return theRightSource == static_cast<unsigned>(Source::ProjectileShadow);
+				return theLeftSource == static_cast<unsigned>(Source::RaisedArmor);
+			}
+			return std::less<const void*>{}(aLeftObject, aRightObject);
+		};
+		while (aSources || (IncludeRaisedArmor && !aArmor.empty()))
+		{
+			unsigned aFirst = aSourceCount, aSecond = aSourceCount;
+			for (auto aMask = aSources; aMask; aMask &= aMask - 1)
+			{
+				const auto aSource = static_cast<unsigned>(std::countr_zero(aMask));
+				if (aFirst == aSourceCount || comesBefore(aSource, aEntries[aSource].front(), aFirst, aEntries[aFirst].front()))
+				{
+					aSecond = aFirst;
+					aFirst = aSource;
+				}
+				else if (aSecond == aSourceCount || comesBefore(aSource, aEntries[aSource].front(), aSecond, aEntries[aSecond].front()))
+					aSecond = aSource;
+			}
+
+			if constexpr (IncludeRaisedArmor)
+			{
+				while (!aArmor.empty() && (aFirst == aSourceCount ||
+					comesBefore(anArmorSource, Draw{0, aArmor.front()}, aFirst, aEntries[aFirst].front())))
+				{
+					auto* aPlant = PlantAtSlot(aArmor.front());
+					const float x = g->mTransX, y = g->mTransY;
+					if (aPlant->BeginDraw(g))
+					{
+						aPlant->DrawMagnetItems(aNow, g);
+						aPlant->EndDraw(g, x, y);
+					}
+					aArmor = aArmor.subspan(1);
+				}
+				if (aFirst == aSourceCount)
+					break;
+			}
+
+			auto& aRun = aEntries[aFirst];
+			const auto aStart = aDelayedDraws.size;
+			do
+			{
+				aDelayedDraws.Push(aRun.front().mSlot, mDelayedDrawOverflow);
+				aRun = aRun.subspan(1);
+			}
+			while (!aRun.empty() &&
+				(aSecond == aSourceCount || comesBefore(aFirst, aRun.front(), aSecond, aEntries[aSecond].front())) &&
+				(!IncludeRaisedArmor || aArmor.empty() || comesBefore(aFirst, aRun.front(), anArmorSource, Draw{0, aArmor.front()})));
+			if (aRun.empty())
+				aSources &= ~(1u << aFirst);
+
+			const auto aSlots = aDelayedDraws.View(mDelayedDrawOverflow).subspan(aStart);
+			switch (static_cast<Source>(aFirst))
+			{
+			case Source::Plant:
+				for (const auto aSlot : aSlots)
+					DrawBoardPlant(*PlantAtSlot(aSlot), g, aNow);
+				break;
+			case Source::PlantNeed:
+				for (const auto aSlot : aSlots)
+					drawPlantNeed(aPlantNeedSlots[aSlot]);
+				break;
+			case Source::GridItem:
+				for (const auto aSlot : aSlots)
+					drawGridItem(mGridItems.mBlock[aSlot].mItem);
+				break;
+			case Source::StinkyHint:
+				for (const auto aSlot : aSlots)
+					mGridItems.mBlock[aSlot].mItem.DrawChocolateHint(g);
+				break;
+			case Source::Particle:
+			case Source::ImpactParticle:
+			case Source::BossSpitBurst:
+				for (const auto aSlot : aSlots)
+					DrawBoardParticle(*this, aParticlePool.mBlock[aSlot].mItem, g);
+				break;
+			case Source::Animation:
+			case Source::ImpactAnimation:
+			case Source::Sleep:
+				for (const auto aSlot : aSlots)
+					aAnimationPool.mBlock[aSlot].mItem.Draw(g);
+				break;
+			case Source::Coin:
+				for (const auto aSlot : aSlots)
+					DrawBoardCoin(mCoins.mBlock[aSlot].mItem, g);
+				break;
+			case Source::Zombie:
+				for (const auto aSlot : aSlots)
+					DrawBoardZombie(*this, *ZombieAtSlot(aSlot), g);
+				break;
+			case Source::FormingBossBall:
+			case Source::RollingBossBall:
+				for (const auto aSlot : aSlots)
+					DrawBoardBossPart(*ZombieAtSlot(aSlot), g, aNow, BOSS_PART_FIREBALL);
+				break;
+			case Source::BossBackLeg:
+			case Source::BossFrontLeg:
+			case Source::BossMain:
+			case Source::BossBackArm:
+			{
+				constexpr BossPart kParts[] = {BOSS_PART_BACK_LEG, BOSS_PART_FRONT_LEG, BOSS_PART_MAIN, BOSS_PART_BACK_ARM};
+				const auto aPart = kParts[aFirst - static_cast<unsigned>(Source::BossBackLeg)];
+				for (const auto aSlot : aSlots)
+					DrawBoardBossPart(*ZombieAtSlot(aSlot), g, aNow, aPart);
+				break;
+			}
+			case Source::BungeeTarget:
+				for (const auto aSlot : aSlots)
+					ZombieAtSlot(aSlot)->DrawBungeeTarget(g);
+				break;
+			case Source::LawnMower:
+				for (const auto aSlot : aSlots)
+					mLawnMowers.mBlock[aSlot].mItem.Draw(g);
+				break;
+			case Source::CursorPreview:
+			{
+				const float x = g->mTransX, y = g->mTransY;
+				if (mCursorPreview->BeginDraw(g))
+				{
+					mCursorPreview->Draw(g);
+					mCursorPreview->EndDraw(g, x, y);
+				}
+				DrawTouchPreviews(g);
+				break;
+			}
+			case Source::Projectile:
+				for (const auto aSlot : aSlots)
+					drawProjectile(mProjectiles.mBlock[aSlot].mItem, false);
+				break;
+			case Source::GroundIce:
+				for (const auto aRow : aSlots)
+					DrawIce(g, aRow);
+				break;
+			case Source::GroundShadows:
+				for (const auto aRow : aSlots)
+				{
+					for (int i = 0; i < aZombieRows.mRowCount[aRow]; ++i)
+					{
+						auto* aZombie = ZombieAtSlot(aZombieRows.mRows[aRow][i]);
+						if (!aZombie->mDead && zombieDrawsInRow(*aZombie) && aZombie->HasShadow())
+							DrawBoardZombieShadow(*aZombie, g);
+					}
+					drawProjectileRow(aRow, true);
+				}
+				break;
+			case Source::ZombieShadow:
+				for (const auto aSlot : aSlots)
+					DrawBoardZombieShadow(*ZombieAtSlot(aSlot), g);
+				break;
+			case Source::ProjectileShadow:
+				for (const auto aSlot : aSlots)
+					drawProjectile(mProjectiles.mBlock[aSlot].mItem, true);
+				break;
+			case Source::HouseDoorMask:
+				DrawHouseDoorTop(g);
+				break;
+			case Source::RaisedArmor:
+			case Source::Count:
+				break;
+			}
+			aDelayedDraws.Rewind(aStart, mDelayedDrawOverflow);
+		}
+	};
+	const auto drawBoundaryPass = [&](BoardBoundaryPass thePass)
+	{
+		const auto aPass = static_cast<unsigned>(thePass);
+		drawOrderedForeground(mBoundaryDraws[aPass], mBoundarySources[aPass], mBoundaryProjectiles[aPass]);
+	};
+	drawBoundaryPass(BoardBoundaryPass::BeforeBackdrop);
+	DrawBackdrop(g);
+	drawBoundaryPass(BoardBoundaryPass::BeforeBottomUi);
+	if (!aBottomUIOverlaysLawn)
+		DrawUIBottom(g);
+	drawBoundaryPass(BoardBoundaryPass::BeforeGround);
+	for (unsigned aPass = 0; aPass < GroundDrawPosition::kPassCount; ++aPass)
+		drawOrderedForeground(mGroundDraws[aPass], mGroundSources[aPass], mGroundProjectiles[aPass]);
+	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; ++aRow)
+	{
+		drawOrderedForeground(mApproachDraws[aRow], mApproachSources[aRow], mApproachProjectileSlots[aRow]);
+		// Open only nonempty source ranges. Reflectors found below are for the next pass.
+		queueOverlayCandidates(aRow);
+		if (aLooseUmbrellas)
+			for (const auto aSlot : (*aLooseUmbrellas)[aRow])
+				aPendingUmbrellas.Push(aSlot, mPendingUmbrellaOverflow);
+		if (aUsePlantCells)
+		{
+			for (auto aMask = aCells.mOccupied[aRow]; aMask; aMask &= aMask - 1)
+			{
+				const int aCell = std::countr_zero(aMask);
+				const int aCol = MAX_GRID_SIZE_X - 1 - aCell / PLANT_CELL_COUNT;
+				const int aLayer = aCell % PLANT_CELL_COUNT;
+				// Draw anchors already run from the lowest slot to the highest.
+				for (auto aSlot = aCells.mDrawCells[aRow][aCol][aLayer]; aSlot != PLANT_CELL_NEXT_NONE;
+					aSlot = aCells.mDrawNext[aSlot])
+				{
+					auto& aPlant = mPlants.mBlock[aSlot].mItem;
+					if (aPlant.mDead || !aPlant.mVisible || aPlant.mSquished || aPlant.mOnBungeeState != NOT_ON_BUNGEE)
+						continue;
+					queueRaisedArmor(aPlant, aSlot);
+					if (plantIsInAir(aPlant))
+						collectPostFlight(ForegroundSource::Plant, {static_cast<unsigned>(aRow), PostFlightDrawPosition::kRowEffect}, aSlot);
+					else if (aPlant.mState == STATE_UMBRELLA_REFLECTING)
+						aPendingUmbrellas.Push(aSlot, mPendingUmbrellaOverflow);
+					else
+						DrawBoardPlant(aPlant, g, aNow);
+				}
+			}
+		}
+		drawOrderedForeground(mPlantForegroundDraws[aRow], mPlantForegroundSources[aRow], mPlantLaunchProjectileSlots[aRow]);
+		for (int i = 0; i < aZombieRows.mRowCount[aRow]; ++i)
+		{
+			const auto aSlot = aZombieRows.mRows[aRow][i];
+			auto* aZombie = ZombieAtSlot(aSlot);
+			if (aZombie->mDead)
+				continue;
+			if (aZombie->mZombieType == ZOMBIE_BUNGEE)
+			{
+				if (aZombie->mVisible && aZombie->mBungeeDrawPhase == BungeeDrawPhase::CarryingPlant)
+				{
+					if (!aBungeeStart)
+						aBungeeStart = aDelayedDraws.size;
+					aDelayedDraws.Push(aSlot, mDelayedDrawOverflow);
+				}
+			}
+			else if (zombieDrawsInRow(*aZombie))
+				DrawBoardZombie(*this, *aZombie, g);
+		}
+		drawOrderedForeground(mZombieForegroundDraws[aRow], mZombieForegroundSources[aRow], mZombieForegroundProjectileSlots[aRow]);
+		drawProjectileRow(aRow, false);
+		if (aDelayedDraws.size)
+			drawOverlays();
+		finalizeForeground(mPostFlightDraws[aRow], aPostFlightState[aRow], aPostFlightUsed[aRow], mPostFlightSources[aRow]);
+		drawOrderedForeground(mPostFlightDraws[aRow], mPostFlightSources[aRow], mPostFlightProjectileSlots[aRow]);
+	}
+	drawBoundaryPass(BoardBoundaryPass::OffLawnBeforeOverlay);
+	// A reflecting plant in the last lane can enter the pass just beyond the lawn.
+	queueOverlayCandidates(MAX_GRID_SIZE_Y);
+	if (aOffLawnCarriers.size)
+	{
+		aBungeeStart = aDelayedDraws.size;
+		aDelayedDraws.Append(aOffLawnCarriers.View(mOffLawnCarrierOverflow), mDelayedDrawOverflow);
+	}
+	if (aDelayedDraws.size)
+		drawOverlays();
+	drawBoundaryPass(BoardBoundaryPass::OffLawnAfterOverlay);
+	const auto drawScreenPass = [&](ScreenDrawPass thePass, std::initializer_list<CoinDrawPhase> theCoinPhases = {})
+	{
+		const auto aPass = static_cast<unsigned>(thePass);
+		auto aSources = mScreenForegroundSources[aPass];
+		const auto& aShots = mScreenProjectileSlots[aPass];
+		auto& aDraws = mScreenForegroundDraws[aPass];
+		if (aSources == 0 && aShots.empty())
+		{
+			for (const auto aPhase : theCoinPhases)
+				for (const auto aSlot : mCoinDrawSlots[static_cast<unsigned>(aPhase)])
+					DrawBoardCoin(mCoins.mBlock[aSlot].mItem, g);
+			return;
+		}
+		if (theCoinPhases.size() != 0)
+		{
+			constexpr auto aCoinSource = static_cast<unsigned>(ForegroundSource::Coin);
+			auto& aCoins = aDraws[aCoinSource].mSorted;
+			aCoins.clear();
+			// The caller gives phases in draw order. Each bucket is already in slot order.
+			for (const auto aPhase : theCoinPhases)
+			{
+				const auto aPosition = CoinPlacement(aPhase).mPosition;
+				for (const auto aSlot : mCoinDrawSlots[static_cast<unsigned>(aPhase)])
+					aCoins.push_back({aPosition, aSlot});
+			}
+			if (!aCoins.empty())
+				aSources |= 1u << aCoinSource;
+		}
+		drawOrderedForeground(aDraws, aSources, aShots);
+	};
+	const auto aLawnTop = static_cast<unsigned>(ScreenDrawPass::LawnTop);
+	drawOrderedForeground.template operator()<true>(mScreenForegroundDraws[aLawnTop],
+		mScreenForegroundSources[aLawnTop], mScreenProjectileSlots[aLawnTop], aRaisedArmor.View(mRaisedArmorOverflow));
+	if (StageHasFog())
+		DrawFog(g);
+	drawScreenPass(ScreenDrawPass::Fog, {CoinDrawPhase::FieldCard});
+	if (aDrawWeather)
+		mChallenge->DrawWeather(g);
+	drawScreenPass(ScreenDrawPass::Weather);
+	DrawUICoinBank(g);
+	drawScreenPass(ScreenDrawPass::CoinBank, {CoinDrawPhase::Bank});
+	DrawUITop(g);
+	drawScreenPass(ScreenDrawPass::UiTop);
+	if (aBottomUIOverlaysLawn)
+		DrawUIBottom(g);
+	drawScreenPass(ScreenDrawPass::AboveUi, {CoinDrawPhase::AboveUi, CoinDrawPhase::RewardSpread, CoinDrawPhase::CollectedSun});
+	DrawFadeOut(g);
+	drawScreenPass(ScreenDrawPass::AfterFade);
 
 }
 
@@ -10440,7 +11573,7 @@ void Board::ProcessDeleteQueue()
 				// 格桶：链摘除在 free 前完成（free 后字节不可读）；摘除即
 				// 链顶替 O(1)——桶中垂死株保持可见直至本帧 free，与原版
 				// 池扫时间线一致（原版亦不滤 mDead）。摘链走共享注销
-				// （2026-10-06 玉米炮双格修复：与注册完全镜像，含右格边界）
+				// （2026-10-06 玉米炮双格修复：含右格边界）
 				UnregisterPlantCellBucket(aPlant, aPlant->mRow, aPlant->mPlantCol);
 				mPlants.DataArrayFree(aPlant);
 			}
@@ -10465,6 +11598,9 @@ void Board::ProcessDeleteQueue()
 		{
 			if (aProjectile->mDead)
 			{
+                const auto aSlot = static_cast<std::uint16_t>(mProjectiles.DataArrayIndexOf(aProjectile));
+                SetProjectileBodySlot(aProjectile->mDrawPlacement, aSlot, false);
+                SetProjectileShadowSlot(aProjectile->mRow, aSlot, false);
 				mProjectiles.DataArrayFree(aProjectile);
 			}
 		}
@@ -10489,15 +11625,13 @@ void Board::ProcessDeleteQueue()
 			}
 		}
 	}
+	for (unsigned i = 0; i < mOccupiedGridItemCount;)
 	{
-		GridItem* aGridItem = nullptr;
-		while (mGridItems.IterateNext(aGridItem))
-		{
-			if (aGridItem->mDead)
-			{
-				mGridItems.DataArrayFree(aGridItem);
-			}
-		}
+		auto* aGridItem = &mGridItems.mBlock[mOccupiedGridItemSlots[i]].mItem;
+		if (aGridItem->mDead)
+			FreeGridItem(aGridItem);
+		else
+			++i;
 	}
 }
 
@@ -11069,15 +12203,32 @@ bool Board::IterateLawnMowers(LawnMower*& theLawnMower)
 //0x41CAD0
 bool Board::IterateGridItems(GridItem*& theGridItem)
 {
-	while (mGridItems.IterateNext(theGridItem))
+	if (theGridItem == reinterpret_cast<GridItem*>(-1))
+		return false;
+	unsigned aPosition = 0;
+	if (theGridItem)
 	{
-		if (!theGridItem->mDead)
+		const auto aSlot = mGridItems.DataArrayIndexOf(theGridItem);
+		const int aPreviousPosition = mGridItemSlotPositions[aSlot];
+		if (aPreviousPosition >= 0)
+			aPosition = aPreviousPosition + 1;
+		else
 		{
+			auto aFirst = mOccupiedGridItemSlots.begin();
+			aPosition = static_cast<unsigned>(
+				std::upper_bound(aFirst, aFirst + mOccupiedGridItemCount, aSlot) - aFirst);
+		}
+	}
+	for (; aPosition < mOccupiedGridItemCount; ++aPosition)
+	{
+		auto& aGridItem = mGridItems.mBlock[mOccupiedGridItemSlots[aPosition]].mItem;
+		if (!aGridItem.mDead)
+		{
+			theGridItem = &aGridItem;
 			return true;
 		}
 	}
-
-	theGridItem = (GridItem*)-1;
+	theGridItem = reinterpret_cast<GridItem*>(-1);
 	return false;
 }
 
@@ -11327,35 +12478,51 @@ bool Board::CanDropLoot()
 }
 
 //0x41D320
-// 格桶第二批审计（2026-10-03）：本函数是僵尸池扫描（IterateZombies 找
-// 瞄准该格的蹦极僵尸），过滤"行+列"属实但作用域是僵尸池——植物格桶
-// 不适用，保留池扫。其唯一植物侧调用链 PickBungeeZombieTarget 走
-// GetTopPlantAt（已桶化）。附近 ~10422/10439 的两处植物池扫
-// （KillAllPlantsInRadius 圆形半径 / FindUmbrellaPlant 3×3 矩形）
-// 均为跨格矩形形态且不在本批 14 站点名单内，未动。
-bool Board::BungeeIsTargetingCell(int theGridX, int theGridY)
+int Board::CollectBungeeTargets(std::array<std::uint16_t, MAX_GRID_SIZE_Y>& theTargetColumns)
 {
-	Zombie* aZombie = nullptr;
-	while (IterateZombies(aZombie))
+	static_assert(MAX_GRID_SIZE_X <= 16);
+	theTargetColumns.fill(0);
+	int aTargetedSunFlowers = 0;
+	// The special-draw roster includes every bungee, regardless of its current phase.
+	for (const auto aSlot : TheZombieRowBucket().mSpecialDraws)
 	{
-		if (!aZombie->IsDeadOrDying() && aZombie->mZombieType == ZombieType::ZOMBIE_BUNGEE && aZombie->mRow == theGridY && aZombie->mTargetCol == theGridX)
-		{
-			return true;
-		}
+		auto* aZombie = ZombieAtSlot(aSlot);
+		if (aZombie->mZombieType != ZOMBIE_BUNGEE || aZombie->IsDeadOrDying() ||
+			static_cast<unsigned>(aZombie->mRow) >= MAX_GRID_SIZE_Y ||
+			static_cast<unsigned>(aZombie->mTargetCol) >= MAX_GRID_SIZE_X)
+			continue;
+		theTargetColumns[aZombie->mRow] |= static_cast<std::uint16_t>(1u << aZombie->mTargetCol);
+		auto* aPlant = GetTopPlantAt(aZombie->mTargetCol, aZombie->mRow, PlantPriority::TOPPLANT_BUNGEE_ORDER);
+		if (aPlant && aPlant->MakesSun())
+			++aTargetedSunFlowers;
 	}
-	return false;
+	return aTargetedSunFlowers;
 }
 
 //0x41D390
 Zombie* Board::GetBossZombie()
 {
-	Zombie* aZombie = nullptr;
-	while (IterateZombies(aZombie))
+	const auto& aBosses = TheZombieRowBucket();
+	for (unsigned i = 0; i < aBosses.mBossCount; ++i)
 	{
-		if (((ZombieFlagsOf(aZombie->mZombieType) & ZombieFlags::Boss) != 0))
-		{
-			return aZombie;
-		}
+		auto* aBoss = ZombieAtSlot(aBosses.mBosses[i]);
+		if (!aBoss->mDead)
+			return aBoss;
+	}
+	return nullptr;
+}
+
+Zombie* Board::FindBossBungeeOwner(ZombieID theBungeeId)
+{
+	const auto& aBosses = TheZombieRowBucket();
+	for (unsigned i = 0; i < aBosses.mBossCount; ++i)
+	{
+		auto* aBoss = ZombieAtSlot(aBosses.mBosses[i]);
+		if (!aBoss || aBoss->mDead)
+			continue;
+		const auto aFollowers = std::span(aBoss->mFollowerZombieID).first<NUM_BOSS_BUNGEES>();
+		if (std::find(aFollowers.begin(), aFollowers.end(), theBungeeId) != aFollowers.end())
+			return aBoss;
 	}
 	return nullptr;
 }
@@ -11363,21 +12530,37 @@ Zombie* Board::GetBossZombie()
 //0x41D3D0
 Plant* Board::FindUmbrellaPlant(int theGridX, int theGridY)
 {
-	Plant* aPlant = nullptr;
-	while (IteratePlants(aPlant))
+	unsigned aBestSlot = PLANT_POOL_CAPACITY;
+	const auto consider = [&](Plant& thePlant)
 	{
-		if (aPlant->mSeedType == SeedType::SEED_UMBRELLA && !aPlant->NotOnGround() && GridInRange(theGridX, theGridY, aPlant->mPlantCol, aPlant->mRow, 1, 1))
+		if (thePlant.mSeedType == SEED_UMBRELLA && !thePlant.NotOnGround())
+			aBestSlot = std::min(aBestSlot, PlantSlotOf(&thePlant));
+	};
+
+	for (int y = std::max(0, theGridY - 1); y <= std::min(MAX_GRID_SIZE_Y - 1, theGridY + 1); ++y)
+		for (int x = std::max(0, theGridX - 1); x <= std::min(MAX_GRID_SIZE_X - 1, theGridX + 1); ++x)
+			for (auto* aPlant = GetCellPlant(y, x, PLANT_CELL_NORMAL); aPlant; aPlant = NextCellPlant(aPlant))
+				consider(*aPlant);
+
+	if (theGridX <= 0 || theGridX >= MAX_GRID_SIZE_X - 1 ||
+		theGridY <= 0 || theGridY >= MAX_GRID_SIZE_Y - 1)
+	{
+		for (const auto aSlot : ThePlantCellBucket().mEarlyOrNonCellDraws)
 		{
-			return aPlant;
+			auto* aPlant = PlantAtSlot(aSlot);
+			if ((static_cast<unsigned>(aPlant->mPlantCol) >= MAX_GRID_SIZE_X ||
+				 static_cast<unsigned>(aPlant->mRow) >= MAX_GRID_SIZE_Y) &&
+				GridInRange(theGridX, theGridY, aPlant->mPlantCol, aPlant->mRow, 1, 1))
+				consider(*aPlant);
 		}
 	}
-	return nullptr;
+	return PlantAtSlot(aBestSlot);
 }
 
 //0x41D450
 void Board::DoFwoosh(int theRow)
 {
-	int aRenderOrder = MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theRow, 1);
+	auto aPlacement = BoardDrawPlacement::LawnRow(theRow, BoardDrawPlacement::kRowEffect + 1);
 	for (int i = 0; i < 12; i++)
 	{
 		Reanimation* aOriReanim = mApp->ReanimationTryToGet(mFwooshID[theRow][i]);
@@ -11388,7 +12571,7 @@ void Board::DoFwoosh(int theRow)
 
 		float aPosX = 750.0f * i / 11.0f + 10.0f;
 		float aPosY = GetPosYBasedOnRow(aPosX + 10.0f, theRow) - 10.0f;
-		Reanimation* aFwoosh = mApp->AddReanimation(aPosX, aPosY, aRenderOrder, ReanimationType::REANIM_JALAPENO_FIRE, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
+		Reanimation* aFwoosh = mApp->AddReanimation(aPosX, aPosY, aPlacement, ReanimationType::REANIM_JALAPENO_FIRE, (AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), AnimationTimeDomain());
 		aFwoosh->SetFramesForLayer(ReanimTrackId::anim_flame);
 		aFwoosh->ChangeLoopType(ReanimLoopType::REANIM_LOOP_FULL_LAST_FRAME);
 		aFwoosh->ApplyRate(aFwoosh->mAnimRate * RandRangeFloat(0.7f, 1.3f));

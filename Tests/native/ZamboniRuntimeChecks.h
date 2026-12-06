@@ -1,5 +1,6 @@
 #pragma once
 // Actual-step movement and absolute-time tire speed checks.
+#include "GameConstants.h"
 #include "LawnApp.h"
 #include "Lawn/Board.h"
 #include "Lawn/Zombie.h"
@@ -62,7 +63,7 @@ inline void Check(LawnApp& app, Board& board)
     const auto oldTime = board.mLevelTimeNs;
     const auto oldIceX = std::to_array(board.mIceMinX);
     const auto oldIceTimer = std::to_array(board.mIceTimer);
-    auto* animation = app.AddReanimation(0, 0, 0, ReanimationType::REANIM_ZOMBIE_ZAMBONI, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+    auto* animation = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_ZOMBIE_ZAMBONI, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
     const auto animationId = app.ReanimationGetID(animation);
     struct Restore
     {

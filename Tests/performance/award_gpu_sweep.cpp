@@ -1,5 +1,6 @@
 // Isolated desktop experiment. Link the runtime with sexy_vulkan_sprite_experiment.lib.
 // All simulation states are shared by drawing ablations; no gameplay update is run.
+#include "GameConstants.h"
 #include "LawnApp.h"
 #include "SexyAppFramework/graphics/DDInterface.h"
 #include "SexyAppFramework/graphics/Graphics.h"
@@ -139,7 +140,7 @@ void Run(TestApp& app,const char* pak,const std::filesystem::path& output,int sa
     TodParticleData data;data.Initialize();TodParticleHolder holder(&data);
     struct PoolCleanup {TodParticleData& data;~PoolCleanup(){data.Dispose();}} poolCleanup{data};
     Sexy::SRand(123456);
-    auto* system=holder.AllocParticleSystem(Width*.5f,Height*.5f,0,ParticleEffect::PARTICLE_SEED_PACKET_PICKUP,0);
+    auto* system=holder.AllocParticleSystem(Width*.5f,Height*.5f,BoardDrawPlacement::BeforeBackdrop(),ParticleEffect::PARTICLE_SEED_PACKET_PICKUP,0);
     Require(system!=nullptr,"Cannot allocate Award");
     int ageTicks=0;
     for(int second=1;second<=6;++second) {

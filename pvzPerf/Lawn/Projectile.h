@@ -2,6 +2,7 @@
 #include "misc/TimeCounter.h"
 #include "ConstEnums.h"
 #include "GameObject.h"
+#include "GameConstants.h"
 
 class Plant;
 class Zombie;
@@ -18,6 +19,19 @@ class ProjectileDefinition
 public:
     ProjectileType          mProjectileType;
     int                     mDamage;
+};
+
+enum class ProjectileDrawPhase : std::uint8_t { Boundary, Ground, LawnApproach, PlantLaunch, ZombieForeground, Flight, PostFlight, ScreenForeground };
+
+struct ProjectileDrawPlacement
+{
+    ProjectileDrawPhase mPhase = ProjectileDrawPhase::Boundary;
+    std::uint8_t mRowOrScreenPass = 0;
+    int mPosition = 0;
+
+    bool operator==(const ProjectileDrawPlacement&) const = default;
+    BoardDrawPlacement Position() const;
+    int LegacyOrder() const { return Position().LegacyOrder(); }
 };
 
 class Projectile : public GameObject
@@ -45,12 +59,16 @@ public:
     int                     mCobTargetRow;          //+0x84
     ZombieID                mTargetZombieID;        //+0x88
     int                     mLastPortalX;           //+0x8C
+    ProjectileDrawPlacement mDrawPlacement;
 
-public:
     Projectile();
     ~Projectile();
 
-    void                    ProjectileInitialize(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType);
+    void                    ProjectileInitialize(int theX, int theY, BoardDrawPlacement thePlacement, int theRow, ProjectileType theProjectileType);
+    void                    RestoreLegacyPlacementOrder(int theOrder);
+    int                     LegacyPlacementOrder() const { return mDrawPlacement.LegacyOrder(); }
+    void                    SetDrawPlacement(BoardDrawPlacement thePlacement);
+    void                    SetFlightDrawRow(int theRow);
     void                    Update();
     void                    Draw(Graphics* g);
     void                    DrawShadow(Graphics* g);

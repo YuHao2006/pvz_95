@@ -15,16 +15,14 @@
 
 namespace
 {
-	// These are the transparent openings in ZombatarImage::DISPLAY_WINDOW
-	// (the image is drawn at 5,0).  Keeping the composition inside the actual
-	// openings prevents a portrait/reanimation from leaking through the frame
-	// when a source component has an oversized art rectangle.
+	// The frame's cutouts extend under the bevel. Cover both openings
+	// before drawing the frame over the portrait and the animated preview.
 	constexpr int ZOMBATAR_DISPLAY_INNER_X = 615;
-	constexpr int ZOMBATAR_PORTRAIT_INNER_Y = 119;
-	constexpr int ZOMBATAR_PORTRAIT_INNER_WIDTH = 134;
-	constexpr int ZOMBATAR_PORTRAIT_INNER_HEIGHT = 174;
-	constexpr int ZOMBATAR_AVATAR_INNER_Y = 320;
-	constexpr int ZOMBATAR_AVATAR_INNER_HEIGHT = 157;
+	constexpr int ZOMBATAR_DISPLAY_INNER_WIDTH = 144;
+	constexpr int ZOMBATAR_PORTRAIT_INNER_Y = 117;
+	constexpr int ZOMBATAR_PORTRAIT_INNER_HEIGHT = 179;
+	constexpr int ZOMBATAR_AVATAR_INNER_Y = 318;
+	constexpr int ZOMBATAR_AVATAR_INNER_HEIGHT = 163;
 }
 
 ZombatarScreen::ZombatarScreen(LawnApp* theApp) :
@@ -165,7 +163,7 @@ void ZombatarScreen::Draw(Graphics* g)
 		g->ClipRect(
 			ZOMBATAR_DISPLAY_INNER_X,
 			ZOMBATAR_AVATAR_INNER_Y,
-			ZOMBATAR_PORTRAIT_INNER_WIDTH,
+			ZOMBATAR_DISPLAY_INNER_WIDTH,
 			ZOMBATAR_AVATAR_INNER_HEIGHT);
 		DrawAlmanacGround(g,600,300,0);
 
@@ -194,7 +192,7 @@ void ZombatarScreen::Draw(Graphics* g)
 		g->ClipRect(
 			ZOMBATAR_DISPLAY_INNER_X,
 			ZOMBATAR_PORTRAIT_INNER_Y,
-			ZOMBATAR_PORTRAIT_INNER_WIDTH,
+			ZOMBATAR_DISPLAY_INNER_WIDTH,
 			ZOMBATAR_PORTRAIT_INNER_HEIGHT);
 		DrawZombatarPortrait(
 			g,

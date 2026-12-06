@@ -314,7 +314,7 @@ visit(offsetof(Type, mApp), 0, 8, sizeof(Type::mApp));
 visit(offsetof(Type, mBoard), 8, 8, sizeof(Type::mBoard));
 visit(offsetof(Type, mPosX), 16, 4, sizeof(Type::mPosX));
 visit(offsetof(Type, mPosY), 20, 4, sizeof(Type::mPosY));
-visit(offsetof(Type, mRenderOrder), 24, 4, sizeof(Type::mRenderOrder));
+// Bytes [24, 28) reserved for the retired mower render order.
 visit(offsetof(Type, mRow), 28, 4, sizeof(Type::mRow));
 visit(offsetof(Type, mReanimID), 36, 4, sizeof(Type::mReanimID));
 visit(offsetof(Type, mChompEndTimeNs), 40, 4, sizeof(Type::mChompEndTimeNs));
@@ -336,7 +336,7 @@ visit(offsetof(Type, mGridItemState), 20, 4, sizeof(Type::mGridItemState));
 visit(offsetof(Type, mGridX), 24, 4, sizeof(Type::mGridX));
 visit(offsetof(Type, mGridY), 28, 4, sizeof(Type::mGridY));
 visit(offsetof(Type, mStateStartTimeNs), 32, 4, sizeof(Type::mStateStartTimeNs));
-visit(offsetof(Type, mRenderOrder), 36, 4, sizeof(Type::mRenderOrder));
+// Bytes [36, 40) reserved for the retired grid item render order.
 visit(offsetof(Type, mDead), 40, 1, sizeof(Type::mDead));
 visit(offsetof(Type, mPosX), 44, 4, sizeof(Type::mPosX));
 visit(offsetof(Type, mPosY), 48, 4, sizeof(Type::mPosY));
@@ -361,7 +361,6 @@ visit(offsetof(Type, mParticleHolder), 16, 8, sizeof(Type::mParticleHolder));
 // [24,56) remains reserved and zero after the retired emitter-list storage.
 visit(offsetof(Type, mDead), 56, 1, sizeof(Type::mDead));
 visit(offsetof(Type, mIsAttachment), 57, 1, sizeof(Type::mIsAttachment));
-visit(offsetof(Type, mRenderOrder), 60, 4, sizeof(Type::mRenderOrder));
 visit(offsetof(Type, mDontUpdate), 64, 1, sizeof(Type::mDontUpdate));
 }
 if constexpr (std::is_same_v<Type, TodParticleEmitter>) {
@@ -413,7 +412,6 @@ visit(offsetof(Type, mTrackInstances), 96, 8, sizeof(Type::mTrackInstances));
 visit(offsetof(Type, mLoopCount), 104, 4, sizeof(Type::mLoopCount));
 visit(offsetof(Type, mReanimationHolder), 112, 8, sizeof(Type::mReanimationHolder));
 visit(offsetof(Type, mIsAttachment), 120, 1, sizeof(Type::mIsAttachment));
-visit(offsetof(Type, mRenderOrder), 124, 4, sizeof(Type::mRenderOrder));
 visit(offsetof(Type, mExtraAdditiveColor), 128, 16, sizeof(Type::mExtraAdditiveColor));
 visit(offsetof(Type, mEnableExtraAdditiveDraw), 144, 1, sizeof(Type::mEnableExtraAdditiveDraw));
 visit(offsetof(Type, mExtraOverlayColor), 148, 16, sizeof(Type::mExtraOverlayColor));

@@ -1,6 +1,7 @@
 #pragma once
 #include "misc/TimeCounter.h"
 #include "GameObject.h"
+#include "GameConstants.h"
 #include "System/PlayerInfo.h"
 
 class HitResult;
@@ -9,6 +10,31 @@ namespace Sexy
     class Graphics;
 }
 using namespace Sexy;
+
+// The order of these phases is also the hit-test priority.
+enum class CoinDrawPhase : std::uint8_t
+{
+    FieldCard, Bank, AboveUi, RewardSpread, CollectedSun, Count
+};
+
+constexpr BoardDrawPlacement CoinPlacement(CoinDrawPhase phase)
+{
+    switch (phase)
+    {
+    case CoinDrawPhase::FieldCard: return BoardDrawPlacement::OnScreen(ScreenDrawPass::Fog, 2);
+    case CoinDrawPhase::AboveUi: return BoardDrawPlacement::OnScreen(ScreenDrawPass::AboveUi);
+    case CoinDrawPhase::RewardSpread: return BoardDrawPlacement::OnScreen(ScreenDrawPass::AboveUi, 1);
+    case CoinDrawPhase::CollectedSun: return BoardDrawPlacement::OnScreen(ScreenDrawPass::AboveUi, 2);
+    case CoinDrawPhase::Bank: return BoardDrawPlacement::OnScreen(ScreenDrawPass::CoinBank, 1);
+    case CoinDrawPhase::Count: break;
+    }
+    return BoardDrawPlacement::OnScreen(ScreenDrawPass::CoinBank, 1);
+}
+
+constexpr int CoinLegacyDrawOrder(CoinDrawPhase phase)
+{
+    return CoinPlacement(phase).LegacyOrder();
+}
 
 class Coin : public GameObject
 {
@@ -38,6 +64,7 @@ public:
     bool                    mNeedsBouncyArrow;      //+0xC8
     bool                    mHasBouncyArrow;        //+0xC9
     bool                    mHitGround;             //+0xCA
+    CoinDrawPhase           mDrawPhase = CoinDrawPhase::Bank;
     int                     mTimesDropped;          //+0xCC
 
 public:
@@ -45,6 +72,7 @@ public:
     ~Coin();
 
     void                    CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion);
+    void                    SetDrawPhase(CoinDrawPhase thePhase);
     void                    MouseDown(int x, int y, int theClickCount);
     bool                    MouseHitTest(int theX, int theY, HitResult* theHitResult);
     bool                    TouchHitTest(int fromX, int fromY, int toX, int toY);

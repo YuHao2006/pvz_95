@@ -1,4 +1,5 @@
 #include "VulkanRenderer.h"
+#include "SexyAppFramework/graphics/GpuTexturedQuad.h"
 
 #include "SexyAppFramework/graphics/PoolMesh.h"
 #if defined(__ANDROID__)
@@ -459,6 +460,7 @@ struct VulkanRenderer::Impl {
     struct DrawState {
         int width=0,height=0;
         bool hasScissor=false;
+        bool fullViewportScissor=false;
         VkRect2D scissor{};
         VkPipeline pipeline=VK_NULL_HANDLE;
         std::array<VkDescriptorSet,2> descriptors{};
@@ -1135,16 +1137,18 @@ struct VulkanRenderer::Impl {
     void InitAlphaKernel() const;
     void InitAlphaKernel(LoadingPipelines);
     void FinishImageBatch();
-    template<bool Quads = false>
+    template<bool Quads = false, bool DirectQuad = false>
     void Draw(std::span<const VulkanVertex>, VulkanTexture*,
-              VkPipeline, const VulkanClip*, int viewportWidth, int viewportHeight
+              VkPipeline, const VulkanClip*, int viewportWidth, int viewportHeight, const GpuTexturedQuad* quad = nullptr,
+              VulkanBlend spriteBlend = VulkanBlend::Normal
     );
-    template<bool Quads>
+    template<bool Quads, bool SingleQuad = false>
     void AppendRun(DrawStream*, VkDeviceSize, uint32_t, VkPipeline,
         VkRect2D, int, int
 #if defined(PVZ_VULKAN_LEGACY)
         , VkDescriptorSet, VkDescriptorSet
 #endif
+        , bool fullViewportQuad = false
     );
     // P5 游程合并（2026-10-05）：连续同状态（流连续+管线/描述符/剪刀/视口未变）
     // 的提交延迟 BindVertexBuffers+Draw 合一——图元顺序逐字保持（三角列表同序
@@ -2438,15 +2442,18 @@ bool VulkanRenderer::BeginScene() try {
     throw;
 }
 
-template<bool Quads>
+template<bool Quads, bool DirectQuad>
 void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTexture* texture,
-    VkPipeline pipeline, const VulkanClip* clip, int vw, int vh
+    VkPipeline pipeline, const VulkanClip* clip, int vw, int vh, const GpuTexturedQuad* quad, VulkanBlend spriteBlend
 ) {
     if (!frame.valid) throw std::logic_error("Draw outside a frame");
     if (!texture) throw std::invalid_argument("Missing draw texture");
-    if (vertices.empty()) { return; }
-    if (vertices.size() % (Quads ? 4 : 3) || vertices.size() > UINT32_MAX)
-        throw std::invalid_argument("Expected a triangle list");
+    const size_t vertexCount = DirectQuad ? 4 : vertices.size();
+    if constexpr (!DirectQuad) {
+        if (!vertexCount) return;
+        if (vertexCount % (Quads ? 4 : 3) || vertexCount > UINT32_MAX)
+            throw std::invalid_argument("Expected a triangle list");
+    }
 #if defined(PVZ_VULKAN_LEGACY)
     // Preserve painter order. Only adjacent primitives with the same image
     // and sampler can share a Vulkan 1.0 draw; no nonuniform indexing feature.
@@ -2457,9 +2464,11 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
         const auto sampler=vertices[first].sampler;
         size_t end=first;
         do {
+#ifndef NDEBUG
             for(size_t v=0;v<primitiveSize;++v)
                 if ((vertices[end+v].slot & kSlotMask)!=slot || vertices[end+v].sampler!=sampler)
                     throw std::invalid_argument("A primitive cannot sample different image bindings");
+#endif
             end+=primitiveSize;
         } while(end<vertices.size() && (vertices[end].slot & kSlotMask)==slot && vertices[end].sampler==sampler);
         if (first==0 && end==vertices.size()) break;
@@ -2483,11 +2492,14 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
     if (texture == renderImage) {
         // Feedback reads observe the complete pre-draw image, never an image
         // simultaneously bound as this pass's color attachment.
+        const auto sampledSlot = texture->slot;
         EndTargetPass();
         SnapshotRenderImage(renderImage, true);
         BeginTargetPass();
+        if constexpr (DirectQuad)
+            texture = slotOwners[sampledSlot];
     }
-    VkDeviceSize bytes = VkDeviceSize(vertices.size())*vertexStride;
+    VkDeviceSize bytes = VkDeviceSize(vertexCount)*vertexStride;
 #if defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
     if (instancedExperiment) {
         if constexpr (!Quads) throw std::invalid_argument("Instance experiment requires explicit quads");
@@ -2500,59 +2512,81 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
         throw std::overflow_error("Vulkan frame vertex capacity exceeded (65536 vertices)");
     auto offset = stream->vertices.used;
     auto* copiedVertices = reinterpret_cast<VulkanVertex*>(static_cast<std::byte*>(stream->vertices.mapped) + offset);
+#ifndef NDEBUG
     constexpr uint32_t kVertexSlotValid = kSlotMask | kGeneratedPremult |
         VulkanVertex::kIndependentColorFilter | VulkanVertex::kColorFilterMask |
         VulkanVertex::kAlphaEdgeFilter | VulkanVertex::kOpaqueInput;
+#endif
     constexpr uint32_t kVertexSlotKeep = VulkanVertex::kIndependentColorFilter |
         VulkanVertex::kColorFilterMask | VulkanVertex::kAlphaEdgeFilter;
-    uint32_t lastSlot = kTextureSlots;
-    uint32_t ownerSlotBits = 0;
     uint32_t sourceFeatures = 0;
     const uint32_t primitiveFlags = mixedSpritePipeline && pipeline == pipelines[1] ? kMixedAdditive : 0u;
-    for (size_t i = 0; i < vertices.size(); ++i) {
-        const VulkanVertex& vertex = vertices[i];
-        if ((vertex.slot & ~kVertexSlotValid) != 0 || vertex.sampler >= samplers.size())
-            throw std::invalid_argument("Invalid encoded texture slot or sampler");
-        const uint32_t textureSlot = vertex.slot & kSlotMask;
-        // The slot table stays stable while packing this span. Reuse the
-        // owner's metadata and frame stamp across consecutive vertices.
-        if (textureSlot != lastSlot) {
-            auto* source = slotOwners[textureSlot];
-            if (!source) throw std::invalid_argument("Draw refers to an unallocated texture slot");
-            if (source->lastDraw != frameSerial) source->lastDraw = frameSerial;
-            lastSlot = textureSlot;
-            ownerSlotBits = VulkanRenderer::SlotOf(source);
-        }
-        const auto slot=ownerSlotBits | (vertex.slot & kVertexSlotKeep) | primitiveFlags;
-#if defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
-        if (instancedExperiment) {
-            auto& sprite=reinterpret_cast<SpriteInstance*>(copiedVertices)[i/4];
-            const auto& first=vertices[i-i%4];
-            if (vertex.r!=first.r || vertex.g!=first.g || vertex.b!=first.b || vertex.a!=first.a ||
-                vertex.slot!=first.slot || vertex.sampler!=first.sampler)
-                throw std::invalid_argument("Instance experiment requires uniform quad color and sampling");
-            sprite.positions[i%4*2]=vertex.x;sprite.positions[i%4*2+1]=vertex.y;
-            sprite.uvs[i%4*2]=vertex.u;sprite.uvs[i%4*2+1]=vertex.v;
-            if (i%4==0) {
-                sprite.color[0]=vertex.r;sprite.color[1]=vertex.g;
-                sprite.color[2]=vertex.b;sprite.color[3]=vertex.a;
-                sprite.slot=slot;sprite.sampler=vertex.sampler;
-            }
-        } else if (packedColorExperiment) {
-            auto* packed=reinterpret_cast<PackedColorVertex*>(copiedVertices);
-            auto* packed16=reinterpret_cast<PackedColor16Vertex*>(copiedVertices);
-            if (packedColor16Experiment) packed16[i]={vertex.x,vertex.y,{},vertex.u,vertex.v,slot,vertex.sampler};
-            else packed[i]={vertex.x,vertex.y,{},vertex.u,vertex.v,slot,vertex.sampler};
-            const float colors[]{vertex.r,vertex.g,vertex.b,vertex.a};
-            for(unsigned int c=0;c<4;++c) {
-                if (!(colors[c]>=0 && colors[c]<=1)) throw std::invalid_argument("Packed color outside UNORM range");
-                if (packedColor16Experiment) packed16[i].color[c]=static_cast<unsigned short>(colors[c]*65535+0.5f);
-                else packed[i].color[c]=static_cast<unsigned char>(colors[c]*255+0.5f);
-            }
-        } else
+    if constexpr (DirectQuad) {
+        const auto& sprite = *quad;
+#ifndef NDEBUG
+        if ((sprite.samplingFlags & ~(kVertexSlotValid & ~kSlotMask)) != 0 ||
+            sprite.sampler >= samplers.size() || !texture ||
+            texture->slot >= kTextureSlots || slotOwners[texture->slot] != texture)
+            throw std::invalid_argument("Invalid textured quad sampling or texture");
 #endif
-        { copiedVertices[i]=vertex;copiedVertices[i].slot=slot; }
-        sourceFeatures |= slot;
+        if (texture->lastDraw != frameSerial) texture->lastDraw = frameSerial;
+        sourceFeatures = VulkanRenderer::SlotOf(texture) | (sprite.samplingFlags & kVertexSlotKeep) | primitiveFlags;
+        auto* output = copiedVertices;
+        WriteTexturedQuad(sprite, clip != nullptr, sourceFeatures,
+            [&](const GpuVertex& vertex) { *output++ = vertex; });
+    } else {
+        uint32_t lastSlot = kTextureSlots;
+        uint32_t ownerSlotBits = 0;
+        for (size_t i = 0; i < vertices.size(); ++i) {
+            const VulkanVertex& vertex = vertices[i];
+#ifndef NDEBUG
+            // Submission helpers generate the encoded slot and sampler together.
+            if ((vertex.slot & ~kVertexSlotValid) != 0 || vertex.sampler >= samplers.size())
+                throw std::invalid_argument("Invalid encoded texture slot or sampler");
+#endif
+            const uint32_t textureSlot = vertex.slot & kSlotMask;
+            // The slot table stays stable while packing this span. Reuse the
+            // owner's metadata and frame stamp across consecutive vertices.
+            if (textureSlot != lastSlot) {
+                auto* source = slotOwners[textureSlot];
+#ifndef NDEBUG
+                if (!source) throw std::invalid_argument("Draw refers to an unallocated texture slot");
+#endif
+                if (source->lastDraw != frameSerial) source->lastDraw = frameSerial;
+                lastSlot = textureSlot;
+                ownerSlotBits = VulkanRenderer::SlotOf(source);
+            }
+            const auto slot=ownerSlotBits | (vertex.slot & kVertexSlotKeep) | primitiveFlags;
+#if defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
+            if (instancedExperiment) {
+                auto& sprite=reinterpret_cast<SpriteInstance*>(copiedVertices)[i/4];
+                const auto& first=vertices[i-i%4];
+                if (vertex.r!=first.r || vertex.g!=first.g || vertex.b!=first.b || vertex.a!=first.a ||
+                    vertex.slot!=first.slot || vertex.sampler!=first.sampler)
+                    throw std::invalid_argument("Instance experiment requires uniform quad color and sampling");
+                sprite.positions[i%4*2]=vertex.x;sprite.positions[i%4*2+1]=vertex.y;
+                sprite.uvs[i%4*2]=vertex.u;sprite.uvs[i%4*2+1]=vertex.v;
+                if (i%4==0) {
+                    sprite.color[0]=vertex.r;sprite.color[1]=vertex.g;
+                    sprite.color[2]=vertex.b;sprite.color[3]=vertex.a;
+                    sprite.slot=slot;sprite.sampler=vertex.sampler;
+                }
+            } else if (packedColorExperiment) {
+                auto* packed=reinterpret_cast<PackedColorVertex*>(copiedVertices);
+                auto* packed16=reinterpret_cast<PackedColor16Vertex*>(copiedVertices);
+                if (packedColor16Experiment) packed16[i]={vertex.x,vertex.y,{},vertex.u,vertex.v,slot,vertex.sampler};
+                else packed[i]={vertex.x,vertex.y,{},vertex.u,vertex.v,slot,vertex.sampler};
+                const float colors[]{vertex.r,vertex.g,vertex.b,vertex.a};
+                for(unsigned int c=0;c<4;++c) {
+                    if (!(colors[c]>=0 && colors[c]<=1)) throw std::invalid_argument("Packed color outside UNORM range");
+                    if (packedColor16Experiment) packed16[i].color[c]=static_cast<unsigned short>(colors[c]*65535+0.5f);
+                    else packed[i].color[c]=static_cast<unsigned char>(colors[c]*255+0.5f);
+                }
+            } else
+#endif
+            { copiedVertices[i]=vertex;copiedVertices[i].slot=slot; }
+            sourceFeatures |= slot;
+        }
     }
     stream->vertices.used += bytes;
     // Classify the whole submitted span; never route mixed/filter/font draws
@@ -2569,11 +2603,18 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
             if (pipeline == pipelines[i]) { pipeline=generatedExperimentPipelines[i]; break; }
 #endif
     if ((sourceFeatures & ~simpleFeatures) == 0) {
-        for (unsigned int i = 0; i < pipelines.size(); ++i)
-            if (pipeline == pipelines[i]) {
-                pipeline = mixedSpritePipeline && i < 2 ? mixedSpritePipeline : spritePipelines[i];
-                break;
+        if constexpr (DirectQuad) {
+            if (!renderImage) {
+                const auto index = static_cast<size_t>(spriteBlend);
+                pipeline = mixedSpritePipeline && index < 2 ? mixedSpritePipeline : spritePipelines[index];
             }
+        } else {
+            for (unsigned int i = 0; i < pipelines.size(); ++i)
+                if (pipeline == pipelines[i]) {
+                    pipeline = mixedSpritePipeline && i < 2 ? mixedSpritePipeline : spritePipelines[i];
+                    break;
+                }
+        }
     }
 #if defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
     if (solidFillExperiment && texture==white && pipeline==mixedSpritePipeline &&
@@ -2582,20 +2623,35 @@ void VulkanRenderer::Impl::Draw(std::span<const VulkanVertex> vertices, VulkanTe
 #endif
     VkRect2D scissor{{static_cast<int32_t>(left), static_cast<int32_t>(top)},
         {static_cast<uint32_t>(right-left), static_cast<uint32_t>(bottom-top)}};
-    AppendRun<Quads>(stream,offset,static_cast<uint32_t>(vertices.size()),pipeline,scissor,vw,vh
+    AppendRun<Quads, DirectQuad>(stream,offset,static_cast<uint32_t>(vertexCount),pipeline,scissor,vw,vh
 #if defined(PVZ_VULKAN_LEGACY)
         , slotOwners[copiedVertices[0].slot & kSlotMask]->imageSet,samplerSets[copiedVertices[0].sampler]
 #endif
+        , DirectQuad && !clip
     );
 }
 
-template<bool Quads>
+template<bool Quads, bool SingleQuad>
 void VulkanRenderer::Impl::AppendRun(DrawStream* stream, VkDeviceSize offset, uint32_t count,
     VkPipeline pipeline, VkRect2D scissor, int vw, int vh
 #if defined(PVZ_VULKAN_LEGACY)
     , VkDescriptorSet imageSet, VkDescriptorSet selectedSampler
 #endif
+    , bool fullViewportQuad
 ) {
+    constexpr unsigned int maxIndexedVertices = 1u << 16;
+    if constexpr (SingleQuad) {
+        // Direct quads use the pass's bindless descriptors. Other graphics
+        // recorders and target changes reset drawState before this can match.
+        if (fullViewportQuad && targetPassOpen && drawState.fullViewportScissor &&
+            drawState.pipeline == pipeline && drawState.width == vw && drawState.height == vh &&
+            pendingRun.count != 0 && pendingRun.geometry == RunGeometry::Quads &&
+            pendingRun.count <= maxIndexedVertices - 4) {
+            pendingRun.count += 4;
+            pendingRun.indexCount += 6;
+            return;
+        }
+    }
     auto cmd = frame.cmd;
     // P5 游程：状态变化检测前置（先判后绑）。bindless+采样器数组后描述符
     // 对恒为 {纹理数组, 采样器数组}——首绘绑定一次，帧内不再变化；断点
@@ -2610,7 +2666,8 @@ void VulkanRenderer::Impl::AppendRun(DrawStream* stream, VkDeviceSize offset, ui
         drawState.scissor.offset.y!=scissor.offset.y || drawState.scissor.extent.width!=scissor.extent.width ||
         drawState.scissor.extent.height!=scissor.extent.height;
     const bool aPlChange = drawState.pipeline!=pipeline;
-    const bool aDsChange = drawState.descriptors!=sets;
+    const bool aDsChange = SingleQuad && targetPassOpen
+        ? drawState.descriptors[0] == VK_NULL_HANDLE : drawState.descriptors != sets;
     if (pendingRun.count != 0 && (aVpChange || aScChange || aPlChange || aDsChange))
         FlushPendingRun(cmd);
     if (aVpChange) {
@@ -2635,13 +2692,27 @@ void VulkanRenderer::Impl::AppendRun(DrawStream* stream, VkDeviceSize offset, ui
         vkCmdBindDescriptorSets(cmd,VK_PIPELINE_BIND_POINT_GRAPHICS,pipelineLayout,0,2,sets.data(),0,nullptr);
         drawState.descriptors=sets;
     }
+    if (aVpChange || aScChange) {
+        drawState.fullViewportScissor = scissor.offset.x == 0 && scissor.offset.y == 0 &&
+            scissor.extent.width == static_cast<uint32_t>(vw) && scissor.extent.height == static_cast<uint32_t>(vh);
+    }
     // All ordinary geometry uses one uint16 index stream. Mixed triangles and
     // quads keep their paint order in one run; no topology-change draw break.
+    if constexpr (SingleQuad) {
+        static_assert(Quads);
+        // Pure quad runs use the static index table, so appending needs no index writes.
+        if (pendingRun.count != 0 && pendingRun.geometry == RunGeometry::Quads &&
+            pendingRun.count <= maxIndexedVertices - 4) {
+            pendingRun.count += 4;
+            pendingRun.indexCount += 6;
+            return;
+        }
+    }
     constexpr unsigned int primitiveVertices=Quads ? 4u : 3u;
     while (count) {
         if (!pendingRun.count)
             pendingRun={stream,offset,stream->indices.used,0,0,Quads ? RunGeometry::Quads : RunGeometry::Triangles};
-        unsigned int limit=65536;
+        unsigned int limit=maxIndexedVertices;
 #if defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
         if (wideIndexExperiment) {
             if constexpr (!Quads) throw std::logic_error("32-bit comparison accepts explicit quads only");
@@ -2794,6 +2865,15 @@ void VulkanRenderer::SubmitQuads(std::span<const VulkanVertex> vertices,VulkanTe
     s.Draw<true>(vertices,texture,(s.renderImage ? s.imagePipelines : s.pipelines).at(size_t(blend)),
         clip,(s.renderImage ? s.renderImage->width : s.width),(s.renderImage ? s.renderImage->height : s.height));
 }
+
+#if !defined(PVZ_VULKAN_LEGACY) && !defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
+void VulkanRenderer::SubmitTexturedQuad(const GpuTexturedQuad& quad, VulkanTexture* texture,
+    VulkanBlend blend, const VulkanClip* clip) {
+    auto& s=*impl_;
+    s.Draw<true, true>({},texture,(s.renderImage ? s.imagePipelines : s.pipelines).at(size_t(blend)),
+        clip,(s.renderImage ? s.renderImage->width : s.width),(s.renderImage ? s.renderImage->height : s.height), &quad, blend);
+}
+#endif
 
 #if defined(PVZ_VULKAN_SPRITE_EXPERIMENT)
 void VulkanRenderer::SubmitBenchmarkSprite(const VulkanSpriteInstance& sprite,VulkanTexture* texture,

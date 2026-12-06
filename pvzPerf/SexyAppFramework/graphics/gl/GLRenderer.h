@@ -12,6 +12,8 @@
 #include <vector>
 
 namespace Sexy {
+
+struct GpuTexturedQuad;
 struct GLTexture;
 class GLRenderer final {
     struct Impl;
@@ -58,6 +60,7 @@ public:
         bool linear, bool wrap, GpuBlend blend, const GpuClip* clip = nullptr);
     void SubmitQuads(std::span<const GpuVertex> vertices, GLTexture* texture,
         bool linear, bool wrap, GpuBlend blend, const GpuClip* clip = nullptr);
+    void SubmitTexturedQuad(const GpuTexturedQuad&, GLTexture*, GpuBlend, const GpuClip*);
     void SubmitPool(GLTexture* texture, const GpuPoolParams& params);
     void SubmitCoverageTriangles(std::span<const GpuVertex> vertices, GLTexture* texture,
         GpuBlend blend, const GpuClip* clip = nullptr);

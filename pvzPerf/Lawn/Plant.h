@@ -3,6 +3,7 @@
 
 #include <string>
 #include "GameObject.h"
+#include "GameConstants.h"
 #include "Sexy.TodLib/ReanimTrackId.h"
 
 
@@ -138,6 +139,9 @@ class TodParticleSystem;
 
 class Plant : public GameObject
 {
+    BoardDrawPlacement mDrawPlacement{BoardDrawPlacement::Stage::Screen, static_cast<std::uint8_t>(ScreenDrawPass::LawnTop), 1};
+    bool DrawsAfter(const Plant& theOther) const;
+
 public:
     double                 mRootOriginX = 0;
     std::uint32_t           mRootBindingGeneration = 0;
@@ -259,7 +263,7 @@ public:
     void                    IceZombies(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
     void                    BlowAwayFliers();
     void                    UpdateGraveBuster(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
-    TodParticleSystem*      AddAttachedParticle(std::int64_t ownerNowNs, int thePosX, int thePosY, int theRenderPosition, ParticleEffect theEffect);
+    TodParticleSystem*      AddAttachedParticle(std::int64_t ownerNowNs, int thePosX, int thePosY, BoardDrawPlacement thePlacement, ParticleEffect theEffect);
     void                    GetPeaHeadOffset(std::int64_t ownerNowNs, int& theOffsetX, int& theOffsetY);
     /*inline*/ bool         MakesSun();
     static void             DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY);
@@ -274,11 +278,17 @@ public:
     void                    PlayBodyReanim(std::int64_t ownerNowNs, ReanimTrackId theTrackId, ReanimLoopType theLoopType, int theBlendTime, float theAnimRate);
     void                    UpdateMagnetShroom(std::int64_t ownerNowNs);
     MagnetItem*             GetFreeMagnetItem();
+    std::uint8_t            MagnetItemMask() const;
     void                    DrawMagnetItems(std::int64_t ownerNowNs, Graphics* g);
+    void                    DrawMagnetItems(std::int64_t ownerNowNs, Graphics* g, std::uint8_t theItems);
     void                    UpdateDoomShroom(std::int64_t ownerNowNs);
     void                    UpdateIceShroom(std::int64_t ownerNowNs);
     void                    UpdatePotato(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs);
-    int                     CalcRenderOrder();
+    void                    RefreshDrawPlacement();
+    const BoardDrawPlacement& DrawPlacement() const { return mDrawPlacement; }
+    void                    SetGardenDrawPosition(int thePosition);
+    int                     LegacyPlacementOrder() const;
+    void                    RestoreLegacyPlacementOrder(int theOrder);
     void                    AnimateNuts(std::int64_t ownerNowNs);
     void                    SetSleeping(std::int64_t ownerNowNs, std::int64_t animationNowNs, bool theIsAsleep);
     void                    UpdateShooting(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, std::int64_t intervalStartNs = INT64_MIN);

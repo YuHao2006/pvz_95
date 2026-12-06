@@ -595,7 +595,7 @@ Reanimation* CreditScreen::PlayReanim(int aIndex)
 
     if (aIndex == 1)
     {
-        aCreditsReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_CREDITS_MAIN, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
+        aCreditsReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_CREDITS_MAIN, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::Background, 1);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::attacher__Zombie, 2);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::Words, 3);
@@ -603,7 +603,7 @@ Reanimation* CreditScreen::PlayReanim(int aIndex)
     }
     else if (aIndex == 2)
     {
-        aCreditsReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_CREDITS_MAIN2, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
+        aCreditsReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_CREDITS_MAIN2, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::Background, 1);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::attacher__Zombie, 2);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::Words, 3);
@@ -612,7 +612,7 @@ Reanimation* CreditScreen::PlayReanim(int aIndex)
     }
     else if (aIndex == 3)
     {
-        aCreditsReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_CREDITS_MAIN3, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
+        aCreditsReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_CREDITS_MAIN3, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::Background, 1);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::attacher__Zombie, 2);
         aCreditsReanim->AssignRenderGroupToRange(ReanimTrackRanges::attacher__DiscoLights, 2);
@@ -627,7 +627,7 @@ Reanimation* CreditScreen::PlayReanim(int aIndex)
         return nullptr;
     }
 
-    aCreditsReanim->mIsAttachment = true;
+    aCreditsReanim->SetAttachment(true);
     aCreditsReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD);
     mCreditsReanimID = mApp->ReanimationGetID(aCreditsReanim);
 	return aCreditsReanim;
@@ -1124,7 +1124,7 @@ void CreditScreen::UpdateBlink(std::uint64_t deltaNs)
             }
         }
 
-        Reanimation* aBlinkReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_SUNFLOWER, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
+        Reanimation* aBlinkReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_SUNFLOWER, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
         aBlinkReanim->SetFramesForLayer(ReanimTrackId::anim_blink);
         aBlinkReanim->ApplyRate(15.0f);
         aBlinkReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_FULL_LAST_FRAME);
@@ -1355,12 +1355,12 @@ void CreditScreen::UpdatePoolSparkles(Reanimation& movie, std::uint64_t deltaNs,
     auto* sparkle = mApp->ParticleTryToGet(mPoolSparklyParticleID);
     if (!sparkle || sparkle->mDead)
     {
-        sparkle = mApp->AddTodParticle(450, 295, 0, ParticleEffect::PARTICLE_POOL_SPARKLY,
+        sparkle = mApp->AddTodParticle(450, 295, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_POOL_SPARKLY,
             nowNs - static_cast<std::int64_t>(deltaNs));
         if (!sparkle) return;
         // Credits owns this system's update and draw. Exclude it from the
         // global pass, which would draw it a second time over actors/lyrics.
-        sparkle->mIsAttachment = true;
+        sparkle->SetAttachment(true);
         mPoolSparklyParticleID = mApp->ParticleGetID(sparkle);
     }
     sparkle->Update(deltaNs, nowNs, nowNs - static_cast<std::int64_t>(deltaNs));
@@ -1406,11 +1406,11 @@ void CreditScreen::UpdateMovie(std::uint64_t deltaNs)
             (aCreditsReanim->TimedEventCount(140, aFrameCount) != 0) ||
             (aCreditsReanim->TimedEventCount(142, aFrameCount) != 0))
         {
-            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
         }
         if (aCreditsReanim->ShouldTriggerTimedEvent(aFrameFactor * 136.5f))
         {
-            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_CREDITS_RAYSWIPE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_CREDITS_RAYSWIPE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
         }
         if ((aCreditsReanim->TimedEventCount(330, aFrameCount) != 0))
         {
@@ -1459,7 +1459,7 @@ void CreditScreen::UpdateMovie(std::uint64_t deltaNs)
 
         if ((aCreditsReanim->TimedEventCount(120, aFrameCount) != 0))
         {
-            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_CREDITS_ZOMBIEHEADWIPE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_CREDITS_ZOMBIEHEADWIPE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
         }
     }
     if (mCreditsPhase == CreditsPhase::CREDITS_MAIN2)
@@ -1501,11 +1501,11 @@ void CreditScreen::UpdateMovie(std::uint64_t deltaNs)
             aCreditsReanim->ShouldTriggerTimedEvent(aFrameFactor * 239.5f) ||
             aCreditsReanim->ShouldTriggerTimedEvent(aFrameFactor * 243.5f))
         {
-            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
         }
         if (aCreditsReanim->ShouldTriggerTimedEvent(aFrameFactor * 332.75f))
         {
-            mApp->AddTodParticle(678.0f, 352.0f, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_MELONSPLASH, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            mApp->AddTodParticle(678.0f, 352.0f, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_MELONSPLASH, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
         }
         if ((aCreditsReanim->TimedEventCount(336, aFrameCount) != 0))
         {
@@ -1520,7 +1520,7 @@ void CreditScreen::UpdateMovie(std::uint64_t deltaNs)
         }
         if ((aCreditsReanim->TimedEventCount(342, aFrameCount) != 0))
         {
-            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
         }
 
         int aBackground2Index = aCreditsReanim->FindTrackIndex(ReanimTrackId::Background2);
@@ -1530,7 +1530,7 @@ void CreditScreen::UpdateMovie(std::uint64_t deltaNs)
         float aFogPosX = aTransformBackground2.mTransX + 856.0f;
         if ((aCreditsReanim->TimedEventCount(188, aFrameCount) != 0))
         {
-            TodParticleSystem* aFogParticle = mApp->AddTodParticle(aFogPosX, 230.0f, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_CREDITS_FOG, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            TodParticleSystem* aFogParticle = mApp->AddTodParticle(aFogPosX, 230.0f, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_CREDITS_FOG, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
             mFogParticleID = mApp->ParticleGetID(aFogParticle);
         }
         TodParticleSystem* aFogParticle = mApp->ParticleTryToGet(mFogParticleID);
@@ -1567,7 +1567,7 @@ void CreditScreen::UpdateMovie(std::uint64_t deltaNs)
             (aCreditsReanim->TimedEventCount(243, aFrameCount) != 0) ||
             (aCreditsReanim->TimedEventCount(247, aFrameCount) != 0))
         {
-            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
+            mApp->AddTodParticle(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_CREDIT_STROBE, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs);
         }
     }
 

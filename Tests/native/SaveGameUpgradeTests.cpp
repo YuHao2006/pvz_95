@@ -1,3 +1,4 @@
+#include "GameConstants.h"
 #include "ReanimClock.h"
 #include "LawnApp.h"
 #include "Lawn/System/SaveGame.h"
@@ -164,7 +165,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     if (std::getenv("PVZ_SAVE_ALL_REANIMS"))
     {
         for (int type = 0; type < static_cast<int>(ReanimationType::NUM_REANIMS); ++type)
-            Require(app.AddReanimation(0, 0, 0, static_cast<ReanimationType>(type),
+            Require(app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), static_cast<ReanimationType>(type),
                 app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle) != nullptr,
                 "Cannot create the all-definition compatibility probe");
         std::cout << "Fixture: all reanimation roots included in compatibility save" << std::endl;
@@ -225,7 +226,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     Reanimation* visualProbe = nullptr;
     for (float rate : {13.3072289f, -6.65361445f, 0.0f})
     {
-        auto* probe = app.AddReanimation(0, 0, 0, ReanimationType::REANIM_WALLNUT, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+        auto* probe = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_WALLNUT, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
         holder->BindAnimationTime(*probe, ReanimTimeDomain::Battle, holder->mBattleTimeNs);
         probe->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
         probe->ApplyRate(rate);
@@ -293,7 +294,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     rootProbe->mX = 712.349243f;
     rootProbe->mY = 251.125f;
     rootProbe->mScaleZombie = 1.3372819f;
-    auto* rootAnimation = app.AddReanimation(0, 0, 0, ReanimationType::REANIM_ZOMBIE, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+    auto* rootAnimation = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_ZOMBIE, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
     holder->BindAnimationTime(*rootAnimation, ReanimTimeDomain::Battle, holder->mBattleTimeNs);
     rootAnimation->PlayReanim(ReanimTrackId::anim_walk, ReanimLoopType::REANIM_LOOP, 0, 13.3072289f);
     Require(rootAnimation->mPeriodNs > 2'000'003 && rootAnimation->mFramePeriodNs > 5'123'457,
@@ -327,7 +328,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     std::vector<unsigned int> projectileProbeIds;
     for (const auto type : {ProjectileType::PROJECTILE_PEA, ProjectileType::PROJECTILE_KERNEL})
     {
-        auto* shot = board.AddProjectile(121, 151, 0, 1, type);
+        auto* shot = board.AddProjectile(121, 151, BoardDrawPlacement::BeforeBackdrop(), 1, type);
         const auto now = static_cast<std::int64_t>(board.mLevelTimeNs);
         shot->mCreationTimeNs = now - 217'123'456;
         shot->mRotationSpeed = 0.013372819f;
@@ -363,7 +364,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
             definition.mEmitterDefs[0].mParticleSpinSpeed.mCountNodes>1)
             continue;
         auto* system=app.mEffectSystem->mParticleHolder->AllocParticleSystemFromDef(
-            100,200,0,&definition,static_cast<ParticleEffect>(effect), static_cast<std::int64_t>(board.mLevelTimeNs));
+            100,200,BoardDrawPlacement::BeforeBackdrop(),&definition,static_cast<ParticleEffect>(effect), static_cast<std::int64_t>(board.mLevelTimeNs));
         Require(system && system->EmitterRosterCount(),"Cannot allocate linear particle save probe");
         auto* emitter=system->EmitterRosterEmitterAt(0);
         emitter->mSystemDurationNs=60'000'000'000;
@@ -394,7 +395,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
                 fields.Fields[i].mX.mCountNodes<=1 && fields.Fields[i].mY.mCountNodes<=1;
         if (!constant) continue;
         auto* system=app.mEffectSystem->mParticleHolder->AllocParticleSystemFromDef(
-            100,200,0,&definition,static_cast<ParticleEffect>(effect), static_cast<std::int64_t>(board.mLevelTimeNs));
+            100,200,BoardDrawPlacement::BeforeBackdrop(),&definition,static_cast<ParticleEffect>(effect), static_cast<std::int64_t>(board.mLevelTimeNs));
         Require(system && system->EmitterRosterCount(),"Cannot allocate acceleration save probe");
         auto* emitter=system->EmitterRosterEmitterAt(0);
         emitter->mSystemDurationNs=60'000'000'000;
@@ -425,7 +426,7 @@ void LoadCurrentWithResources(LawnApp& app, HiddenWindow& window, const char* sa
     }
     Require(positionType>=0,"No production system-position definition for save probe");
     auto* positionSystem=app.mEffectSystem->mParticleHolder->AllocParticleSystemFromDef(
-        100,200,0,&gParticleDefArray[positionType],static_cast<ParticleEffect>(positionType), static_cast<std::int64_t>(board.mLevelTimeNs));
+        100,200,BoardDrawPlacement::BeforeBackdrop(),&gParticleDefArray[positionType],static_cast<ParticleEffect>(positionType), static_cast<std::int64_t>(board.mLevelTimeNs));
     Require(positionSystem!=nullptr,"Cannot allocate system-position save probe");
     bool positionBound=false;
     for (int i=0;i<positionSystem->EmitterRosterCount();++i)
