@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "ConstEnums.h"
 constexpr const double PI = 3.141592653589793;
 
