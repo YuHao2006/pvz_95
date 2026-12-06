@@ -112,7 +112,7 @@ Projectile::~Projectile()
 }
 
 //0x46C730
-void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType)
+void Projectile::ProjectileInitialize(int theX, int theY, BoardDrawPlacement thePlacement, int theRow, ProjectileType theProjectileType)
 {
 	int aGridX = mBoard->PixelToGridXKeepOnBoard(theX, theY);
 	mProjectileType = theProjectileType;
@@ -139,7 +139,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	{
 		mShadowY -= 12.0f;
 	}
-	mRenderOrder = theRenderOrder;
+	SetDrawPlacement(thePlacement);
 	mRotation = 0.0f;
 	mRotationSpeed = 0.0f;
 	mWidth = mProjectileType == ProjectileType::PROJECTILE_COBBIG ?
@@ -198,7 +198,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 		}
 		if (aRow.mTrail != ParticleEffect::PARTICLE_NONE)
 		{
-			TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + aRow.mTrailOffX, mPosY + aRow.mTrailOffY, 400000, aRow.mTrail, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
+			TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + aRow.mTrailOffX, mPosY + aRow.mTrailOffY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), aRow.mTrail, static_cast<std::int64_t>(mBoard->mLevelTimeNs));
 			AttachParticle(mAttachmentID, aParticle, aRow.mTrailOffX, aRow.mTrailOffY);
 		}
 	}
@@ -380,7 +380,7 @@ void Projectile::CheckForCollision(std::int64_t ageNs)
 			aPlant->mEatenFlashEndTimeNs = std::max(aPlant->mEatenFlashEndTimeNs, ReanimClock::Add(impactTimeNs, 250'000'000));
 
 			mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
-			mApp->AddTodParticle(mPosX - 3.0f, mPosY + 17.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PEA_SPLAT, impactTimeNs);
+			mApp->AddTodParticle(mPosX - 3.0f, mPosY + 17.0f, mDrawPlacement.Position().Shifted(1), ParticleEffect::PARTICLE_PEA_SPLAT, impactTimeNs);
 			Die();
 		}
 		return;
@@ -671,8 +671,8 @@ void Projectile::UpdateLobMotion(float motionTicks, std::int64_t ageNs)
 			if (aUmbrellaPlant->mState == PlantState::STATE_UMBRELLA_REFLECTING)
 			{
 				mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
-				int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
-				mApp->AddTodParticle(mPosX + 20.0f, mPosY + 20.0f, aRenderPosition, ParticleEffect::PARTICLE_UMBRELLA_REFLECT, impactTimeNs);
+				auto aPlacement = BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 2);
+				mApp->AddTodParticle(mPosX + 20.0f, mPosY + 20.0f, aPlacement, ParticleEffect::PARTICLE_UMBRELLA_REFLECT, impactTimeNs);
 				Die();
 			}
 			else if (aUmbrellaPlant->mState != PlantState::STATE_UMBRELLA_TRIGGERED)
@@ -1016,17 +1016,17 @@ void Projectile::DoImpact(Zombie* theZombie, std::int64_t impactTimeNs)
 	// 震屏；FIREBALL 溅射命中时加火苗 reanim；BUTTER 命中僵尸上黄油。
 	if (mProjectileType == ProjectileType::PROJECTILE_MELON)
 	{
-		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MELONSPLASH, impactTimeNs);
+		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mDrawPlacement.Position().Shifted(1), ParticleEffect::PARTICLE_MELONSPLASH, impactTimeNs);
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_WINTERMELON)
 	{
-		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_WINTERMELON, impactTimeNs);
+		mApp->AddTodParticle(aLastPosX + 30.0f, aLastPosY + 30.0f, mDrawPlacement.Position().Shifted(1), ParticleEffect::PARTICLE_WINTERMELON, impactTimeNs);
 	}
 	else if (mProjectileType == ProjectileType::PROJECTILE_COBBIG)
 	{
-		int aRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GROUND, mCobTargetRow, 2);
-		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, aRenderOrder, ParticleEffect::PARTICLE_BLASTMARK, impactTimeNs);
-		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_POPCORNSPLASH, impactTimeNs);
+		auto aPlacement = BoardDrawPlacement::GroundRow(mCobTargetRow, GroundDrawPosition::kIce);
+		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, aPlacement, ParticleEffect::PARTICLE_BLASTMARK, impactTimeNs);
+		mApp->AddTodParticle(mPosX + 80.0f, mPosY + 40.0f, mDrawPlacement.Position().Shifted(1), ParticleEffect::PARTICLE_POPCORNSPLASH, impactTimeNs);
 		mApp->PlaySample(SOUND_DOOMSHROOM);
 		mBoard->mShakeCounter = 12;
 		mBoard->mShakeAmountX = 3;
@@ -1036,7 +1036,7 @@ void Projectile::DoImpact(Zombie* theZombie, std::int64_t impactTimeNs)
 	{
 		if (IsSplashDamage(theZombie))
 		{
-			Reanimation* aFireReanim = mApp->AddReanimation(mPosX + 38.0f, mPosY - 20.0f, mRenderOrder + 1, ReanimationType::REANIM_JALAPENO_FIRE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? impactTimeNs : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
+			Reanimation* aFireReanim = mApp->AddReanimation(mPosX + 38.0f, mPosY - 20.0f, mDrawPlacement.Position().Shifted(1), ReanimationType::REANIM_JALAPENO_FIRE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? impactTimeNs : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
 			// The HD definition appends the looping row fire after this one-shot effect.
 			aFireReanim->PlayReanim(ReanimTrackId::anim_done, ReanimLoopType::REANIM_PLAY_ONCE, 0, 24.0f);
 			aFireReanim->mOverlayMatrix.m00 = 0.7f;
@@ -1073,11 +1073,61 @@ void Projectile::DoImpact(Zombie* theZombie, std::int64_t impactTimeNs)
 		}
 		else
 		{
-			mApp->AddTodParticle(aSplatPosX, aSplatPosY, mRenderOrder + 1, aEffect, impactTimeNs);
+			mApp->AddTodParticle(aSplatPosX, aSplatPosY, mDrawPlacement.Position().Shifted(1), aEffect, impactTimeNs);
 		}
 	}
 
 	Die();
+}
+
+BoardDrawPlacement ProjectileDrawPlacement::Position() const
+{
+    using Stage = BoardDrawPlacement::Stage;
+    const auto p = mRowOrScreenPass;
+    switch (mPhase)
+    {
+    case ProjectileDrawPhase::Boundary: return {Stage::Boundary, p, mPosition};
+    case ProjectileDrawPhase::Ground: return {Stage::Ground, p, mPosition};
+    case ProjectileDrawPhase::LawnApproach: return {Stage::Approach, p, mPosition};
+    case ProjectileDrawPhase::PlantLaunch: return {Stage::Plant, p, mPosition};
+    case ProjectileDrawPhase::ZombieForeground: return {Stage::Zombie, p, mPosition};
+    case ProjectileDrawPhase::Flight: return {Stage::PostFlight, p, 0};
+    case ProjectileDrawPhase::PostFlight: return {Stage::PostFlight, p, mPosition};
+    case ProjectileDrawPhase::ScreenForeground: return {Stage::Screen, p, mPosition};
+    }
+    return {Stage::Boundary, 0, 0};
+}
+
+void Projectile::RestoreLegacyPlacementOrder(int theOrder)
+{
+    SetDrawPlacement(BoardDrawPlacement::Decode(theOrder));
+}
+
+void Projectile::SetDrawPlacement(BoardDrawPlacement thePlacement)
+{
+    using Stage = BoardDrawPlacement::Stage;
+    auto aPhase = ProjectileDrawPhase::Boundary;
+    switch (thePlacement.mStage)
+    {
+    case Stage::Boundary: break;
+    case Stage::Ground: aPhase = ProjectileDrawPhase::Ground; break;
+    case Stage::Approach: aPhase = ProjectileDrawPhase::LawnApproach; break;
+    case Stage::Plant: aPhase = ProjectileDrawPhase::PlantLaunch; break;
+    case Stage::Zombie: aPhase = ProjectileDrawPhase::ZombieForeground; break;
+    case Stage::PostFlight:
+        aPhase = thePlacement.mPosition == 0 ? ProjectileDrawPhase::Flight : ProjectileDrawPhase::PostFlight;
+        break;
+    case Stage::Screen: aPhase = ProjectileDrawPhase::ScreenForeground; break;
+    }
+    mDrawPlacement = {aPhase, thePlacement.mPass, thePlacement.mPosition};
+}
+
+void Projectile::SetFlightDrawRow(int theRow)
+{
+    if (static_cast<unsigned>(theRow) < MAX_GRID_SIZE_Y)
+        mDrawPlacement = {ProjectileDrawPhase::Flight, static_cast<std::uint8_t>(theRow), 0};
+    else
+        SetDrawPlacement(BoardDrawPlacement::LawnRow(theRow, BoardDrawPlacement::kProjectile));
 }
 
 //0x46E460
@@ -1091,6 +1141,8 @@ void Projectile::Update(bool sampleSpikeHits)
 			mMotionType = ProjectileMotion::MOTION_STRAIGHT;
 		return;
 	}
+    const auto anOldPlacement = mDrawPlacement;
+    const int anOldRow = mRow;
 
 	// Delayed types retain their launch render order through native age 20.
 	static constexpr bool kImmediateRender[] = {
@@ -1120,7 +1172,7 @@ void Projectile::Update(bool sampleSpikeHits)
 	const auto advance = [&](float ticks, std::int64_t stepAgeNs)
 	{
 		if (stepAgeNs >= (kImmediateRender[mProjectileType] ? 1 : 21) * tickNs)
-			mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
+			SetFlightDrawRow(mRow);
 		mRotation += mRotationSpeed * ticks;
 		UpdateMotion(ticks, stepAgeNs);
 	};
@@ -1178,6 +1230,8 @@ void Projectile::Update(bool sampleSpikeHits)
 		mY = static_cast<int>(static_cast<double>(mPosY) + mPosZ);
 		CheckZombieContact(ageNs);
 	}
+    if (mDrawPlacement != anOldPlacement || mRow != anOldRow)
+        mBoard->RefreshProjectileDrawOrder(*this, anOldPlacement, anOldRow);
 	AttachmentUpdateAndMoveAt(mAttachmentID, mPosX, mPosY + mPosZ,
 		static_cast<std::int64_t>(mBoard->mLevelTimeNs), Sexy::gUpdateIntervalNs);
 }
@@ -1371,7 +1425,7 @@ void Projectile::ConvertToFireball(int theGridX, std::int64_t ownerNowNs)
 
 	float aOffsetX = -25.0f;
 	float aOffsetY = -25.0f;
-	Reanimation* aFirePeaReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_FIRE_PEA, ownerNowNs, ReanimTimeDomain::Battle);
+	Reanimation* aFirePeaReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_FIRE_PEA, ownerNowNs, ReanimTimeDomain::Battle);
 	if (mMotionType == ProjectileMotion::MOTION_BACKWARDS)
 	{
 		aFirePeaReanim->mOverlayMatrix.m00 = -1.0f;

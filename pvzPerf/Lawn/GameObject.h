@@ -22,10 +22,6 @@ public:
     int                             mHeight;
     bool                            mVisible;
     int                             mRow;
-    int                             mRenderOrder;
-    // Occupy MSVC's tail padding so other ABIs cannot reuse it in derived
-    // classes; the existing dat64 field offsets remain identical.
-    unsigned int                    mSaveLayoutPadding = 0;
 
 public:
     /*inline*/                      GameObject();

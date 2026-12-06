@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+import posixpath
 import shutil
 import subprocess
 import sys
@@ -65,6 +66,80 @@ def copy_runtime_javascript(source, destination, memory64):
     destination.write_text(text, encoding='utf-8')
 
 
+def fingerprint_toy_assets(output, files):
+    """Rewrite local references before hashing so Web Workers and worklets also resolve."""
+    available = set(files)
+    mapped = {}
+    active = set()
+    relative_file = re.compile(r'''(["'])(\.\.?/[a-zA-Z0-9_./-]+)\1''')
+
+    def rewrite(name):
+        if name in mapped:
+            return mapped[name]
+        if name in active:
+            raise ValueError(f'Circular Toy asset reference: {name}')
+        active.add(name)
+        source = output / name
+        path = Path(name)
+        if path.suffix in {'.js', '.css', '.html'}:
+            folder = posixpath.dirname(name)
+
+            def replace(match):
+                quote, reference = match.groups()
+                # Imports resolve relative to the module. Some browser APIs
+                # (including AudioWorklet.addModule) resolve from index.html.
+                path = posixpath.normpath(posixpath.join(folder, reference))
+                if path not in available:
+                    path = posixpath.normpath(reference)
+                if path not in available:
+                    return match[0]
+                target = posixpath.basename(rewrite(path))
+                return quote + reference[:reference.rfind('/') + 1] + target + quote
+
+            source.write_text(relative_file.sub(replace, source.read_text(encoding='utf-8')),
+                              encoding='utf-8', newline='\n')
+        elif name in {'start-local.cmd', 'start-local.sh'}:
+            server_name = rewrite('serve.py')
+            source.write_text(source.read_text(encoding='utf-8').replace('serve.py', server_name),
+                              encoding='utf-8', newline='\r\n' if name.endswith('.cmd') else '\n')
+        elif name == 'README.txt':
+            documentation = source.read_text(encoding='utf-8')
+            for target in ('start-local.cmd', 'start-local.sh', 'web-config.js', 'save-bundle.json',
+                           'save-editor-manifest.json'):
+                documentation = documentation.replace(target, rewrite(target))
+            documentation = documentation.replace('web-build-manifest.json', 'web-build-manifest.*.json')
+            source.write_text(documentation, encoding='utf-8', newline='\n')
+        active.remove(name)
+        if name == 'index.html':
+            mapped[name] = name
+        else:
+            checksum = hashlib.sha256()
+            with source.open('rb') as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                    checksum.update(chunk)
+            digest = checksum.hexdigest()[:16]
+            suffix = '.wasm.gz' if name.endswith('.wasm.gz') else path.suffix
+            stem = path.name[:-len(suffix)] if suffix else path.name
+            final_name = path.with_name(f'{stem}.{digest}{suffix}').as_posix()
+            source.replace(output / final_name)
+            mapped[name] = final_name
+        return mapped[name]
+
+    for name in files:
+        rewrite(name)
+    index = output / 'index.html'
+    asset_names = {name: mapped[name] for name in files
+                   if name.endswith('.data') or (name.startswith('pvz-perf') and name.endswith(('.js', '.wasm.gz')))}
+    markup = index.read_text(encoding='utf-8')
+    entry = '<body>'
+    if markup.count(entry) != 1:
+        raise ValueError('Toy index must have exactly one <body> tag')
+    asset_script = '<script>window.PVZAssetNames=' + json.dumps(asset_names, separators=(',', ':')) + ';</script>'
+    index.write_text(markup.replace(entry, entry + '\n' + asset_script, 1),
+                     encoding='utf-8', newline='\n')
+    return [mapped[name] for name in files]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build', type=Path, default=ROOT / 'out/wasm/game/site')
@@ -73,7 +148,7 @@ def main():
     parser.add_argument('--alternate-pak', type=Path, help='Include the other HD render height in the same distribution')
     parser.add_argument('--save-bundle', type=Path, help='Matching completed-profile/endless ZIP; defaults to the current native version')
     parser.add_argument('--version', help='Web version override; defaults to web-version.txt')
-    parser.add_argument('--bilibili', action='store_true', help='Disable API bypass; game files remain identical')
+    parser.add_argument('--bilibili', action='store_true', help='Disable API bypass and fingerprint assets for Toy caching')
     parser.add_argument('--diagnostics', action='store_true', help='Separate diagnostic distribution with recording enabled by default')
     parser.add_argument('--memory64', action='store_true', help='Require native Wasm Memory64 (diagnostic package, no wasm32 fallback)')
     parser.add_argument('--webgpu', action='store_true', help='Package WebGPU; optionally add selectable WebGL through --webgl-build')
@@ -242,6 +317,8 @@ def main():
     bundle = {name: base64.b64encode((args.output / 'development-save' / name).read_bytes()).decode('ascii') for name in ['users.dat','user1.dat64','game1_58.dat64']}
     (args.output / 'save-bundle.json').write_text(json.dumps(bundle,separators=(',',':')),encoding='utf-8')
     files = [name for name in files if not name.startswith('development-save/')] + ['save-bundle.json']
+    if args.bilibili:
+        files = fingerprint_toy_assets(args.output, files)
     source_commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     manifest = {
         'version': version,
@@ -258,9 +335,13 @@ def main():
                          'sha256': hashlib.sha256((args.output / name).read_bytes()).hexdigest()}
                   for name in files},
     }
-    (args.output / 'web-build-manifest.json').write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    files.append('web-build-manifest.json')
+    manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + '\n'
+    manifest_name = 'web-build-manifest.json'
+    if args.bilibili:
+        digest = hashlib.sha256(manifest_text.encode('utf-8')).hexdigest()[:16]
+        manifest_name = f'web-build-manifest.{digest}.json'
+    (args.output / manifest_name).write_text(manifest_text, encoding='utf-8', newline='\n')
+    files.append(manifest_name)
     sizes = {name: (args.output / name).stat().st_size for name in files}
     archive_path = args.output.parent / ('pvz-perf-toy-bilibili.zip' if args.bilibili else 'pvz-perf-toy.zip')
     with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

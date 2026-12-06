@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <fstream>
 #include <limits>
-#include <list>
 #include <string>
 #include <utility>
 #include <vector>
@@ -15,7 +14,7 @@ namespace Sexy::DemoTools {
 struct DemoContainer {
     std::uint32_t seed = 0;
     std::uint32_t duration = 0;
-    std::list<std::pair<std::string, std::uint32_t>> markers;
+    std::vector<std::pair<std::string, std::uint32_t>> markers;
     std::vector<unsigned char> commands;
 };
 

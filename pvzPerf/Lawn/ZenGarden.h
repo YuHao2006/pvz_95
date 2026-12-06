@@ -75,7 +75,7 @@ public:
     void                    PlantWatered(Plant* thePlant);
     PottedPlantNeed         GetPlantsNeed(PottedPlant* thePottedPlant);
     void                    MouseDownWithFeedingTool(int x, int y, CursorType theCursorType);
-    void                    DrawPlantOverlay(Graphics* g, Plant* thePlant);
+    static void             DrawPlantOverlay(Graphics* g, PottedPlantNeed theNeed);
     PottedPlant*            PottedPlantFromIndex(intptr_t thePottedPlantIndex);
     bool                    WasPlantNeedFulfilledToday(PottedPlant* thePottedPlant);
     void                    PottedPlantUpdate(Plant* thePlant);

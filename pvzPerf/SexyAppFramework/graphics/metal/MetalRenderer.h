@@ -11,6 +11,8 @@
 #include <vector>
 
 namespace Sexy {
+
+struct GpuTexturedQuad;
 class MetalContext;
 struct MetalTexture;
 using GpuHdrParams = VulkanHdrParams;
@@ -61,6 +63,7 @@ public:
         bool linear, bool wrap, GpuBlend blend, const GpuClip* clip = nullptr);
     void SubmitQuads(std::span<const GpuVertex> vertices, MetalTexture* texture,
         bool linear, bool wrap, GpuBlend blend, const GpuClip* clip = nullptr);
+    void SubmitTexturedQuad(const GpuTexturedQuad&, MetalTexture*, GpuBlend, const GpuClip*);
     void SubmitCoverageTriangles(std::span<const GpuVertex> vertices,
         MetalTexture* mask, GpuBlend blend, const GpuClip* clip = nullptr);
     void SubmitPool(MetalTexture* texture, const GpuPoolParams& params);

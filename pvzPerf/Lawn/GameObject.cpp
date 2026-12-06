@@ -11,7 +11,6 @@ GameObject::GameObject()
 	mHeight = 0;
 	mVisible = true;
 	mRow = -1;
-	mRenderOrder = RenderLayer::RENDER_LAYER_TOP;
 }
 
 bool GameObject::BeginDraw(Graphics* g)

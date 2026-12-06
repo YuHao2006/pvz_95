@@ -48,7 +48,7 @@ inline void CheckStepCollectionEvents(LawnApp& app)
                 require(board.mHelpDisplayed[int(ADVICE_UNLOCKED_MODE)],"Collected gift never reached its advice destination");
             else {
                 require(coin->mDead,"Collected sun/money did not converge to its scoring destination");
-                require(type==COIN_SUN?board.mSunMoney==sun+25:profile.mCoins==coins+5,
+                require(type==COIN_SUN?board.mSunMoney==sun+50:profile.mCoins==coins+5,
                     "Collected sun/money was not credited exactly once");
             }
         }

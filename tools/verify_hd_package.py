@@ -16,6 +16,8 @@ def main():
     scale=policy['authoringPixelScale']
     if scale!=4 or policy['maximumAtlasSide']!=8192:errors.append('policy must author 4x pages with maximum side 8192')
     if images.get('pixelScale')!=scale:errors.append(f"images.json pixelScale={images.get('pixelScale')}, required {scale}; 2x inputs cannot be silently promoted")
+    crop_manifest=root/'assets/definitions/ui/source-crops.json'
+    crops=json.loads(crop_manifest.read_text(encoding='utf-8'))['images'] if crop_manifest.is_file() else {}
     seen=set()
     for key,name in images['images'].items():
         logical=images.get('logicalSizes',{}).get(key)
@@ -25,7 +27,16 @@ def main():
         if not logical:errors.append(key+': missing logical size');continue
         try:
             path=(hd/name).resolve();path.relative_to(hd.resolve());size=raster_size(path)
-            if size!=tuple(v*scale for v in logical):errors.append(f'{key}: physical {size}, expected {tuple(v*scale for v in logical)}')
+            expected=tuple(value*scale for value in logical)
+            crop=crops.get('high-resolution/'+Path(name).as_posix())
+            if size!=expected and crop:
+                left,top,right,bottom=crop['bounds']
+                if (tuple(crop['canvas'])!=expected or
+                    not (0<=left<right<=expected[0] and 0<=top<bottom<=expected[1]) or
+                    size!=(right-left,bottom-top)):
+                    errors.append(f"{key}: cropped physical {size}, bounds {crop['bounds']}, expected canvas {expected}")
+            elif size!=expected:
+                errors.append(f'{key}: physical {size}, expected {expected}')
             if max(size)>8192:errors.append(key+': exceeds 8192 before atlas padding; split this asset explicitly')
             if path.suffix.lower() in ('.jpg','.jpeg'):
                 recipe=policy.get('jpegExports',{}).get(name)

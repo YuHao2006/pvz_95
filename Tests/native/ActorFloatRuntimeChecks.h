@@ -1,6 +1,7 @@
 #pragma once
 // Included by the game-linked static-definition fixture. These checks execute
 // real Plant/Zombie methods, real Board pools/buckets and real source animation.
+#include "GameConstants.h"
 #include "Lawn/Board.h"
 #include "Resources.h"
 #include "Lawn/Plant.h"
@@ -135,7 +136,7 @@ inline void StinkyGardenReentry(LawnApp& app, Board& board)
         std::uint64_t level;
         std::int64_t visual, battle;
         ~RestoreStinkyContext() {
-            board.mGridItems.DataArrayFreeAll();
+            board.ClearGridItems();
             app.mEffectSystem->EffectSystemFreeAll();
             app.mBoard = &board;
             app.mPlayerInfo = profile;
@@ -199,7 +200,7 @@ inline void StinkyGardenReentry(LawnApp& app, Board& board)
     garden.LeaveGarden();
     const int savedX = profile.mStinkyPosX, savedY = profile.mStinkyPosY;
     Require(!garden.GetStinky(), "Leaving the garden retained a live Stinky runtime actor");
-    board.mGridItems.DataArrayFreeAll();
+    board.ClearGridItems();
     app.mEffectSystem->EffectSystemFreeAll();
     {
         Board reentered(&app); // A genuinely new Board resets level time, not visual time.
@@ -226,7 +227,7 @@ inline void StinkyGardenReentry(LawnApp& app, Board& board)
         GridItem ordinary;
         ordinary.mBoard = &reentered;
         ordinary.mGridItemType = GRIDITEM_LADDER;
-        auto* ordinaryAnim = app.AddReanimation(0, 0, 0, REANIM_STINKY,
+        auto* ordinaryAnim = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), REANIM_STINKY,
             clocks.mVisualTimeNs, ReanimTimeDomain::Visual);
         ordinaryAnim->PlayReanim(ReanimTrackId::anim_crawl, REANIM_LOOP, 0, 6.0f);
         ordinaryAnim->SeekRatio(0.25f);
@@ -242,7 +243,7 @@ inline void StinkyGardenReentry(LawnApp& app, Board& board)
                 std::array<int,2>{800,300}, std::array<int,2>{400,600}})
         {
             garden.LeaveGarden();
-            reentered.mGridItems.DataArrayFreeAll();
+            reentered.ClearGridItems();
             app.mEffectSystem->EffectSystemFreeAll();
             profile.mStinkyPosX = invalid[0];
             profile.mStinkyPosY = invalid[1];
@@ -256,7 +257,7 @@ inline void StinkyGardenReentry(LawnApp& app, Board& board)
         }
         // Coin chasing may legitimately leave the raised platform: preserve that save.
         garden.LeaveGarden();
-        reentered.mGridItems.DataArrayFreeAll();
+        reentered.ClearGridItems();
         app.mEffectSystem->EffectSystemFreeAll();
         profile.mStinkyPosX = 10;
         profile.mStinkyPosY = 500;
@@ -710,7 +711,7 @@ inline std::array<std::uint64_t, 8> Bowling(LawnApp& app, Board& board,
     plant->mDead = false;
     plant->mIsOnBoard = false;
     board.RebuildPlantCellBucket();
-    auto* animation = app.AddReanimation(0, 0, 0, ReanimationType::REANIM_WALLNUT, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+    auto* animation = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_WALLNUT, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
     (*app.mEffectSystem->mReanimationHolder).BindAnimationTime(*animation,ReanimTimeDomain::Battle, app.mEffectSystem->mReanimationHolder->mBattleTimeNs);
     animation->SetFramesForLayer(ReanimTrackId::_ground);
     animation->ApplyRate(15.3072289f);
@@ -825,7 +826,7 @@ inline std::array<std::uint64_t, 6> Walking(LawnApp& app, Board& board, int freq
     zombie.mY = 200.0f;
     zombie.mFromWave = 0;
     zombie.mBlowingAway = additionalMotion;
-    auto* animation = app.AddReanimation(0, 0, 0, ReanimationType::REANIM_ZOMBIE, static_cast<std::int64_t>(board.mLevelTimeNs), ReanimTimeDomain::Battle);
+    auto* animation = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_ZOMBIE, static_cast<std::int64_t>(board.mLevelTimeNs), ReanimTimeDomain::Battle);
     (*app.mEffectSystem->mReanimationHolder).BindAnimationTime(*animation,ReanimTimeDomain::Battle, static_cast<std::int64_t>(board.mLevelTimeNs));
     animation->PlayReanim(ReanimTrackId::anim_walk, ReanimLoopType::REANIM_LOOP, 0, 13.3072289f);
     animation->SeekRatio(0.3372819f);
@@ -873,7 +874,7 @@ inline void VaultAndRoofImpSegments(LawnApp& app, Board& board)
             zombie.mZombiePhase = ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT;
             zombie.mX = 279.5f;
             zombie.mVelX = .67f;
-            auto* animation = app.AddReanimation(0, 0, 0, ReanimationType::REANIM_POLEVAULTER, static_cast<std::int64_t>(board.mLevelTimeNs), ReanimTimeDomain::Battle);
+            auto* animation = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_POLEVAULTER, static_cast<std::int64_t>(board.mLevelTimeNs), ReanimTimeDomain::Battle);
             (*app.mEffectSystem->mReanimationHolder).BindAnimationTime(*animation,ReanimTimeDomain::Battle, static_cast<std::int64_t>(board.mLevelTimeNs));
             animation->PlayReanim(ReanimTrackId::anim_run, ReanimLoopType::REANIM_LOOP, 0, 12);
             zombie.mBodyReanimID = app.ReanimationGetID(animation);
@@ -978,7 +979,7 @@ inline void Projectiles(LawnApp& app, Board& board)
         board.mLevelTimeNs = 0;
         board.mBackground = roof ? BackgroundType::BACKGROUND_5_ROOF : originalBackground;
         app.mGameMode = highGravity ? GameMode::GAMEMODE_LIMBO_HIGH_GRAVITY : originalMode;
-        auto* shot = board.AddProjectile(321, 251, 0, 2, type);
+        auto* shot = board.AddProjectile(321, 251, BoardDrawPlacement::BeforeBackdrop(), 2, type);
         shot->mMotionType = motion;
         shot->mVelX = 3.312713f;
         shot->mVelY = motion == ProjectileMotion::MOTION_THREEPEATER ? -3.0f : 0.312713f;
@@ -1052,7 +1053,7 @@ inline void Projectiles(LawnApp& app, Board& board)
         board.RebuildZombieRowBucket();
         app.mEffectSystem->EffectSystemFreeAll();
         board.mLevelTimeNs = 0;
-        auto* projectile = board.AddProjectile(321, 251, 0, 2, type);
+        auto* projectile = board.AddProjectile(321, 251, BoardDrawPlacement::BeforeBackdrop(), 2, type);
         Require(projectile->mX == 321 && projectile->mY == 251,
             "Production projectile birth did not synchronize pixel coordinates");
         if (type == ProjectileType::PROJECTILE_KERNEL)
@@ -1103,12 +1104,9 @@ inline void Projectiles(LawnApp& app, Board& board)
     board.mZombies.DataArrayFreeAll();
     board.RebuildZombieRowBucket();
     board.mLevelTimeNs = 0;
-    auto* portalShot = board.AddProjectile(360, 251, 0, 2, ProjectileType::PROJECTILE_PEA);
-    auto* entrance = board.mGridItems.DataArrayAlloc();
-    auto* exit = board.mGridItems.DataArrayAlloc();
-    entrance->mGridItemType = exit->mGridItemType = GridItemType::GRIDITEM_PORTAL_CIRCLE;
-    entrance->mGridX = 4; entrance->mGridY = 2;
-    exit->mGridX = 7; exit->mGridY = 3;
+    auto* portalShot = board.AddProjectile(360, 251, BoardDrawPlacement::BeforeBackdrop(), 2, ProjectileType::PROJECTILE_PEA);
+    auto* entrance = board.AddGridItem(GridItemType::GRIDITEM_PORTAL_CIRCLE, 4, 2);
+    auto* exit = board.AddGridItem(GridItemType::GRIDITEM_PORTAL_CIRCLE, 7, 3);
     const auto birth = portalShot->mCreationTimeNs;
     board.mChallenge->UpdatePortal(entrance);
     Require(portalShot->mRow == 3 && portalShot->mCreationTimeNs == birth,
@@ -1120,7 +1118,7 @@ inline void Projectiles(LawnApp& app, Board& board)
     portalShot->UpdateMotion();
     Require(portalShot->mPosX == float(double(teleportedX) + portalShot->mVelX),
         "Production portal failed to continue motion from its destination");
-    board.mGridItems.DataArrayFreeAll();
+    board.ClearGridItems();
     board.mProjectiles.DataArrayFreeAll();
     board.mLevelTimeNs = 0;
     auto* homingTarget = board.mZombies.DataArrayAlloc();
@@ -1137,7 +1135,7 @@ inline void Projectiles(LawnApp& app, Board& board)
     homingTarget->mBodyHealth = homingTarget->mBodyMaxHealth = 1000;
     homingTarget->mHasHead = true;
     board.RebuildZombieRowBucket();
-    auto* homing = board.AddProjectile(321, 251, 0, 2, ProjectileType::PROJECTILE_SPIKE);
+    auto* homing = board.AddProjectile(321, 251, BoardDrawPlacement::BeforeBackdrop(), 2, ProjectileType::PROJECTILE_SPIKE);
     homing->mMotionType = ProjectileMotion::MOTION_HOMING;
     homing->mVelX = 2;
     homing->mTargetZombieID = board.ZombieGetID(homingTarget);
@@ -1183,10 +1181,10 @@ inline void MagnetTransferOrigins(LawnApp& app, Board& board)
         {ZOMBIE_DIGGER, REANIM_DIGGER, ReanimTrackId::Zombie_digger_pickaxe,
             Sprite::REANIM_ZOMBIE_DIGGER_PICKAXE}
     };
-    auto* magnet = app.AddReanimation(0, 0, 0, REANIM_MAGNETSHROOM, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+    auto* magnet = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), REANIM_MAGNETSHROOM, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
     for (const auto& sample : cases)
     {
-        auto* body = app.AddReanimation(0, 0, 0, sample.animation, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+        auto* body = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), sample.animation, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
         for (const float scale : {0.5f, 1.0f, -1.3f})
         {
             auto plant = std::bit_cast<Plant>(std::array<std::byte, sizeof(Plant)>{});
@@ -1270,7 +1268,7 @@ inline void MagnetTransferOrigins(LawnApp& app, Board& board)
         std::abs(item.mPosY + PlantDrawHeightOffset(static_cast<std::int64_t>(board.mLevelTimeNs), &board, &plant,
             plant.mSeedType, plant.mPlantCol, plant.mRow) - ladderY) < 0.0001f,
         "Placed ladder jumped away from GridItem::DrawLadder's top-left on transfer");
-    board.mGridItems.DataArrayFree(ladder);
+    board.FreeGridItem(ladder);
     magnet->ReanimationDie();
     std::cerr << "PASS actual magnet equipment transfer: seven source tracks, scaled/mirrored poses, placed ladder\n";
 }
@@ -1300,7 +1298,7 @@ inline void MagnetAttraction(LawnApp& app, Board& board)
         }
     } restore{app, board, oldProfile, oldMute, oldCollected, oldLevelCoins};
     MagnetTransferOrigins(app, board);
-    auto* animation = app.AddReanimation(0, 0, 0, ReanimationType::REANIM_GOLD_MAGNET, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+    auto* animation = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_GOLD_MAGNET, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
     const auto run = [&](bool gold, int frequency, std::int64_t duration) {
         board.mLevelTimeNs=0;
         auto plant = std::bit_cast<Plant>(std::array<std::byte, sizeof(Plant)>{});
@@ -1386,7 +1384,7 @@ inline void PickupMotion(LawnApp& app, Board& board)
         int sun, collected, levelCoins;
         ~RestorePickup()
         {
-            board.mCoins.DataArrayFreeAll();
+            board.ClearCoins();
             app.mPlayerInfo = profile;
             app.mGameMode = mode;
             app.mCrazyDaveState = dave;
@@ -1396,7 +1394,7 @@ inline void PickupMotion(LawnApp& app, Board& board)
         }
     } restore{app, board, oldProfile, oldMode, oldDave, oldSun, oldCollected, oldLevelCoins};
     const auto make = [&](CoinType type) {
-        board.mCoins.DataArrayFreeAll();
+        board.ClearCoins();
         board.mSunMoney = 100;
         board.mCoinsCollected = 0;
         board.mLevelCoinsCollected = 0;

@@ -310,6 +310,19 @@ struct MacWindow::Impl {
     return NSTerminateCancel;
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication*)sender { (void)sender; return YES; }
+- (BOOL)applicationShouldHandleReopen:(NSApplication*)sender hasVisibleWindows:(BOOL)hasVisibleWindows
+{
+    (void)hasVisibleWindows;
+    if (!self.owner || !self.owner->Visible) return YES;
+    NSWindow* window = self.view.window;
+    if (!window) return YES;
+
+    // Finder and the Dock reopen this window in the running game process.
+    if (sender.hidden) [sender unhide:nil];
+    if (window.miniaturized) [window deminiaturize:nil];
+    [window makeKeyAndOrderFront:nil];
+    return NO;
+}
 - (void)geometryChanged
 {
     if (!self.owner) return;
@@ -481,9 +494,12 @@ void MacWindow::PumpEvents()
 void MacWindow::Show()
 {
     RequireMainThread();
-    [impl_->window makeKeyAndOrderFront:nil];
-    [NSApp activateIgnoringOtherApps:YES];
     Visible = true;
+    [impl_->window makeKeyAndOrderFront:nil];
+    if (@available(macOS 14.0, *))
+        [NSApp activate];
+    else
+        [NSApp activateIgnoringOtherApps:YES];
 }
 void MacWindow::SetTitle(const std::string& title)
 {

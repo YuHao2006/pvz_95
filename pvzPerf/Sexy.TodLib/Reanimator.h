@@ -1,4 +1,6 @@
 #pragma once
+#include <span>
+#include <vector>
 #include "misc/TimeCounter.h"
 #include "DataArray.h"
 #include "FilterEffect.h"
@@ -13,6 +15,7 @@
 //using namespace std;
 using namespace Sexy;
 
+struct BoardDrawPlacement;
 class Reanimation;
 class AttachEffect;
 class TodParticleSystem;
@@ -144,10 +147,14 @@ enum class ReanimTimeDomain : std::uint32_t
 class ReanimationHolder
 {
 public:
+    static constexpr unsigned Capacity = 1024;
     DataArray<Reanimation>          mReanimations;
     std::int64_t                    mVisualTimeNs = 0;
     std::int64_t                    mBattleTimeNs = 0;
-    std::array<ReanimTimeDomain, 1024> mTimeDomains{};
+    std::array<ReanimTimeDomain, Capacity> mTimeDomains{};
+
+private:
+    std::vector<std::uint16_t>       mBoardDrawSlots;
 
 public:
     ReanimationHolder() { ; }
@@ -155,7 +162,10 @@ public:
 
     void                            InitializeHolder();
     void                            DisposeHolder();
-    Reanimation*                    AllocReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType, std::int64_t nowNs, ReanimTimeDomain domain = ReanimTimeDomain::Visual);
+    std::span<const std::uint16_t>   BoardDrawSlots() const { return mBoardDrawSlots; }
+    void                            RefreshBoardDrawSlot(const Reanimation& theAnimation);
+    void                            RebuildBoardDrawSlots();
+    Reanimation*                    AllocReanimation(float theX, float theY, BoardDrawPlacement thePlacement, ReanimationType theReanimationType, std::int64_t nowNs, ReanimTimeDomain domain = ReanimTimeDomain::Visual);
     void                            BindAnimationTime(Reanimation& animation, ReanimTimeDomain domain, std::int64_t nowNs);
     void                            AdoptAnimationTime(Reanimation& animation, const Reanimation& parent, std::int64_t nowNs);
 };
@@ -252,6 +262,12 @@ void ReanimMarkAttachmentIdRefOwner(AttachmentID& theAttachmentID);
 static constexpr int kReanimActiveMaskCapacityBits = 256;
 static constexpr int kReanimActiveMaskWords = kReanimActiveMaskCapacityBits / 64;
 
+enum class ReanimationDrawPhase : std::uint8_t
+{
+    Boundary, Ground, ScreenForeground, PostFlight, ProjectileImpact,
+    LawnApproach, PlantForeground, ZombieForeground
+};
+
 class Reanimation
 {
 public:
@@ -277,7 +293,9 @@ public:
     int                             mLoopCount;
     ReanimationHolder*              mReanimationHolder;
     bool                            mIsAttachment;
-    int                             mRenderOrder;
+    ReanimationDrawPhase            mBoardDrawPhase;
+    std::uint8_t                    mBoardDrawRowOrScreenPass;
+    int                             mDrawPosition;
     Color                           mExtraAdditiveColor;
     bool                            mEnableExtraAdditiveDraw;
     Color                           mExtraOverlayColor;
@@ -307,6 +325,10 @@ public:
     // 掩码重建：按轨道字段现值精确重算两掩码（存档读回后 / 夹具直写字段后）
     void                            RebuildTrackActivityMasks();
 
+    void                            SetBoardDrawOrder(int theLegacyOrder);
+    void                            SetBoardDrawPlacement(BoardDrawPlacement thePlacement);
+    void                            SetAttachment(bool theAttached);
+    int                             LegacyPlacementOrder() const;
     void                            ReanimationInitialize(float theX, float theY, ReanimatorDefinition* theDefinition, std::int64_t nowNs);
     /*inline*/ void                 ReanimationInitializeType(float theX, float theY, ReanimationType theReanimType, std::int64_t nowNs);
     void                            ReanimationDie();

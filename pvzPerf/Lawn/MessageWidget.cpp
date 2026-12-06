@@ -256,8 +256,8 @@ void MessageWidget::LayoutReanimText()
 		// The advice owner supplies Board time; paused Visual time must not
 		// advance letters while the message deadline remains frozen.
 		// 创建文字的动画
-		Reanimation* aReanimText = mApp->AddReanimation(aCurPosX, aCurPosY, 0, mReanimType, static_cast<std::int64_t>(mApp->mBoard->mLevelTimeNs), ReanimTimeDomain::Battle);
-		aReanimText->mIsAttachment = true;
+		Reanimation* aReanimText = mApp->AddReanimation(aCurPosX, aCurPosY, BoardDrawPlacement::BeforeBackdrop(), mReanimType, static_cast<std::int64_t>(mApp->mBoard->mLevelTimeNs), ReanimTimeDomain::Battle);
+		aReanimText->SetAttachment(true);
 		aReanimText->PlayReanim(ReanimTrackId::anim_enter, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0.0f, 0.0f);
 		mTextReanimID[aPos] = mApp->ReanimationGetID(aReanimText);
 

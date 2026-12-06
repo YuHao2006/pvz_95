@@ -84,6 +84,70 @@ inline void CheckStepCueEvents(LawnApp& app)
         std::cout<<"PASS real huge-wave night cues intervalNs="<<step<<'\n';
     }
 
+    app.mGameMode=GAMEMODE_ADVENTURE;
+    app.mGameScene=SCENE_PLAYING;
+    {
+        Board board(&app);
+        board.mLevel=35;
+        board.mBackground=BACKGROUND_2_NIGHT;
+        board.mNumWaves=2;
+        board.mCurrentWave=0;
+        for(auto& wave:board.mZombiesInWave)
+            for(auto& type:wave)type=ZOMBIE_INVALID;
+        board.mZombiesInWave[0][0]=ZOMBIE_NORMAL;
+        board.mLevelTimeNs=8'000'000'000ULL;
+        board.mNextZombieWaveTimeNs=7'500'000'000;
+        board.mHugeWaveCountDown=1;
+        const auto save=(std::filesystem::current_path()/"adventure-4-5-wave.dat64").string();
+        require(LawnSaveGame(&board,save),"Could not write the 4-5 resume fixture");
+        board.mLevel=profile.mLevel;
+        require(LawnLoadGame(&board,save)&&board.mLevel==35&&profile.mLevel==8,
+            "4-5 resume fixture did not restore the board independently of the profile");
+        Sexy::ApplySimulationStep(10'000'000ULL);
+        board.UpdateZombieSpawning();
+        require(board.mCurrentWave==0&&board.mZombies.mSize==0,
+            "Resumed 4-5 consumed a saved wave countdown");
+        std::filesystem::remove(save);
+    }
+    app.mBoard=nullptr;
+    app.mEffectSystem->ProcessDeleteQueue();
+    std::cout<<"PASS resumed Adventure 4-5 suppresses scheduled waves\n";
+
+    {
+        Board board(&app);
+        board.mLevel=8;
+        board.mBackground=BACKGROUND_1_DAY;
+        board.mNumWaves=20;
+        constexpr int row=2;
+        auto* plant=board.NewPlant(4,row,SEED_TALLNUT,SEED_NONE);
+        require(plant,"Could not create the Tall-nut fixture");
+        std::array<Zombie*,4> newspapers{};
+        for(auto& zombie:newspapers) {
+            zombie=board.AddZombieInRow(ZOMBIE_NEWSPAPER,row,0);
+            require(zombie,"Could not create the Newspaper Zombie fixture");
+        }
+        const auto bite=[&](Zombie& zombie) { zombie.EatPlant(0,0,0,plant); };
+        plant->mPlantHealth=307;
+        for(auto* zombie:newspapers)
+            bite(*zombie);
+        require(plant->mSeedType==SEED_SQUASH&&plant->mState==STATE_NOTREADY&&
+            plant->mPlantHealth==275&&!plant->mDead,
+            "Stacked Newspaper bites disagreed with the original idle Squash path");
+        for(auto state:{STATE_SQUASH_LOOK,STATE_SQUASH_PRE_LAUNCH}) {
+            plant->mState=state;
+            bite(*newspapers.back());
+            require(plant->mPlantHealth==275&&!plant->mDead,
+                "A Newspaper bite damaged the converted Squash after its attack had started");
+        }
+        plant->mState=STATE_NOTREADY;
+        plant->mPlantHealth=3;
+        bite(*newspapers.back());
+        require(plant->mDead,"The converted idle Squash no longer uses the ordinary death check");
+    }
+    app.mBoard=nullptr;
+    app.mEffectSystem->ProcessDeleteQueue();
+    std::cout<<"PASS stacked Newspaper bites across Tall-nut conversion states\n";
+
     app.mGameScene=SCENE_CREDIT;
     clocks.mVisualTimeNs=clocks.mBattleTimeNs=0;
     {

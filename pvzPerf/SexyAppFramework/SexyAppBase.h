@@ -20,6 +20,7 @@
 #include <memory>
 #include <array>
 #include <exception>
+#include <deque>
 #if defined(_WIN32)
 #include "platform/windows/HdrPolicy.h"
 #elif defined(__APPLE__)
@@ -61,12 +62,12 @@ public:
 };
 
 
-typedef std::list<WidgetSafeDeleteInfo> WidgetSafeDeleteList;
+typedef std::vector<WidgetSafeDeleteInfo> WidgetSafeDeleteList;
 typedef std::set<Image*> GpuImageSet;
 typedef std::map<int, Dialog*> DialogMap;
-typedef std::list<Dialog*> DialogList;
+typedef std::vector<Dialog*> DialogList;
 #ifdef _WIN32
-typedef std::list<MSG> WindowsMessageList;
+typedef std::deque<MSG> WindowsMessageList;
 #endif
 typedef std::vector<std::string> StringVector;
 //typedef std::basic_string<TCHAR> tstring; // string of TCHARs
@@ -257,9 +258,9 @@ public:
 #ifdef _WIN32
 	WindowsMessageList		mDeferredMessages;
 #elif defined(__APPLE__)
-	std::list<MacWindowEvent> mDeferredMessages;
+	std::deque<MacWindowEvent> mDeferredMessages;
 #else
-	std::list<NativeWindowEvent> mDeferredMessages;
+	std::deque<NativeWindowEvent> mDeferredMessages;
 #endif
 	bool					mNoDefer;	
 	bool					mFullScreenPageFlip;	
@@ -365,7 +366,7 @@ public:
 	int						mCurHandleNum;
 
 	typedef std::pair<std::string, std::uint32_t> DemoMarker;
-	typedef std::list<DemoMarker> DemoMarkerList;
+	typedef std::vector<DemoMarker> DemoMarkerList;
 	DemoMarkerList			mDemoMarkerList;
 
 	bool					mDebugKeysEnabled;

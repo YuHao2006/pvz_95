@@ -26,6 +26,7 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
         def compatibility = providers.gradleProperty('pvzVulkanCompatibility').getOrElse('false')
         buildConfigField 'boolean', 'VULKAN_COMPATIBILITY', compatibility
         buildConfigField 'boolean', 'HIGH_RESOLUTION', providers.gradleProperty('pvzHighResolution').getOrElse('false')
+        buildConfigField 'boolean', 'BUNDLED_PAK', providers.gradleProperty('pvzBundledPak').getOrElse('false')
         versionCode 41
         def publicRelease = providers.gradleProperty('pvzPublicRelease').getOrElse('false').toBoolean()
         versionName '1.0.1'

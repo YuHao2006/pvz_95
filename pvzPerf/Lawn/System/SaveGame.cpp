@@ -1247,6 +1247,11 @@ static bool LoadDat64FromBuffer(Board* theBoard, Buffer& aFileBuffer, const std:
     theBoard->mPoolIntroVisual = false;
 	theBoard->RebuildPlantCellBucket();  // 格桶为派生索引不进存档，装载验收后重建
 	theBoard->RebuildZombieRowBucket();  // 行段桶同款：整池镜像装载不走初始化尾
+    theBoard->RebuildProjectileDrawOrder();
+    theBoard->RebuildCoinDrawOrder();
+    theBoard->mApp->mEffectSystem->mParticleHolder->RebuildBoardDrawSlots();
+    theBoard->mApp->mEffectSystem->mReanimationHolder->RebuildBoardDrawSlots();
+    theBoard->RebuildGridItemCells();
 	// 关卡放行门（与 LawnApp::StartPlaying 同语义，2026-10-09 用户规格
 	// "加载界面卡住不放行，首绘路径不得存在"）：存档恢复是另一条进玩游
 	// 路径（Continue 继承局不经 StartPlaying），棋盘相关新加载图必须

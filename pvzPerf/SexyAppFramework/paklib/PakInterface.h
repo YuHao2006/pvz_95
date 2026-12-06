@@ -1,6 +1,6 @@
 #pragma once
 #include <map>
-#include <list>
+#include <deque>
 #include <string>
 
 #include "Common.h"
@@ -63,7 +63,7 @@ public:
 	void*					mDataPtr;				//+0x8：资源包中的所有数据
 };
 
-typedef std::list<PakCollection> PakCollectionList;
+typedef std::deque<PakCollection> PakCollectionList;
 
 struct PFILE
 {
@@ -106,7 +106,7 @@ public:
 class PakInterface : public PakInterfaceBase
 {
 public:
-	PakCollectionList		mPakCollectionList;		//+0x4：通过 AddPakFile() 添加的各个资源包的内存映射文件数据的链表
+	PakCollectionList		mPakCollectionList;		// PakRecord retains pointers to these entries.
 	PakRecordMap			mPakRecordMap;			//+0x10：所有已添加的资源包中的所有资源文件的、从文件名到文件数据的映射容器
 
 public:

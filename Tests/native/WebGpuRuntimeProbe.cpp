@@ -1,5 +1,6 @@
 // Standalone browser probe linked to the actual WebGPU backend, never the game target.
 #include "graphics/webgpu/WebGPURenderer.h"
+#include "graphics/GpuTexturedQuad.h"
 #include "platform/NativeWindow.h"
 #include <array>
 #include <cmath>
@@ -65,6 +66,26 @@ int main()
         const unsigned int red = 0xffff0000, blue = 0xff0000ff;
         auto *r = renderer.CreateTexture(1, 1, &red, 4);
         auto *b = renderer.CreateTexture(1, 1, &blue, 4);
+        auto* directTarget = renderer.CreateRenderImage(8, 8);
+        renderer.SetRenderImage(directTarget);
+        Check(renderer.BeginScene(), "begin direct quad probe");
+        const Sexy::SexyVector2 corners[4]{{0,0},{0,8},{8,0},{8,8}};
+        const Sexy::GpuTexturedQuad tinted{corners, 0, 0, 1, 1, 0xff80ffff, 0, 0};
+        renderer.SubmitTexturedQuad(tinted, r, Sexy::GpuBlend::Opaque, nullptr);
+        const Sexy::GpuClip clip{2, 2, 3, 3};
+        const Sexy::GpuTexturedQuad overlay{corners, 0, 0, 1, 1, 0xffffffff, 0, 0};
+        renderer.SubmitTexturedQuad(overlay, b, Sexy::GpuBlend::Opaque, &clip);
+        const Sexy::SexyVector2 shifted[4]{{1,0},{1,8},{9,0},{9,8}};
+        const Sexy::GpuTexturedQuad copied{shifted, 0, 0, 1, 1, 0xffffffff, 0, 0};
+        renderer.SubmitTexturedQuad(copied, directTarget, Sexy::GpuBlend::Opaque, nullptr);
+        renderer.EndSceneAndPresent();
+        renderer.SetRenderImage(nullptr);
+        const auto directPixels = renderer.ReadTextureFloats(directTarget);
+        const auto offset = 4 * (2 * 8 + 3);
+        Check(std::abs(directPixels[0] - 128.0f / 255.0f) < .002f &&
+              directPixels[offset] < .002f && directPixels[offset + 2] > .998f,
+              "direct quad tint, scissor and render-target feedback");
+        renderer.DestroyTexture(directTarget);
         renderer.SetRenderImage(target);
         Check(renderer.BeginScene(), "begin generated image");
         renderer.SubmitQuads(Quad(r, 8, 8, .5f), r, false, false, Sexy::GpuBlend::Normal);
@@ -175,7 +196,7 @@ int main()
             {
                 Module.pvzGpuProbe = {};
                 Module.pvzGpuProbe.ok = true;
-                Module.pvzGpuProbe.checks = 11;
+                Module.pvzGpuProbe.checks = 12;
                 Module.pvzGpuProbe.dualSource = !!$0;
                 Module.pvzGpuProbe.framesInFlight = 2;
             },

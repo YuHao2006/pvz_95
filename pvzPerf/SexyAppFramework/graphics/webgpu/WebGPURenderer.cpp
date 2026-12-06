@@ -1,4 +1,5 @@
 #include "WebGPURenderer.h"
+#include "graphics/GpuTexturedQuad.h"
 #include "graphics/WebTextureUpload.h"
 #include "WebGPUShaders.h"
 #include "graphics/FontWeights.h"
@@ -350,27 +351,32 @@ struct WebGPURenderer::Impl
         Submit(context.queue, encoder);
         return copy;
     }
-    void Draw(std::span<const GpuVertex> input, GpuBlend blend, const GpuClip *requested, bool coverage, bool quads)
+    template<bool DirectQuad = false>
+    void Draw(std::span<const GpuVertex> input, GpuBlend blend, const GpuClip *requested, bool coverage, bool quads,
+              const GpuTexturedQuad* quad = nullptr, WebGPUTexture* source = nullptr)
     {
         const unsigned int primitive = quads ? 4 : 3;
-        if (!open || input.size() % primitive)
+        const size_t inputCount = DirectQuad ? 4 : input.size();
+        if (!open || inputCount % primitive)
             throw std::logic_error("WebGPU draw needs an open scene and complete primitives");
         auto *target = selected ? selected : scene;
         GpuClip clip = requested ? *requested : GpuClip{0, 0, target->drawingWidth, target->drawingHeight};
-        const long long right =
-            std::min<long long>(target->drawingWidth, static_cast<long long>(clip.x) + std::max(0, clip.width));
-        const long long bottom =
-            std::min<long long>(target->drawingHeight, static_cast<long long>(clip.y) + std::max(0, clip.height));
-        clip.x = std::max(0, clip.x);
-        clip.y = std::max(0, clip.y);
-        clip.width = static_cast<int>(std::max(0LL, right - clip.x));
-        clip.height = static_cast<int>(std::max(0LL, bottom - clip.y));
+        if (requested) {
+            const long long right =
+                std::min<long long>(target->drawingWidth, static_cast<long long>(clip.x) + std::max(0, clip.width));
+            const long long bottom =
+                std::min<long long>(target->drawingHeight, static_cast<long long>(clip.y) + std::max(0, clip.height));
+            clip.x = std::max(0, clip.x);
+            clip.y = std::max(0, clip.y);
+            clip.width = static_cast<int>(std::max(0LL, right - clip.x));
+            clip.height = static_cast<int>(std::max(0LL, bottom - clip.y));
+        }
         if (!clip.width || !clip.height)
             return;
         if (target == scene) {
             const auto x = [&](int edge){ return int(int64_t(edge)*target->width/target->drawingWidth); };
             const auto y = [&](int edge){ return int(int64_t(edge)*target->height/target->drawingHeight); };
-            clip = {x(clip.x),y(clip.y),x(int(right))-x(clip.x),y(int(bottom))-y(clip.y)};
+            clip = {x(clip.x),y(clip.y),x(clip.x + clip.width)-x(clip.x),y(clip.y + clip.height)-y(clip.y)};
         } else {
             clip.x *= target->pixelScale;
             clip.y *= target->pixelScale;
@@ -378,12 +384,12 @@ struct WebGPURenderer::Impl
             clip.height *= target->pixelScale;
         }
         WebGPUTexture *feedback = nullptr;
-        for (size_t first = 0; first < input.size();)
+        for (size_t first = 0; first < inputCount;)
         {
-            const auto sourceFlags = input[first].slot;
+            const auto sourceFlags = DirectQuad ? WebGPURenderer::SlotOf(source) | quad->samplingFlags : input[first].slot;
             auto flags = sourceFlags;
-            const unsigned int sampler = coverage ? 0U : input[first].sampler;
-            auto *texture = slots[flags & 4095U];
+            const unsigned int sampler = coverage ? 0U : (DirectQuad ? quad->sampler : input[first].sampler);
+            auto *texture = DirectQuad ? source : slots[flags & 4095U];
             if (!texture)
                 throw std::logic_error("Unbound WebGPU texture slot");
             if (texture == target)
@@ -393,8 +399,9 @@ struct WebGPURenderer::Impl
                 texture = feedback;
             }
             size_t end = first + primitive;
-            while (end < input.size() && input[end].slot == sourceFlags && input[end].sampler == input[first].sampler)
-                end += primitive;
+            if constexpr (!DirectQuad)
+                while (end < inputCount && input[end].slot == sourceFlags && input[end].sampler == input[first].sampler)
+                    end += primitive;
             const bool sprite = !coverage && !target->render && (flags & 0xf8000000U) == 0;
             const bool mixed = context.dualSource && sprite && blend != GpuBlend::Opaque;
             const unsigned int shader = coverage ? 3U : mixed ? 2U : static_cast<unsigned int>(sprite);
@@ -411,21 +418,26 @@ struct WebGPURenderer::Impl
                 }
                 const unsigned int count = static_cast<unsigned>(std::min<size_t>(end - first, room));
                 const unsigned int base = static_cast<unsigned>(vertices.size());
-                vertices.insert(vertices.end(), input.begin() + first, input.begin() + first + count);
-                if (flags != sourceFlags || sampler != input[first].sampler) {
-                    for (unsigned int i = base; i < base + count; i += primitive) {
-                        vertices[i].slot = flags;
-                        vertices[i].sampler = sampler;
-                        if (quads) {
-                            vertices[i + 2].slot = flags;
-                            vertices[i + 2].sampler = sampler;
+                if constexpr (DirectQuad) {
+                    WriteTexturedQuad(*quad, requested != nullptr, flags,
+                        [&](const GpuVertex& vertex) { vertices.push_back(vertex); });
+                } else {
+                    vertices.insert(vertices.end(), input.begin() + first, input.begin() + first + count);
+                    if (flags != sourceFlags || sampler != input[first].sampler) {
+                        for (unsigned int i = base; i < base + count; i += primitive) {
+                            vertices[i].slot = flags;
+                            vertices[i].sampler = sampler;
+                            if (quads) {
+                                vertices[i + 2].slot = flags;
+                                vertices[i + 2].sampler = sampler;
+                            }
                         }
-                    }
-                } else if (quads) {
-                    // WebGPU's flat attributes use the first vertex of each indexed triangle.
-                    for (unsigned int i = base + 2; i < base + count; i += primitive) {
-                        vertices[i].slot = flags;
-                        vertices[i].sampler = sampler;
+                    } else if (quads) {
+                        // WebGPU's flat attributes use the first vertex of each indexed triangle.
+                        for (unsigned int i = base + 2; i < base + count; i += primitive) {
+                            vertices[i].slot = flags;
+                            vertices[i].sampler = sampler;
+                        }
                     }
                 }
                 if (!batches.empty())
@@ -1022,6 +1034,11 @@ void WebGPURenderer::SubmitQuads(std::span<const GpuVertex> v, WebGPUTexture *, 
                                  const GpuClip *c)
 {
     impl_->Draw(v, b, c, false, true);
+}
+void WebGPURenderer::SubmitTexturedQuad(const GpuTexturedQuad& quad, WebGPUTexture* texture,
+                                      GpuBlend blend, const GpuClip* clip)
+{
+    impl_->Draw<true>({}, blend, clip, false, true, &quad, texture);
 }
 void WebGPURenderer::SubmitCoverageTriangles(std::span<const GpuVertex> v, WebGPUTexture *, GpuBlend b,
                                              const GpuClip *c)

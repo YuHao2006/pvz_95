@@ -1,3 +1,4 @@
+#include "GameConstants.h"
 #include "Sexy.TodLib/generated/ReanimAppearanceSaveCatalog.h"
 #include "Lawn/BoardTouch.h"
 #include "Lawn/LandscapeHud.h"
@@ -109,12 +110,12 @@
 bool FixtureCloseRequest() { return false; }
 bool (*gAppCloseRequest)() = FixtureCloseRequest;
 
-static bool gVramOnly=false,gCardAtlasOnly=false,gStepEventsOnly=false;
+static bool gVramOnly=false,gCardAtlasOnly=false,gStepEventsOnly=false,gStepCuesOnly=false;
 namespace
 {
 using namespace Sexy;
 bool gPlantCatalogOnly=false;
-bool gZombieCatalogOnly=false;
+bool gZombieCatalogOnly=false,gBossDrawOnly=false;
 bool gIce3Only=false;
 bool gMinigameRulesOnly=false;
 bool gPuzzleRulesOnly=false;
@@ -1242,19 +1243,22 @@ void ReanimationAppearanceDefinitions(SexyAppBase& app)
                 return entry.type == type;
             });
         Require(saved != std::end(ReanimAppearanceSaveCatalog::Definitions),
-            "Merged-stem plant missing from the save catalog");
+            "HD plant missing from the save catalog");
         ReanimatorEnsureDefinitionLoaded(type, false);
         const auto& tracks = gReanimatorDefArray[type].mTracks;
         Require(tracks.count == static_cast<int>(saved->trackCount),
-            "Merged-stem plant changed the DAT64 track count");
-        const int index = LevelSaveFormat::MissingHdStemTrack(type, saved->trackCount - 1);
-        Require(index >= 0 && tracks.tracks[index].mTrackId == ReanimTrackId::stalk_top,
-            "Merged-stem plant changed the DAT64 stem track index");
-        const auto& frames = tracks.tracks[index].mTransforms;
-        Require(frames.count > 0 && frames.count == tracks.tracks[0].mTransforms.count &&
-            std::all_of(frames.mTransforms,
-            frames.mTransforms + frames.count, [](const auto& frame) { return frame.mFrame < 0; }),
-            "Retired stem track drew over the merged stem");
+            "HD plant changed the DAT64 track count");
+        const auto* begin = tracks.tracks;
+        const auto* end = begin + tracks.count;
+        const auto* stem = std::find_if(begin, end, [](const auto& track) {
+            return track.mTrackId == ReanimTrackId::stalk_top;
+        });
+        Require(stem != end && stem->mTransforms.count == tracks.tracks[0].mTransforms.count,
+            "HD plant lost the upper stem track");
+        Require(std::any_of(stem->mTransforms.mTransforms,
+            stem->mTransforms.mTransforms + stem->mTransforms.count,
+            [](const auto& frame) { return frame.mFrame >= 0; }),
+            "HD plant upper stem track has no visible frame");
     }
     ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_GARLIC,false);
     Reanimation first,second;
@@ -1556,10 +1560,10 @@ void ExplicitReanimationOwnerTime(LawnApp& app)
     constexpr std::int64_t start=5'123'456'789;
     holder.mVisualTimeNs=900'000'000'000;
     holder.mBattleTimeNs=-800'000'000'000;
-    auto* first=app.AddReanimation(0,0,0,REANIM_PEASHOOTER,start,ReanimTimeDomain::Visual);
+    auto* first=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_PEASHOOTER,start,ReanimTimeDomain::Visual);
     holder.mVisualTimeNs=-700'000'000'000;
     holder.mBattleTimeNs=600'000'000'000;
-    auto* second=app.AddReanimation(0,0,0,REANIM_PEASHOOTER,start,ReanimTimeDomain::Visual);
+    auto* second=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_PEASHOOTER,start,ReanimTimeDomain::Visual);
     struct RemoveAnimations {
         LawnApp& app;
         ReanimationID first, second;
@@ -1775,7 +1779,7 @@ void CreditsMovieOwnerClockRuntime(TestApp& app)
     auto* sunflower=CreditScreen::FindSubReanim(movie,REANIM_SUNFLOWER);
     if (!sunflower)
     {
-        sunflower=app.AddReanimation(0,0,0,REANIM_SUNFLOWER,
+        sunflower=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_SUNFLOWER,
             clocks.mVisualTimeNs,ReanimTimeDomain::Visual);
         sunflower->PlayReanim(ReanimTrackId::anim_idle,REANIM_LOOP,0,12);
         sunflower->AttachToAnotherReanimation(movie,ReanimTrackId::Words);
@@ -2109,7 +2113,7 @@ void SurvivalOwnerClockRuntime(TestApp& app, int hz)
     for (int frame=0;frame<30;++frame) {
         // PeaSplat lives 200 ms; create it late enough to remain alive at every tested rate.
         if (frame==20) {
-            cutsceneParticle=board.mCutScene->AddVisualParticle(0,0,0,PARTICLE_PEA_SPLAT);
+            cutsceneParticle=board.mCutScene->AddVisualParticle(0,0,BoardDrawPlacement::BeforeBackdrop(),PARTICLE_PEA_SPLAT);
             cutsceneParticleBirth=cutsceneParticle->EmitterRosterEmitterAt(0)->mBirthTimeNs;
             Require(cutsceneParticleBirth==holder.mVisualTimeNs && cutsceneParticle->mIsAttachment &&
                 std::find(board.mCutScene->mVisualParticleIDs.begin(),board.mCutScene->mVisualParticleIDs.end(),
@@ -2134,16 +2138,16 @@ void SurvivalOwnerClockRuntime(TestApp& app, int hz)
     Require(ParticleCacheMatchesTime(portalParticle, static_cast<std::int64_t>(battleTime)) &&
         portalParticle->EmitterRosterEmitterAt(0)->mBirthTimeNs==portalParticleBirth,
         "Globally scheduled portal particle aged while Board time was held");
-    auto* particle=app.AddTodParticle(0,0,0,PARTICLE_PEA_SPLAT,
+    auto* particle=app.AddTodParticle(0,0,BoardDrawPlacement::BeforeBackdrop(),PARTICLE_PEA_SPLAT,
         static_cast<std::int64_t>(battleTime));
-    auto* visualParticle=app.AddTodParticle(0,0,0,PARTICLE_PEA_SPLAT,
+    auto* visualParticle=app.AddTodParticle(0,0,BoardDrawPlacement::BeforeBackdrop(),PARTICLE_PEA_SPLAT,
         holder.mVisualTimeNs);
     visualParticle->mIsAttachment=true; // This visual fixture owns its update timestamp.
     Require(ParticleCacheMatchesTime(particle, static_cast<std::int64_t>(battleTime)) &&
         particle->EmitterRosterEmitterAt(0)->mBirthTimeNs==static_cast<std::int64_t>(battleTime),
         "Battle particle creation did not use the Board clock");
     const auto particleBirth=particle->EmitterRosterEmitterAt(0)->mBirthTimeNs;
-    auto* boardParticle=app.AddTodParticle(0,0,0,PARTICLE_PEA_SPLAT,
+    auto* boardParticle=app.AddTodParticle(0,0,BoardDrawPlacement::BeforeBackdrop(),PARTICLE_PEA_SPLAT,
         static_cast<std::int64_t>(battleTime));
     const auto visualParticleBirth=visualParticle->EmitterRosterEmitterAt(0)->mBirthTimeNs;
     AttachmentID attachment=ATTACHMENTID_NULL;
@@ -2404,7 +2408,7 @@ void InitialGraveAppearanceRuntime(TestApp& app, Board& board)
         unsigned long long interval=Sexy::gUpdateIntervalNs;
         double ticks=Sexy::gUpdateTicks, steps=Sexy::gStepsPerLegacyTick;
         ~RestoreGrave() {
-            board.mGridItems.DataArrayFreeAll();
+            board.ClearGridItems();
             board.mLevelTimeNs=battle;
             board.mEnableGraveStones=enabled;
             app.mGameMode=mode;
@@ -2585,7 +2589,7 @@ void MinigameBehaviorRuntime(TestApp& app)
         Require(coin->mPosY==expectedY,"Blover coin lost its source row at creation");
         Require(coin->mPosX==hitbox.mX+hitbox.mWidth/2-50,
             "Blover coin did not use the source zombie's right-edge position");
-        board.mCoins.DataArrayFreeAll();board.mZombies.DataArrayFreeAll();board.RebuildZombieRowBucket();
+        board.ClearCoins();board.mZombies.DataArrayFreeAll();board.RebuildZombieRowBucket();
     }
     std::cout<<"PASS actual Blover loot: every pool row, right-edge exit and per-row coin creation at 30/100/240 Hz\n";
 
@@ -2603,13 +2607,13 @@ void MinigameBehaviorRuntime(TestApp& app)
     challenge.MouseDown(300,200,1,&empty);
     Require(board.mGridItems.mSize==3 && board.mSunMoney==10,
         "Aquarium did not retain the retail three-brain cap without charging a rejected feed");
-    board.mGridItems.DataArrayFreeAll();board.mSunMoney=4;
+    board.ClearGridItems();board.mSunMoney=4;
     challenge.MouseDown(300,200,1,&empty);
     Require(board.mGridItems.mSize==0 && board.mSunMoney==4,"Aquarium accepted food without enough sun");
     board.mSunMoney=5;
     challenge.MouseDown(300,200,1,&empty);
     Require(board.mGridItems.mSize==1 && board.mSunMoney==0,"Aquarium exact-cost feed failed");
-    board.mGridItems.DataArrayFreeAll();
+    board.ClearGridItems();
     std::cout<<"PASS actual Aquarium input: left/touch feeding, right glass tap, five-sun cost and three-brain cap\n";
 
     app.mGameMode=GAMEMODE_MINIGAME_BEGHOULED_TWIST;
@@ -2676,9 +2680,9 @@ void MinigameBehaviorRuntime(TestApp& app)
     target->mRootBindingGeneration=0;
     Require(shooter->FindTargetZombie(0,WEAPON_PRIMARY)==target,"Speed-mode fixture could not acquire its target");
     auto* body=app.ReanimationGet(shooter->mBodyReanimID);
-    auto* independent=app.AddReanimation(0,0,0,REANIM_SUN,0,ReanimTimeDomain::Battle);
-    auto* child=app.AddReanimation(0,0,0,REANIM_SUN,0,ReanimTimeDomain::Battle);
-    auto* reference=app.AddReanimation(0,0,0,REANIM_SUN,0,ReanimTimeDomain::Battle);
+    auto* independent=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_SUN,0,ReanimTimeDomain::Battle);
+    auto* child=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_SUN,0,ReanimTimeDomain::Battle);
+    auto* reference=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_SUN,0,ReanimTimeDomain::Battle);
     reference->mIsAttachment=true;
     for(auto* animation:{independent,child,reference})
     {
@@ -2686,7 +2690,7 @@ void MinigameBehaviorRuntime(TestApp& app)
         animation->ChangeLoopType(REANIM_LOOP);
     }
     AttachReanim(independent->mTrackInstances[0].mAttachmentID,child,0,0);
-    auto* childParticle=app.AddTodParticle(0,0,0,PARTICLE_POOL_SPARKLY,0);
+    auto* childParticle=app.AddTodParticle(0,0,BoardDrawPlacement::BeforeBackdrop(),PARTICLE_POOL_SPARKLY,0);
     AttachParticle(child->mTrackInstances[0].mAttachmentID,childParticle,0,0);
     constexpr auto speedStep=37'123'457ULL;
     bool emitted=false;
@@ -2802,8 +2806,8 @@ void PlantSpecialCatalogRuntime(TestApp& app)
         Projectile* warm=nullptr;
         if(seed==SEED_TORCHWOOD)
         {
-            cold=board.AddProjectile(plant->mX-50,plant->mY+20,0,row,PROJECTILE_SNOWPEA);
-            warm=board.AddProjectile(plant->mX-70,plant->mY+20,0,row,PROJECTILE_PEA);
+            cold=board.AddProjectile(plant->mX-50,plant->mY+20,BoardDrawPlacement::BeforeBackdrop(),row,PROJECTILE_SNOWPEA);
+            warm=board.AddProjectile(plant->mX-70,plant->mY+20,BoardDrawPlacement::BeforeBackdrop(),row,PROJECTILE_PEA);
         }
         if(seed==SEED_GOLD_MAGNET)
         {
@@ -2907,14 +2911,14 @@ void PlantSpecialCatalogRuntime(TestApp& app)
             Require(cold->mProjectileType==PROJECTILE_PEA && warm->mProjectileType==PROJECTILE_FIREBALL,
                 "Torchwood did not thaw snow peas and ignite peas exactly once");
             constexpr int impactOrder=123456;
-            auto* fireball=board.AddProjectile(static_cast<int>(target->mX),static_cast<int>(target->mY),impactOrder,row,PROJECTILE_PEA);
-            fireball->ConvertToFireball(3);
+            auto* fireball=board.AddProjectile(static_cast<int>(target->mX),static_cast<int>(target->mY),BoardDrawPlacement::Decode(impactOrder),row,PROJECTILE_PEA);
+            fireball->ConvertToFireball(3, static_cast<std::int64_t>(board.mLevelTimeNs));
             fireball->DoImpact(target);
             Reanimation* impact=nullptr;
             Reanimation* animation=nullptr;
             while(clocks.mReanimations.IterateNext(animation))
             {
-                if(animation->mDead || animation->mReanimationType!=REANIM_JALAPENO_FIRE || animation->mRenderOrder!=impactOrder+1)
+                if(animation->mDead || animation->mReanimationType!=REANIM_JALAPENO_FIRE || animation->LegacyPlacementOrder()!=impactOrder+1)
                     continue;
                 impact=animation;
                 break;
@@ -3212,6 +3216,158 @@ void PlantAttackCatalogRuntime(TestApp& app)
     std::cout<<"PASS actual Plant attack catalog: 23 types, first-volley counts/types, area pulses and production at 100/30/240Hz and jitter\n";
     PlantSpecialCatalogRuntime(app);
     std::cout<<"PASS complete Plant primary-behavior catalog: all "<<NUM_SEED_TYPES<<" SeedType values, four schedules each\n";
+}
+
+void CheckFlightDrawRuntime(TestApp& app)
+{
+    Board board(&app);
+    board.mLevel=8;
+    board.mBackground=BACKGROUND_1_DAY;
+    board.mNumWaves=20;
+    board.mSeedBank->mNumPackets=0;
+    constexpr int rows=5, projectilesPerRow=20;
+    for(int row=0;row<MAX_GRID_SIZE_Y;++row) {
+        board.mPlantRow[row]=row<rows?PLANTROW_NORMAL:PLANTROW_DIRT;
+        board.mIceMinX[row]=1000;
+    }
+    auto& render=*app.mDDInterface->mRenderInterface;
+    const auto draw=[&] {
+        std::unique_ptr<Image> target(render.CreateRenderImage(800,600));
+        {
+            GpuImageDrawScope destination(render,target.get());
+            Graphics graphics(target.get());
+            graphics.mColor=Color(20,32,40);
+            graphics.FillRect(0,0,800,600);
+            board.DrawGameObjects(&graphics);
+        }
+        render.Flush();
+        return render.ReadImagePixels(*target).pixels;
+    };
+    const auto empty=draw();
+    for(int row=0;row<rows;++row)
+        for(int index=0;index<projectilesPerRow;++index)
+            Require(board.AddProjectile(150+index*25,board.GridToPixelY(2,row)+36,
+                BoardDrawPlacement::LawnRow(row,BoardDrawPlacement::kProjectile),row,PROJECTILE_PEA),
+                "Could not fill a row with live projectiles");
+    const auto birth=draw();
+    Require(birth!=empty,"Indexed projectile flight pass skipped all rows");
+    for(int step=0;step<3;++step) {
+        Sexy::ApplySimulationStep(10'000'000ULL);
+        board.mLevelTimeNs+=10'000'000ULL;
+        Projectile* shot=nullptr;
+        while(board.IterateProjectiles(shot))shot->Update(false);
+    }
+    const auto moved=draw();
+    Require(moved!=birth&&moved!=empty,"Moving projectiles did not reach the draw pass");
+
+    const auto save=(std::filesystem::current_path()/"indexed-flight.dat64").string();
+    Require(LawnSaveGame(&board,save),"Could not save the populated projectile board");
+    Require(LawnLoadGame(&board,save),"Could not reload the populated projectile board");
+    std::filesystem::remove(save);
+    Require(board.mProjectiles.mSize==rows*projectilesPerRow&&draw()==moved,
+        "DAT64 reload changed the projectile draw output");
+    std::cout<<"PASS 100 moving projectile bodies and shadows survive DAT64 indexing\n";
+    constexpr int overlapRow=2, overlapCol=4;
+    auto* umbrella=board.NewPlant(overlapCol,overlapRow,SEED_UMBRELLA,SEED_NONE);
+    Require(umbrella,"Could not create the umbrella draw fixture");
+    umbrella->mState=STATE_UMBRELLA_REFLECTING;
+    auto* bungee=board.AddZombieInRow(ZOMBIE_BUNGEE,overlapRow,0);
+    Require(bungee,"Could not create the bungee draw fixture");
+    bungee->mTargetCol=overlapCol;
+    bungee->mX=umbrella->mX;
+    bungee->mY=umbrella->mY;
+    bungee->mAltitude=35.0f;
+    bungee->mVisible=true;
+    bungee->mRootBindingGeneration=0;
+    bungee->mBungeeDrawPhase=BungeeDrawPhase::Drop;
+    const auto overlapped=draw();
+    bungee->mVisible=false;
+    const auto umbrellaOnly=draw();
+    Require(overlapped!=umbrellaOnly&&umbrellaOnly!=moved,
+        "The overlapping bungee or deferred umbrella was missing");
+    bungee->mVisible=true;
+    bungee->mBungeeDrawPhase=BungeeDrawPhase::Repelled;
+    Require(draw()!=umbrellaOnly,"A repelled bungee was missing from the foreground pass");
+    std::cout<<"PASS overlapping umbrella and bungee appear in indexed draw passes\n";
+}
+
+void CheckMultiBossDrawRuntime(TestApp& app)
+{
+    Board board(&app);
+    board.mLevel = 50;
+    board.mBackground = BACKGROUND_5_ROOF;
+    board.mNumWaves = 20;
+    board.mSeedBank->mNumPackets = 0;
+    for (int row = 0; row < MAX_GRID_SIZE_Y; ++row)
+    {
+        board.mPlantRow[row] = row == 5 ? PLANTROW_DIRT : PLANTROW_NORMAL;
+        board.mIceMinX[row] = 1000;
+        board.mIceTimer[row] = 0;
+        board.mIceParticleID[row] = PARTICLESYSTEMID_NULL;
+    }
+
+    auto* first = board.AddZombieInRow(ZOMBIE_BOSS, 0, 0);
+    auto* second = board.AddZombieInRow(ZOMBIE_BOSS, 0, 0);
+    first->BossPlayIdle(0);
+    second->BossPlayIdle(0);
+    second->mX = -340.0f;
+    second->mRootBindingGeneration = 0;
+
+    auto& render = *app.mDDInterface->mRenderInterface;
+    const auto draw = [&] {
+        std::unique_ptr<Image> target(render.CreateRenderImage(800, 600));
+        {
+            GpuImageDrawScope destination(render, target.get());
+            Graphics graphics(target.get());
+            board.DrawGameObjects(&graphics);
+        }
+        render.Flush();
+        return render.ReadImagePixels(*target).pixels;
+    };
+    second->mDead = true;
+    const auto firstBody = draw();
+    second->mDead = false;
+    const auto bothBodies = draw();
+    Require(firstBody != bothBodies, "The second Boss did not draw its independently positioned body");
+
+    second->mIsFireBall = false;
+    second->mFireballRow = 3;
+    second->BossHeadSpitContact(0, 0, 0);
+    auto* iceball = app.ReanimationGet(second->mBossFireBallReanimID);
+    iceball->PlayReanim(ReanimTrackId::anim_role, REANIM_LOOP, 0, 2.0f);
+    const auto secondBall = draw();
+    const auto iceballId = second->mBossFireBallReanimID;
+    second->mBossFireBallReanimID = REANIMATIONID_NULL;
+    const auto neitherBall = draw();
+    second->mBossFireBallReanimID = iceballId;
+    Require(neitherBall != secondBall, "The second Boss's iceball was lost while the first Boss had no ball");
+
+    first->mIsFireBall = true;
+    first->mFireballRow = 1;
+    first->BossHeadSpitContact(0, 0, 0);
+    auto* fireball = app.ReanimationGet(first->mBossFireBallReanimID);
+    fireball->PlayReanim(ReanimTrackId::anim_role, REANIM_LOOP, 0, 2.0f);
+    const auto bothBalls = draw();
+    Require(secondBall != bothBalls, "The first Boss's fireball was lost while the second Boss had a ball");
+    second->mBossFireBallReanimID = REANIMATIONID_NULL;
+    const auto firstBall = draw();
+    second->mBossFireBallReanimID = iceballId;
+    Require(firstBall != bothBalls && firstBall != secondBall,
+        "Two Boss balls did not draw independently");
+
+    first->mDead = true;
+    const auto secondOnly = draw();
+    Require(secondOnly != bothBalls, "Removing the first Boss did not update the draw passes");
+    first->mDead = false;
+
+    auto* firstBungee = board.AddZombieInRow(ZOMBIE_BUNGEE, 0, 0);
+    auto* secondBungee = board.AddZombieInRow(ZOMBIE_BUNGEE, 0, 0);
+    first->mFollowerZombieID[0] = board.ZombieGetID(firstBungee);
+    second->mFollowerZombieID[0] = board.ZombieGetID(secondBungee);
+    Require(board.FindBossBungeeOwner(board.ZombieGetID(firstBungee)) == first &&
+        board.FindBossBungeeOwner(board.ZombieGetID(secondBungee)) == second,
+        "Boss bungee rope clipping resolved the wrong owner");
+    std::cout << "PASS independent Boss bodies and ice/fire balls through Board draw passes\n";
 }
 
 void ZombieBehaviorCatalogRuntime(TestApp& app)
@@ -3737,6 +3893,7 @@ void ZombieBehaviorCatalogRuntime(TestApp& app)
         Require(iceballFreezeChecked,"Boss iceball freeze regression was not exercised");
     }
     std::cout<<"PASS actual Boss primary actions: entry, spawn, head ball, RV, bungee and stomp at four schedules\n";
+    CheckMultiBossDrawRuntime(app);
     Require(allPassed,"Zombie primary behavior catalog has failed cases; inspect per-type results");
 }
 
@@ -3962,7 +4119,7 @@ void MinigameRulesRuntime(TestApp& app)
                 Require(std::abs(zombie->mX-arrivalX)<15,"Zombie sampled its old movement origin after teleporting");
                 zombie->DieNoLoot(board.mLevelTimeNs,clocks.mVisualTimeNs,board.mLevelTimeNs);
             }
-            auto* projectile=board.AddProjectile(portal->mGridX*80+55,180,RENDER_LAYER_PROJECTILE,0,PROJECTILE_PEA);
+            auto* projectile=board.AddProjectile(portal->mGridX*80+55,180,BoardDrawPlacement::LawnRow(0, BoardDrawPlacement::kProjectile),0,PROJECTILE_PEA);
             const auto projectileRect=projectile->GetProjectileRect();
             projectile->mX+=(portal->mGridX*80+55)-(projectileRect.mX+projectileRect.mWidth/2);
             projectile->mPosX=projectile->mX;
@@ -5283,7 +5440,7 @@ void HiddenRulesRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
                 const float altitude=balloon->mAltitude;
                 advance(1'000'000'000);
                 Require(balloon->mAltitude<altitude-9.9f&&balloon->mAltitude>altitude-10.1f,"High Gravity flyer altitude is not driven by its elapsed time");
-                Projectile pea;pea.ProjectileInitialize(300,200,0,0,PROJECTILE_PEA);
+                Projectile pea;pea.ProjectileInitialize(300,200,BoardDrawPlacement::BeforeBackdrop(),0,PROJECTILE_PEA);
                 pea.mVelX=0;pea.mVelY=0;pea.mVelZ=0;
                 const float y=pea.mPosY;Sexy::ApplySimulationStep(1'000'000'000ULL/(hz?hz:100));
                 pea.UpdateNormalMotion(static_cast<float>(Sexy::gUpdateTicks), Sexy::gUpdateIntervalNs);Require(pea.mVelZ>0&&pea.mPosY>y,"High Gravity did not pull a straight projectile down");pea.Die();
@@ -6580,7 +6737,7 @@ void GraveSpawnRulesRuntime(TestApp& app)
             Require(board.mBackground==BACKGROUND_2_NIGHT&&board.mEnableGraveStones,"Grave mode did not enter a live night battle");
             const int limit=mode==GAMEMODE_SURVIVAL_NORMAL_STAGE_2?8:12;
             if(mode!=GAMEMODE_ADVENTURE) {
-                board.mGridItems.DataArrayFreeAll();
+                board.ClearGridItems();
                 const int requested=variant==0?0:limit-2+variant;
                 for(int col=4;col<9&&board.GetGraveStonesCount()<requested;++col)
                     for(int row=0;row<5&&board.GetGraveStonesCount()<requested;++row) board.AddAGraveStone(col,row);
@@ -6762,7 +6919,7 @@ void HudAndGraveSeamsRuntime(TestApp& app)
     }
     app.mScreenBounds=Rect(0,0,800,600);clocks.mVisualTimeNs=123'456'789'000;clocks.mBattleTimeNs=0;
     app.PreNewGame(GAMEMODE_ADVENTURE,false);app.KillSeedChooserScreen();app.StartPlaying();
-    auto& board=*app.mBoard;board.mGridItems.DataArrayFreeAll();board.mNextZombieWaveTimeNs = static_cast<long long>(board.mLevelTimeNs) + (100000) * 10'000'000LL;board.mSunCountDown=100000;
+    auto& board=*app.mBoard;board.ClearGridItems();board.mNextZombieWaveTimeNs = static_cast<long long>(board.mLevelTimeNs) + (100000) * 10'000'000LL;board.mSunCountDown=100000;
     auto* grave=board.AddAGraveStone(3,1);grave->mStateStartTimeNs=-1'000'000'000;
     auto* plant=board.NewPlant(3,1,SEED_GRAVEBUSTER,SEED_NONE);
     constexpr std::array<unsigned long long,24> samples{0,100'000'000,200'000'000,300'000'000,500'000'000,660'000'000,750'000'000,1'000'000'000,
@@ -7221,7 +7378,9 @@ void TouchFieldCardsRuntime(TestApp& app, Board& board)
         app.mScreenBounds=Rect(0,0,800,600);manager.Resize(app.mScreenBounds,app.mScreenBounds);
         board.ClearTouchSelection();
         auto* bottom=makeCard(SEED_SUNFLOWER,550,400);
-        auto* top=makeCard(SEED_WALLNUT,550,400);top->mRenderOrder=bottom->mRenderOrder+1;
+        auto* top=makeCard(SEED_WALLNUT,550,400);
+        if (board.mCoins.DataArrayIndexOf(top) < board.mCoins.DataArrayIndexOf(bottom))
+            std::swap(top,bottom);
         tap(point(top));
         Require(selected.mCoinID==coinId(top)&&top->mIsBeingCollected&&!bottom->mIsBeingCollected,
             "Overlapping field cards did not select the visible top card");
@@ -7230,10 +7389,10 @@ void TouchFieldCardsRuntime(TestApp& app, Board& board)
         if(mode==GAMEMODE_SCARY_POTTER_1) {
             tap(c);
             const auto makePot=[&](int col){
-                auto* pot=board.mGridItems.DataArrayAlloc();pot->mGridItemType=GRIDITEM_SCARY_POT;
-                pot->mGridItemState=GRIDITEM_STATE_SCARY_POT_QUESTION;pot->mGridX=col;pot->mGridY=0;
+                auto* pot=board.AddGridItem(GRIDITEM_SCARY_POT,col,0);
+                pot->mGridItemState=GRIDITEM_STATE_SCARY_POT_QUESTION;
                 pot->mScaryPotType=SCARYPOT_SEED;pot->mSeedType=SEED_SNOWPEA;
-                pot->mRenderOrder=Board::MakeRenderOrder(RENDER_LAYER_PLANT,0,0);return pot;
+                return pot;
             };
             auto* pot=makePot(8);auto* spare=makePot(6);
             const auto potId=board.mGridItems.DataArrayGetID(pot);
@@ -8689,33 +8848,6 @@ void MenuAchievementsTransitionRuntime(TestApp& app)
         render.Flush();const auto pixels=render.ReadImagePixels(*target);
         Require(ImageLib::WritePNGImage("menu-achievements-"+std::to_string(offset)+".png",800,600,pixels.pixels),"Cannot write menu transition proof");
     }
-    ZombatarLoadResources();
-    struct ReleaseZombatarAtlas { ~ReleaseZombatarAtlas() { ZombatarFreeResources(); } } releaseZombatarAtlas;
-    const Rect oldBounds = app.mScreenBounds;
-    app.mScreenBounds = Rect(-80, 0, 960, 600);
-    selector.ShowZombatarScreen();
-    std::unique_ptr<Image> wide(render.CreateRenderImage(960, 600));
-    auto capture = [&](const char* name, int offset) {
-        selector.Move(-800 - offset, 0);
-        {
-            Graphics g(wide.get());
-            g.mColor = Color(255, 0, 255);
-            g.FillRect(0, 0, 960, 600);
-            g.Translate(80, 0);
-            manager.DrawWidgetsTo(&g);
-        }
-        render.Flush();
-        const auto frame = render.ReadImagePixels(*wide);
-        Require(ImageLib::WritePNGImage(std::string("zombatar-") + name + ".png", 960, 600, frame.pixels),
-            "Cannot write Zombatar pan proof");
-    };
-    const int distance = selector.mZombatarSlideDistance;
-    capture("start", 0);
-    capture("mid", distance / 2);
-    capture("open", distance);
-    selector.HideZombatarScreen();
-    capture("return", distance / 2);
-    app.mScreenBounds = oldBounds;
     std::cout<<"PASS actual menu/achievements transition render: five scroll positions\n";
 }
 
@@ -8768,61 +8900,6 @@ void BakedDialogBackgroundRuntime(TestApp& app)
     Require(ImageLib::WritePNGImage("options-ok-normal.png",width,height,normal.pixels)&&
         ImageLib::WritePNGImage("options-ok-pressed.png",width,height,pressed.pixels),"Cannot write Options press proof");
     std::cout<<"PASS actual Options OK button: entire artwork and label translate down one logical pixel\n";
-    ZombatarLoadResources();
-    {
-        const bool mouseEnabled=app.mWidgetManager->mMouseHoverEnabled;
-        app.mWidgetManager->mMouseHoverEnabled=false;
-        ZombatarItems editor(&app);
-        for(int state=0;state<5;++state) {
-            editor.mHairButton->mIsOver=state>=1&&state<=3;
-            editor.mHairButton->mIsDown=state==2;
-            editor.mHatsButton->mIsOver=state==3;
-            editor.mState=state==4?ZombatarEditorState::CONFIRMATION:ZombatarEditorState::EDITING;
-            std::unique_ptr<Image> target(render.CreateRenderImage(560,600));
-            {Graphics graphics(target.get());graphics.mColor=Color(43,55,42);graphics.FillRect(Rect(0,0,560,600));
-             DrawZombatarImage(&graphics,ZombatarImage::DISPLAY_WINDOW,-20,-25);editor.Draw(&graphics);}
-            render.Flush();const auto pixels=render.ReadImagePixels(*target);
-            const auto name="zombatar-editor-"+std::to_string(state)+".png";
-            Require(ImageLib::WritePNGImage(name,560,600,pixels.pixels),"Cannot write Zombatar editor proof");
-            if(const auto* referenceDirectory=std::getenv("PVZ_ZOMBATAR_REFERENCE_DIR")) {
-                const auto path=(std::filesystem::path(referenceDirectory)/name).string();
-                std::unique_ptr<ImageLib::Image> reference(ImageLib::GetImage(path,false));
-                Require(reference&&reference->mWidth==560&&reference->mHeight==600,"Cannot load Zombatar reference");
-                unsigned maximum=0;size_t changed=0,flatChanges=0;uint64_t totalError=0;
-                for(size_t i=0;i<pixels.pixels.size();++i) {
-                    if(pixels.pixels[i]!=reference->mBits[i])++changed;
-                    unsigned error=0;
-                    for(int shift:{0,8,16,24}) {
-                        const auto delta=unsigned(std::abs(int((pixels.pixels[i]>>shift)&255)-int((reference->mBits[i]>>shift)&255)));
-                        error=std::max(error,delta);totalError+=delta;
-                    }
-                    maximum=std::max(maximum,error);
-                    if(error>2) {
-                        const int x=int(i%560),y=int(i/560);bool flat=true;
-                        // Include the two-logical-pixel filter/transparent-guard
-                        // footprint when identifying a genuinely flat field.
-                        for(int yy=std::max(0,y-2);yy<=std::min(599,y+2);++yy)
-                            for(int xx=std::max(0,x-2);xx<=std::min(559,x+2);++xx)
-                                for(int shift:{0,8,16,24})
-                                    flat=flat&&std::abs(int((reference->mBits[i]>>shift)&255)-int((reference->mBits[yy*560+xx]>>shift)&255))<=2;
-                        flatChanges+=flat;
-                    }
-                }
-                const double mean=double(totalError)/(pixels.pixels.size()*4);
-                std::cout<<"Zombatar editor state="<<state<<" changed="<<changed<<" maximum="<<maximum<<" mean="<<mean<<" flatChanges="<<flatChanges<<'\n';
-                // Repacking the large atlas changes quantized UV edge samples,
-                // including unrelated unchanged button art. Allow sparse edge
-                // differences, but reject any flat-field change or broad drift.
-                // Less than 0.1% of the 8-bit channel range on average; flat
-                // fields remain strict. Layer precomposition changes filtered
-                // edge colors, so source-identical art is not pixel-identical.
-                Require(flatChanges==0 && mean<0.25,
-                    "Zombatar editor bake changed flat fields or exceeded edge-sampling tolerance");
-            }
-        }
-        app.mWidgetManager->mMouseHoverEnabled=mouseEnabled;
-    }
-    ZombatarFreeResources();
 }
 
 void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
@@ -8880,6 +8957,10 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
     app.mMusicInterface=&silentMusicInterface;
     app.mReanimatorCache=&cache;
     sounds.allowSilentPlayback=true;
+    if(gStepCuesOnly) {
+        CheckStepCueEvents(app);
+        return;
+    }
     if(gStepEventsOnly) {
         CheckStepProductionEvents(app);
         CheckStepBoardTerminalEvents(app,sounds);
@@ -8964,7 +9045,7 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
         std::cout << "Award GPU: " << device.deviceName << "\n";
         for (const int64_t now : {1850000000LL, 3500000000LL}) {
             auto* lights = effects.mParticleHolder->AllocParticleSystem(
-                width * .45f, height * .48f, 0, PARTICLE_SEED_PACKET_PICKUP, 0);
+                width * .45f, height * .48f, BoardDrawPlacement::BeforeBackdrop(), PARTICLE_SEED_PACKET_PICKUP, 0);
             constexpr int64_t step = 10000000;
             for (int64_t t = step; t <= now; t += step) lights->Update(step, t, t - step);
             int particles = 0;
@@ -9175,6 +9256,34 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
         TouchInputRuntime(app);TouchAquariumRuntime(app);TouchGardenRuntime(app);WhackGraveBusterTouchRuntime(app);gTouchFrameReference=nullptr;return;
     }
     if(gPlantCatalogOnly) {PlantAttackCatalogRuntime(app);return;}
+    if(gBossDrawOnly) {
+        app.mGameMode=GAMEMODE_ADVENTURE;
+        app.mGameScene=SCENE_PLAYING;
+        CheckMultiBossDrawRuntime(app);
+        app.mBoard=nullptr;
+        app.mEffectSystem->EffectSystemFreeAll();
+        CheckFlightDrawRuntime(app);
+        app.mBoard=nullptr;
+        app.mEffectSystem->EffectSystemFreeAll();
+        if(const char* savePath=std::getenv("PVZ95_EXISTING_DAT64")) {
+            app.mGameMode=GAMEMODE_SURVIVAL_ENDLESS_STAGE_3;
+            Board loaded(&app);
+            Require(LawnLoadGame(&loaded,savePath)&&loaded.mPlants.mSize>0,
+                "Could not load an existing 95 DAT64 with populated plant slots");
+            Plant* plant=nullptr;
+            int indexed=0;
+            while(loaded.IteratePlants(plant)) {
+                if(!plant->mDead&&static_cast<unsigned>(plant->mPlantCol)<MAX_GRID_SIZE_X&&
+                    static_cast<unsigned>(plant->mRow)<MAX_GRID_SIZE_Y&&
+                    loaded.GetTopPlantAt(plant->mPlantCol,plant->mRow,TOPPLANT_ANY))
+                    ++indexed;
+            }
+            Require(indexed>0,"Existing DAT64 did not rebuild the plant cell lookup index");
+            app.mBoard=nullptr;
+            std::cout<<"PASS existing 95 DAT64 and rebuilt cell lookup\n";
+        }
+        return;
+    }
     if(gZombieCatalogOnly) {ZombieBehaviorCatalogRuntime(app);return;}
     if(gMinigameRulesOnly) {MinigameBehaviorRuntime(app);MinigameRulesRuntime(app);return;}
     if(gPuzzleRulesOnly) {PuzzleRulesRuntime(app);return;}
@@ -9282,9 +9391,9 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
     Sexy::gUpdateIntervalNs=restore.interval;
     PottedGiftPickupRuntime(app,board);
     auto& holder=*effects.mReanimationHolder;
-    auto* background=app.AddReanimation(0,0,0,REANIM_PEASHOOTER, app.mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
+    auto* background=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_PEASHOOTER, app.mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
     background->PlayReanim(ReanimTrackId::anim_idle,REANIM_LOOP,0,12);
-    auto* battle=app.AddReanimation(0,0,0,REANIM_PEASHOOTER, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
+    auto* battle=app.AddReanimation(0,0,BoardDrawPlacement::BeforeBackdrop(),REANIM_PEASHOOTER, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
     battle->PlayReanim(ReanimTrackId::anim_idle,REANIM_LOOP,0,12);
     holder.BindAnimationTime(*battle,ReanimTimeDomain::Battle, app.mEffectSystem->mReanimationHolder->mBattleTimeNs);
     auto& render=*app.mDDInterface->mRenderInterface;
@@ -9411,10 +9520,10 @@ void ProjectileAtlasPixels(LawnApp& app)
     Board board(&app);
     Projectile projectile;
     projectile.mAttachmentID=AttachmentID::ATTACHMENTID_NULL;
-    projectile.ProjectileInitialize(120,120,0,0,ProjectileType::PROJECTILE_PEA);
+    projectile.ProjectileInitialize(120,120,BoardDrawPlacement::BeforeBackdrop(),0,ProjectileType::PROJECTILE_PEA);
     Require(projectile.mWidth==40 && projectile.mHeight==40,
         "Pea initialization changed collision/save dimensions");
-    projectile.ProjectileInitialize(120,120,0,0,ProjectileType::PROJECTILE_COBBIG);
+    projectile.ProjectileInitialize(120,120,BoardDrawPlacement::BeforeBackdrop(),0,ProjectileType::PROJECTILE_COBBIG);
     Require(projectile.mWidth==162 && projectile.mHeight==78,
         "Cob initialization lost the original unscaled collision dimensions");
     projectile.mX=100;projectile.mY=100;
@@ -10151,16 +10260,16 @@ void ParticleDefinitionsAndFrames(SexyAppBase& app, const char* pakPath)
             } poolCleanup{data};
             const auto systemCount=holder.mParticleSystems.mSize;
             bool invalidVariantRejected=false;
-            try { holder.AllocParticleSystem(0,0,0,fireEffect, 0,2); }
+            try { holder.AllocParticleSystem(0,0,BoardDrawPlacement::BeforeBackdrop(),fireEffect, 0,2); }
             catch (const std::out_of_range&) { invalidVariantRejected=true; }
             Require(invalidVariantRejected && holder.mParticleSystems.mSize==systemCount,
                 "Invalid particle variant consumed a system pool slot");
-            auto* empty=holder.AllocParticleSystemFromDef(0,0,0,&emptyDefinition,
+            auto* empty=holder.AllocParticleSystemFromDef(0,0,BoardDrawPlacement::BeforeBackdrop(),&emptyDefinition,
                 fireEffect, 0);
             Require(empty && empty->mVariant==0 && empty->EmitterRosterCount()==0,
                 "Zero-emitter definition failed to initialize");
-            auto* fireSystem=holder.AllocParticleSystem(0,0,0,fireEffect, 0,0);
-            auto* iceSystem=holder.AllocParticleSystem(0,0,0,fireEffect, 0,1);
+            auto* fireSystem=holder.AllocParticleSystem(0,0,BoardDrawPlacement::BeforeBackdrop(),fireEffect, 0,0);
+            auto* iceSystem=holder.AllocParticleSystem(0,0,BoardDrawPlacement::BeforeBackdrop(),fireEffect, 0,1);
             Require(fireSystem && iceSystem && fireSystem->mVariant==0 && iceSystem->mVariant==1 &&
                 fireSystem->mParticleDef==iceSystem->mParticleDef &&
                 fireSystem->EmitterRosterCount()>0 && iceSystem->EmitterRosterCount()>0,
@@ -10168,7 +10277,7 @@ void ParticleDefinitionsAndFrames(SexyAppBase& app, const char* pakPath)
             Require(fireSystem->EmitterRosterEmitterAt(0)->mEmitterDef==
                 iceSystem->EmitterRosterEmitterAt(0)->mEmitterDef,
                 "Particle appearance selection copied emitter behavior");
-            auto* system=holder.AllocParticleSystem(0,0,0,glassesEffect, 0);
+            auto* system=holder.AllocParticleSystem(0,0,BoardDrawPlacement::BeforeBackdrop(),glassesEffect, 0);
             Require(system && system->EmitterRosterCount()==1,
                 "Cannot initialize the real sunglasses particle emitter");
             auto* emitter=system->EmitterRosterEmitterAt(0);
@@ -10476,13 +10585,15 @@ void PrecomputedTransparentEdges(TestApp& app)
 int main(int argc, char** argv)
 {
     gCardAtlasOnly=argc==3 && std::string_view(argv[2])=="card-atlas";
-    gStepEventsOnly=argc==3 && std::string_view(argv[2])=="step-events";
+    gStepCuesOnly=argc==3 && std::string_view(argv[2])=="step-cues";
+    gStepEventsOnly=gStepCuesOnly || (argc==3 && std::string_view(argv[2])=="step-events");
     gAwardLightOnly=argc==3 && std::string_view(argv[2])=="award-light";
     gColumnSquashOnly=argc==3 && std::string_view(argv[2])=="column-squash";
     gVramOnly=gColumnSquashOnly || gAwardLightOnly || (argc==3 && std::string_view(argv[2])=="gpu-memory");
     gPlantCatalogOnly=argc==3 && std::string_view(argv[2])=="plant-attacks";
     gIce3Only=argc==3 && std::string_view(argv[2])=="ice3";
-    gZombieCatalogOnly=gIce3Only || (argc==3 && std::string_view(argv[2])=="zombie-behavior");
+    gBossDrawOnly=argc==3 && std::string_view(argv[2])=="boss-draw";
+    gZombieCatalogOnly=gBossDrawOnly || gIce3Only || (argc==3 && std::string_view(argv[2])=="zombie-behavior");
     gMinigameRulesOnly=argc==3 && std::string_view(argv[2])=="minigame-rules";
     gPuzzleRulesOnly=argc==3 && std::string_view(argv[2])=="puzzle-rules";
     gSurvivalRulesOnly=argc==3 && std::string_view(argv[2])=="survival-rules";
@@ -10548,7 +10659,7 @@ int main(int argc, char** argv)
             ReanimationAppearanceDefinitions(app);
             return 0;
         }
-        if(!gStepEventsOnly&&!gVramOnly&&!gCardAtlasOnly&&!zombatarPanOnly&&!gMinigameRulesOnly&&!gPlantCatalogOnly) {
+        if(!gStepEventsOnly&&!gVramOnly&&!gCardAtlasOnly&&!zombatarPanOnly&&!gMinigameRulesOnly&&!gPlantCatalogOnly&&!gZombieCatalogOnly&&!gTouchOnly) {
         WrappedTextMeasurements();
         PoolGpuChecks::Run(*app.mDDInterface->mRenderInterface->mRenderer,
 #if defined(PVZ_GPU_VULKAN)

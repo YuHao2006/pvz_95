@@ -1,4 +1,5 @@
 #pragma once
+#include <deque>
 #include "Common.h"
 #include "misc/KeyCodes.h"
 #include "WidgetContainer.h"
@@ -36,7 +37,7 @@ public:
 	FlagsMod				mPrevBelowModalFlagsMod;
 };
 
-typedef std::list<PreModalInfo> PreModalInfoList;
+typedef std::deque<PreModalInfo> PreModalInfoList;
 
 typedef std::vector<std::pair<Widget*, int> > DeferredOverlayVector;
 

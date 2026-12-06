@@ -109,13 +109,23 @@ public class PerfActivity extends NativeActivity implements InputManager.InputDe
 
     @Override
     protected void onCreate(Bundle state) {
+        final boolean legacy = this instanceof CompatibilityActivity;
+        StartupDiagnostics.note(this, legacy, "Game Activity entered");
         try {
             saveAccess = AndroidSaveFiles.open(this);
         } catch (java.io.IOException e) {
+            StartupDiagnostics.note(this, legacy, "Save directory unavailable: " + e);
             android.widget.Toast.makeText(this, e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
         }
-        System.loadLibrary(nativeLibrary());
-        super.onCreate(state);
+        try {
+            StartupDiagnostics.note(this, legacy, "Loading " + nativeLibrary());
+            System.loadLibrary(nativeLibrary());
+            StartupDiagnostics.note(this, legacy, "Starting NativeActivity");
+            super.onCreate(state);
+        } catch (RuntimeException | LinkageError error) {
+            StartupDiagnostics.note(this, legacy, error.toString());
+            throw error;
+        }
         if (BuildConfig.HDR_DEVICE_TEST && Build.VERSION.SDK_INT >= 26) {
             getWindow().setColorMode(android.content.pm.ActivityInfo.COLOR_MODE_HDR);
         }
@@ -131,6 +141,7 @@ public class PerfActivity extends NativeActivity implements InputManager.InputDe
         gameSurface = new SurfaceView(this);
         gameSurface.getHolder().addCallback(this);
         setContentView(gameSurface);
+        StartupDiagnostics.note(this, legacy, "Game SurfaceView installed");
         nativeInput = gameSurface;
         gameSurface.getViewTreeObserver().addOnGlobalLayoutListener(this::updateSurfaceGeometry);
         nativeInput.setFocusableInTouchMode(true);

@@ -302,7 +302,9 @@ Reanimation::Reanimation()
 	mEnableExtraOverlayDraw = false;
 	mLoopCount = 0;
 	mIsAttachment = false;
-	mRenderOrder = 0;
+	mDrawPosition = 0;
+	mBoardDrawPhase = ReanimationDrawPhase::Boundary;
+	mBoardDrawRowOrScreenPass = 0;
 	mReanimationHolder = nullptr;
 	mTrackInstances = nullptr;
 	mFilterEffect = FilterEffect::FILTER_EFFECT_NONE;
@@ -723,6 +725,8 @@ void Reanimation::ConsumeTimeAt(std::int64_t nowNs)
     {
         mLoopCount = 1;
         mDead = mLoopType == REANIM_PLAY_ONCE || mLoopType == REANIM_PLAY_ONCE_FULL_LAST_FRAME;
+        if (mDead && mReanimationHolder)
+            mReanimationHolder->RefreshBoardDrawSlot(*this);
     }
 }
 
@@ -1554,6 +1558,8 @@ void Reanimation::ReanimationDie()
 	if (!mDead)
 	{
 		mDead = true;
+		if (mReanimationHolder)
+			mReanimationHolder->RefreshBoardDrawSlot(*this);
 		if (mDefinition == nullptr)
 			return;
 		for (int aTrackIndex = 0; aTrackIndex < mDefinition->mTracks.count; aTrackIndex++)
@@ -1645,6 +1651,7 @@ void Reanimation::SetTruncateDisappearingFramesAll(bool theTruncateDisappearingF
 void ReanimationHolder::DisposeHolder()
 {
 	mReanimations.DataArrayDispose();
+	mBoardDrawSlots.clear();
 }
 
 //0x473500
@@ -1655,18 +1662,109 @@ ReanimationHolder::~ReanimationHolder()
 
 void ReanimationHolder::InitializeHolder()
 {
-	mReanimations.DataArrayInitialize(1024U, DataArrayKind::Reanimations);
+	mReanimations.DataArrayInitialize(Capacity, DataArrayKind::Reanimations);
+}
+
+void Reanimation::SetBoardDrawOrder(int theLegacyOrder)
+{
+	SetBoardDrawPlacement(BoardDrawPlacement::Decode(theLegacyOrder));
+}
+
+void Reanimation::SetBoardDrawPlacement(BoardDrawPlacement thePlacement)
+{
+	using Stage = BoardDrawPlacement::Stage;
+	mBoardDrawRowOrScreenPass = thePlacement.mPass;
+	mDrawPosition = thePlacement.mPosition;
+	switch (thePlacement.mStage)
+	{
+	case Stage::Boundary: mBoardDrawPhase = ReanimationDrawPhase::Boundary; break;
+	case Stage::Ground: mBoardDrawPhase = ReanimationDrawPhase::Ground; break;
+	case Stage::Approach: mBoardDrawPhase = ReanimationDrawPhase::LawnApproach; break;
+	case Stage::Plant: mBoardDrawPhase = ReanimationDrawPhase::PlantForeground; break;
+	case Stage::Zombie: mBoardDrawPhase = ReanimationDrawPhase::ZombieForeground; break;
+	case Stage::PostFlight:
+		if (mDrawPosition == 1)
+			mBoardDrawPhase = ReanimationDrawPhase::ProjectileImpact;
+		else
+			mBoardDrawPhase = ReanimationDrawPhase::PostFlight;
+		break;
+	case Stage::Screen: mBoardDrawPhase = ReanimationDrawPhase::ScreenForeground; break;
+	}
+}
+
+int Reanimation::LegacyPlacementOrder() const
+{
+	const int row = mBoardDrawRowOrScreenPass * RENDER_LAYER_ROW_OFFSET;
+	switch (mBoardDrawPhase)
+	{
+	case ReanimationDrawPhase::Boundary:
+		return BoardBoundaryPosition{static_cast<BoardBoundaryPass>(mBoardDrawRowOrScreenPass), mDrawPosition}.LegacyOrder();
+	case ReanimationDrawPhase::LawnApproach:
+		return LawnApproachPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ReanimationDrawPhase::PlantForeground:
+		return PlantForegroundPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ReanimationDrawPhase::Ground:
+		return GroundDrawPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ReanimationDrawPhase::PostFlight:
+		return PostFlightDrawPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ReanimationDrawPhase::ScreenForeground:
+		return ScreenBoardPosition{static_cast<ScreenDrawPass>(mBoardDrawRowOrScreenPass), mDrawPosition}.LegacyOrder();
+	case ReanimationDrawPhase::ProjectileImpact: return RENDER_LAYER_PROJECTILE + 1 + row;
+	case ReanimationDrawPhase::ZombieForeground:
+		return ZombieForegroundPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	}
+	return mDrawPosition;
+}
+
+void Reanimation::SetAttachment(bool theAttached)
+{
+	if (mIsAttachment == theAttached)
+		return;
+	mIsAttachment = theAttached;
+	if (mReanimationHolder)
+		mReanimationHolder->RefreshBoardDrawSlot(*this);
+}
+
+void ReanimationHolder::RefreshBoardDrawSlot(const Reanimation& theAnimation)
+{
+	const auto aBase = reinterpret_cast<std::uintptr_t>(mReanimations.mBlock);
+	const auto anOffset = reinterpret_cast<std::uintptr_t>(&theAnimation) - aBase;
+	const auto aStride = sizeof(*mReanimations.mBlock);
+	if (anOffset >= mReanimations.mMaxUsedCount * aStride || anOffset % aStride != 0)
+		return;
+	const auto aSlot = static_cast<std::uint16_t>(anOffset / aStride);
+	const auto aPosition = std::lower_bound(mBoardDrawSlots.begin(), mBoardDrawSlots.end(), aSlot);
+	const bool aPresent = aPosition != mBoardDrawSlots.end() && *aPosition == aSlot;
+	if (!theAnimation.mDead && !theAnimation.mIsAttachment)
+	{
+		if (!aPresent)
+			mBoardDrawSlots.insert(aPosition, aSlot);
+	}
+	else if (aPresent)
+	{
+		mBoardDrawSlots.erase(aPosition);
+	}
+}
+
+void ReanimationHolder::RebuildBoardDrawSlots()
+{
+	mBoardDrawSlots.clear();
+	Reanimation* aReanimation = nullptr;
+	while (mReanimations.IterateNext(aReanimation))
+		if (!aReanimation->mDead && !aReanimation->mIsAttachment)
+			mBoardDrawSlots.push_back(static_cast<std::uint16_t>(mReanimations.DataArrayIndexOf(aReanimation)));
 }
 
 //0x473590
-Reanimation* ReanimationHolder::AllocReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType, std::int64_t nowNs, ReanimTimeDomain domain)
+Reanimation* ReanimationHolder::AllocReanimation(float theX, float theY, BoardDrawPlacement thePlacement, ReanimationType theReanimationType, std::int64_t nowNs, ReanimTimeDomain domain)
 {
 	TOD_ASSERT(mReanimations.mSize != mReanimations.mMaxSize);
 	Reanimation* aReanim = mReanimations.DataArrayAlloc();
-	aReanim->mRenderOrder = theRenderOrder;
 	aReanim->mReanimationHolder = this;
 	mTimeDomains[mReanimations.DataArrayIndexOf(aReanim)] = domain;
 	aReanim->ReanimationInitializeType(theX, theY, theReanimationType, nowNs);
+	aReanim->SetBoardDrawPlacement(thePlacement);
+	RefreshBoardDrawSlot(*aReanim);
 	return aReanim;
 }
 
@@ -1956,7 +2054,7 @@ void Reanimation::UpdateAttacherTrack(int theTrackIndex)
 	if (aAttachReanim == nullptr || aAttachReanim->mReanimationType != aReanimationType)  // 如果原先没有附属动画，或原附属动画不是上述设定的动画
 	{
 		AttachmentDie(aTrackInstance->mAttachmentID);  // 清除原有附件
-		aAttachReanim = mReanimationHolder->AllocReanimation(0.0f, 0.0f, 0, aReanimationType, (mStartTimeNs + mFrameAgeNs));
+		aAttachReanim = mReanimationHolder->AllocReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), aReanimationType, (mStartTimeNs + mFrameAgeNs));
 		mReanimationHolder->AdoptAnimationTime(*aAttachReanim,*this,(mStartTimeNs + mFrameAgeNs));
 		aAttachReanim->ChangeLoopType(aLoopType);
 		aAttachReanim->ApplyRate(aAnimRate);

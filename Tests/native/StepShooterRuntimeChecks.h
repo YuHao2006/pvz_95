@@ -31,11 +31,11 @@ inline void CheckStepShooterEvents(LawnApp& app)
     profile.mLevel=31;profile.mFinishedAdventure=1;
     app.mPlayerInfo=&profile;app.mZenGarden=&garden;
     app.mGameMode=GAMEMODE_ADVENTURE;app.mGameScene=SCENE_PLAYING;
-    struct Attack {SeedType seed;std::array<std::int64_t,4> events;int count;};
+    struct Attack {SeedType seed;std::array<std::int64_t,6> events;int count;};
     constexpr Attack attacks[]{
         {SEED_PEASHOOTER,{1'340'000'000,0,0,0},1},
         {SEED_REPEATER,{1'000'000'000,1'250'000'000,0,0},2},
-        {SEED_GATLINGPEA,{1'320'000'000,1'490'000'000,1'650'000'000,1'820'000'000},4},
+        {SEED_GATLINGPEA,{820'000'000,990'000'000,1'320'000'000,1'490'000'000,1'650'000'000,1'820'000'000},6},
         {SEED_WINTERMELON,{1'350'000'000,0,0,0},1}
     };
     for(const auto& attack:attacks)
