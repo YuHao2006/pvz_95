@@ -97,7 +97,7 @@ public final class LauncherActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.mipmap.ic_launcher);
         header.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        TextView title = label("pvz_perf", 24, FOREGROUND);
+        TextView title = label("pvz95", 24, FOREGROUND);
         title.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams titleSize = new LinearLayout.LayoutParams(0, -2, 1);
         titleSize.setMarginStart(dp(12));
