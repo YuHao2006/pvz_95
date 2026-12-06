@@ -308,7 +308,12 @@ void android_main(android_app* state) {
         if (!ExtractAsset(state->activity->assetManager, "main.pak64", archivePath, true) &&
             !std::filesystem::is_regular_file(archivePath))
             throw std::runtime_error("Import main.pak64 in the Android launcher before starting the game");
-        ExtractAssetDirectory(state->activity->assetManager, "shaders", runtimeRoot / "shaders");
+#if defined(PVZ_VULKAN_LEGACY)
+        constexpr const char* shaderAssets = "shaders-vk10";
+#else
+        constexpr const char* shaderAssets = "shaders";
+#endif
+        ExtractAssetDirectory(state->activity->assetManager, shaderAssets, runtimeRoot / "shaders");
         // libbass.so 不走 assets：数据目录的 so 在 targetSdk 29+ 无法 dlopen，
         // 它随 APK 装进 nativeLibraryDir，由 BassLoader 按 soname 加载。
         SetAndroidRuntimeDirectory(runtimeRoot.string());
