@@ -3121,19 +3121,20 @@ void SexyAppBase::ProcessSafeDeleteList()
 {
 	MTAutoDisallowRand aDisallowRand;
 
-	WidgetSafeDeleteList::iterator anItr = mSafeDeleteList.begin();
-	while (anItr != mSafeDeleteList.end())
+	std::size_t aKeep = 0;
+	for (std::size_t i = 0; i < mSafeDeleteList.size(); ++i)
 	{
-		WidgetSafeDeleteInfo* aWidgetSafeDeleteInfo = &(*anItr);
-		if (mUpdateAppDepth <= aWidgetSafeDeleteInfo->mUpdateAppDepth &&
-			aWidgetSafeDeleteInfo->mWidget->mDeferredDeleteHolds == 0)
+		// Widget destruction can append more entries and move the array.
+		const auto anEntry = mSafeDeleteList[i];
+		if (mUpdateAppDepth <= anEntry.mUpdateAppDepth &&
+			anEntry.mWidget->mDeferredDeleteHolds == 0)
 		{
-			delete aWidgetSafeDeleteInfo->mWidget;
-			anItr = mSafeDeleteList.erase(anItr);
+			delete anEntry.mWidget;
 		}
 		else
-			++anItr;
-	}	
+			mSafeDeleteList[aKeep++] = anEntry;
+	}
+	mSafeDeleteList.resize(aKeep);
 }
 
 void SexyAppBase::UpdateFTimeAcc()

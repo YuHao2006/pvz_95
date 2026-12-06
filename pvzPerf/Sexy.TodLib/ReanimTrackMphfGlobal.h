@@ -15,12 +15,11 @@
 #include <cstdint>
 
 // keys=2380 buckets=2048 slots=4096 (padding 1716 x {key=0})
-// Keep tables at namespace scope for the HarmonyOS SDK constexpr evaluator.
-namespace ReanimMphfTable
+inline constexpr int MphfLookupGlobal(const std::uint32_t theType, const std::uint32_t theTrackId)
 {
     struct MphfGlobalSlot { std::uint64_t key; std::uint16_t index; };
-    inline constexpr std::uint32_t kBuckets = 2048;
-    inline constexpr std::uint16_t kDisp[kBuckets] = {
+    static constexpr std::uint32_t kBuckets = 2048;
+    static constexpr std::uint16_t kDisp[kBuckets] = {
         0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 2, 0, 1, 0, 1,
         0, 1, 0, 1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0,
@@ -108,8 +107,8 @@ namespace ReanimMphfTable
         4, 0, 0, 7, 2, 1, 0, 0, 2, 5, 0, 4, 0, 0, 0, 8, 0, 0, 3, 0, 1, 1, 0, 0,
         1, 4, 0, 0, 0, 1, 0, 1,
     };
-    inline constexpr std::uint32_t kSlotCount = 4096;
-    inline constexpr MphfGlobalSlot kSlots[kSlotCount] = {
+    static constexpr std::uint32_t kSlotCount = 4096;
+    static constexpr MphfGlobalSlot kSlots[kSlotCount] = {
         {0x150000065cull, 27}, {0x7300000397ull, 0}, {0x890000014eull, 68}, {0x140000029cull, 28},
         {0x0ull, 0}, {0x7b000000baull, 25}, {0x7000004b7ull, 13}, {0x7a000001b4ull, 25},
         {0x0ull, 0}, {0x0ull, 0}, {0x0ull, 0}, {0x4800000233ull, 47},
@@ -1135,10 +1134,6 @@ namespace ReanimMphfTable
         {0x0ull, 0}, {0x0ull, 0}, {0x7a000001b6ull, 27}, {0x140000061dull, 20},
         {0x7e000003e7ull, 1}, {0x45000000adull, 1}, {0x480000001bull, 7}, {0x7800000504ull, 21},
     };
-}
-inline constexpr int MphfLookupGlobal(const std::uint32_t theType, const std::uint32_t theTrackId)
-{
-    using namespace ReanimMphfTable;
     const std::uint64_t aKey = (static_cast<std::uint64_t>(theType) << 32) | theTrackId;
     const std::uint64_t aMixed1 = aKey * 0x9E3779B97F4A7C15ull;
     const std::uint32_t aBucket = static_cast<std::uint32_t>((aMixed1 ^ (aMixed1 >> 31)) & (kBuckets - 1));

@@ -1,6 +1,7 @@
 #pragma once
 // Game-linked checks: actual LawnMower::Update/UpdatePool and
 // Challenge::ZombiquariumUpdate, using the fixture's real Board and reanimations.
+#include "GameConstants.h"
 #include "Lawn/Board.h"
 #include "Lawn/LawnMower.h"
 #include "Lawn/Challenge.h"
@@ -59,7 +60,7 @@ struct MowerFixture
         mower.mMowerType = type;
         mower.mMowerHeight = MowerHeight::MOWER_HEIGHT_LAND;
         mower.mChompEndTimeNs = chomp ? static_cast<std::int64_t>(board.mLevelTimeNs)+std::int64_t(chomp)*10'000'000 : 0;
-        auto* animation = app.AddReanimation(0, 0, 0, type == LawnMowerType::LAWNMOWER_POOL ?
+        auto* animation = app.AddReanimation(0, 0, BoardDrawPlacement::BeforeBackdrop(), type == LawnMowerType::LAWNMOWER_POOL ?
             ReanimationType::REANIM_POOL_CLEANER : ReanimationType::REANIM_LAWNMOWER, app.mEffectSystem->mReanimationHolder->mBattleTimeNs, ReanimTimeDomain::Battle);
         animation->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
         mower.mReanimID = app.ReanimationGetID(animation);
@@ -189,8 +190,7 @@ inline void Brain(LawnApp& app, Board& board)
     // ZombiquariumUpdate only checks this pool's count; no zombie update is run.
     board.mZombies.DataArrayAlloc();
     const auto run = [&](int frequency) {
-        auto* brain = board.mGridItems.DataArrayAlloc();
-        brain->mGridItemType = GridItemType::GRIDITEM_BRAIN;
+        auto* brain = board.AddGridItem(GridItemType::GRIDITEM_BRAIN, 0, 0);
         brain->mPosY = -100.125f;
         Schedule(frequency, 1'234'567'891, [&] { board.mChallenge->ZombiquariumUpdate(); });
         const auto first = Bits(brain->mPosY);
@@ -200,7 +200,7 @@ inline void Brain(LawnApp& app, Board& board)
         brain->mPosY = 499.9375f;
         Schedule(frequency, 5'000'000, [&] { board.mChallenge->ZombiquariumUpdate(); });
         Require(brain->mDead, "Zombiquarium brain did not expire at the bottom");
-        board.mGridItems.DataArrayFreeAll();
+        board.ClearGridItems();
         return std::array{first, second};
     };
     const auto expected = run(100);

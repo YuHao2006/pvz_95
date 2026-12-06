@@ -85,8 +85,9 @@ struct GLRenderer::Impl {
     void Upload(GLTexture* texture, const void* data, int pitch, unsigned int format);
     void BindTarget();
     void Flush();
+    template<bool DirectQuad = false>
     void Submit(std::span<const GpuVertex> input, GLTexture* source,
-        GpuBlend blend, const GpuClip* clip, bool coverage, bool quads = false);
+        GpuBlend blend, const GpuClip* clip, bool coverage, bool quads = false, const GpuTexturedQuad* quad = nullptr);
     unsigned int Program(std::string_view vertex, std::string_view fragment, bool mixed = false);
     void VertexBase(size_t first);
     void ImagePass(GLTexture* target, GLTexture* source, GLTexture* alpha,

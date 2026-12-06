@@ -1,3 +1,4 @@
+#include "GameConstants.h"
 #include "Sexy.TodLib/Reanimator.h"
 #include "ParticleRenderParamsTests.h"
 #include "SexyAppFramework/SexyAppBase.h"
@@ -660,7 +661,7 @@ void RealConsumers(int reanimationIndex, int particleIndex)
     data.Initialize();
     struct PoolCleanup { TodParticleData& data; ~PoolCleanup() { data.Dispose(); } } cleanup{data};
     TodParticleHolder holder(&data);
-    auto* system = holder.AllocParticleSystem(0, 0, 0, static_cast<ParticleEffect>(particleIndex), 0, 0);
+    auto* system = holder.AllocParticleSystem(0, 0, BoardDrawPlacement::BeforeBackdrop(), static_cast<ParticleEffect>(particleIndex), 0, 0);
     Require(system && system->mParticleDef == &Definitions::Particles[particleIndex] &&
         system->EmitterRosterCount() > 0 && system->EmitterRosterEmitterAt(0)->mEmitterDef ==
         Definitions::Particles[particleIndex].mEmitterDefs,

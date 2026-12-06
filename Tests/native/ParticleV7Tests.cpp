@@ -1,3 +1,4 @@
+#include "GameConstants.h"
 #include "Sexy.TodLib/Reanimator.h"
 #include "ReanimClock.h"
 #include "EffectSystem.h"
@@ -165,7 +166,7 @@ struct Scene
         definition.mEmitterDefCount = 1;
         definition.mVariantCount = 1;
         data.Initialize();
-        system = holder.AllocParticleSystemFromDef(100, 200, 0, &definition,
+        system = holder.AllocParticleSystemFromDef(100, 200, BoardDrawPlacement::BeforeBackdrop(), &definition,
             ParticleEffect::PARTICLE_NONE, 0);
         OwnerTime(system) = 0;
     }
@@ -681,6 +682,41 @@ void TestLifeFractionRefresh()
     Require(emitter.mParticleSystem->mParticleHolder->mData->mEmitterLifeFractions[emitter.mParticleSystem->mParticleHolder->mEmitters.DataArrayIndexOf(&emitter)] == 1.0/3.0, "emitter cache lost double precision");
 }
 
+void TestBoardDrawSlots()
+{
+    Scene scene;
+    auto& holder = *scene.system->mParticleHolder;
+    const auto slot = holder.mParticleSystems.DataArrayIndexOf(scene.system);
+    Require(holder.BoardDrawSlots().size() == 1 && holder.BoardDrawSlots().front() == slot,
+        "new independent particle was omitted from Board drawing");
+
+    scene.system->mEffectType = PARTICLE_WALLNUT_EAT_SMALL;
+    scene.system->SetBoardDrawPlacement(BoardDrawPlacement::LawnRow(2, BoardDrawPlacement::kProjectile));
+    Require(holder.BoardDrawSlots().empty() && holder.NutCrumbDrawSlots(2).size() == 1 &&
+        holder.NutCrumbDrawSlots(2).front() == slot, "crumb did not move into its row");
+    scene.system->SetBoardDrawPlacement(BoardDrawPlacement::LawnRow(4, BoardDrawPlacement::kProjectile));
+    Require(holder.NutCrumbDrawSlots(2).empty() && holder.NutCrumbDrawSlots(4).size() == 1,
+        "crumb relocation left a stale row entry");
+
+    scene.system->SetAttachment(true);
+    Require(holder.BoardDrawSlots().empty() && holder.NutCrumbDrawSlots(4).empty(),
+        "attached crumb still draws through Board");
+    scene.system->SetAttachment(false);
+    Require(holder.NutCrumbDrawSlots(4).size() == 1, "detached crumb was not returned to its row");
+    scene.system->SetCutsceneAttachment();
+    holder.RebuildBoardDrawSlots();
+    Require(holder.BoardDrawSlots().size() == 1 && holder.NutCrumbDrawSlots(4).empty(),
+        "cutscene attachment must remain in the ordinary Board list after rebuild");
+
+    scene.system->ParticleSystemDie();
+    Require(holder.BoardDrawSlots().empty(), "dead particle still draws through Board");
+    holder.mParticleSystems.DataArrayFree(scene.system);
+    scene.system = holder.AllocParticleSystemFromDef(100, 200, BoardDrawPlacement::BeforeBackdrop(),
+        &scene.definition, PARTICLE_NONE, 0);
+    Require(holder.BoardDrawSlots().size() == 1 && holder.BoardDrawSlots().front() == slot,
+        "recycled particle did not regain its drawing entry");
+}
+
 void TestLifeFractionSideTableOwnership()
 {
     Scene first, second;
@@ -715,7 +751,7 @@ void TestLifeFractionSideTableOwnership()
     const auto emitterSlot=ah.mEmitters.DataArrayIndexOf(first.Emitter());
     first.system->ParticleSystemDie();
     ah.mParticleSystems.DataArrayFree(first.system);
-    first.system=ah.AllocParticleSystemFromDef(100,200,0,&first.definition,ParticleEffect::PARTICLE_NONE, 0);
+    first.system=ah.AllocParticleSystemFromDef(100,200,BoardDrawPlacement::BeforeBackdrop(),&first.definition,ParticleEffect::PARTICLE_NONE, 0);
     Require(ah.mEmitters.DataArrayIndexOf(first.Emitter())==emitterSlot &&
         ah.mData->mEmitterLifeFractions[emitterSlot]==0,
         "recycled emitter slot retained old life cache");
@@ -833,6 +869,7 @@ int main()
         TestAbsoluteBirthClock();
         TestLifeFractionRefresh();
         TestLifeFractionSideTableOwnership();
+        TestBoardDrawSlots();
         std::cout << "Particle v7 production runtime: actual-delta fields, ns lifetimes, "
             "8-schedule exact constant emission, zero/pause/input behavior, endpoint "
             "crossfades, continuation and exact long-time animation phase passed.\n";

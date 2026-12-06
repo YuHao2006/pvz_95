@@ -398,7 +398,7 @@ void TitleScreen::Update()
 			}
 			float aPosX = aTriggerPoint[i] + 225.0f;
 			float aPosY = 511.0f;
-			Reanimation* aSproutReanim = mApp->AddReanimation(aPosX, aPosY, 0, aReanimType, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
+			Reanimation* aSproutReanim = mApp->AddReanimation(aPosX, aPosY, BoardDrawPlacement::BeforeBackdrop(), aReanimType, mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs, ReanimTimeDomain::Visual);
 			aSproutReanim->ApplyRate(18.0f);
 			aSproutReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD);
 

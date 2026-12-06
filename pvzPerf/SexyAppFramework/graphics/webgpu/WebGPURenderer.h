@@ -12,6 +12,8 @@
 
 namespace Sexy
 {
+
+struct GpuTexturedQuad;
 struct WebGPUTexture;
 class WebGPURenderer final
 {
@@ -58,6 +60,7 @@ class WebGPURenderer final
                          GpuBlend blend, const GpuClip *clip = nullptr);
     void SubmitQuads(std::span<const GpuVertex> vertices, WebGPUTexture *texture, bool linear, bool wrap,
                      GpuBlend blend, const GpuClip *clip = nullptr);
+    void SubmitTexturedQuad(const GpuTexturedQuad&, WebGPUTexture*, GpuBlend, const GpuClip*);
     void SubmitPool(WebGPUTexture *texture, const GpuPoolParams &params);
     void SubmitCoverageTriangles(std::span<const GpuVertex> vertices, WebGPUTexture *texture, GpuBlend blend,
                                  const GpuClip *clip = nullptr);

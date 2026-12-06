@@ -163,7 +163,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
     c.mVelY = 0.0f;
     c.mVelX = 0.0f;
     c.mGroundY = 600;
-    c.mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 1);
+    c.mDrawPhase = CoinDrawPhase::RewardSpread;
     },  // 5 COIN_MOTION_FROM_PRESENT
     // 原 case COIN_MOTION_FROM_BOSS
     [](Coin& c)
@@ -191,7 +191,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 	mCoinMotion = theCoinMotion;
 	mBirthTimeNs = mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs;
 	mAttachmentID = AttachmentID::ATTACHMENTID_NULL;
-	mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_COIN_BANK, 0, 1);
+	mDrawPhase = CoinDrawPhase::Bank;
     mScale = 1.0f;
 	mUsableSeedType = SeedType::SEED_BLOVER;
 	mNeedsBouncyArrow = false;
@@ -204,7 +204,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
     {
         float aPosX = mWidth * 0.5f;
         float aPosY = mHeight * 0.5f;
-        Reanimation* aSunReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_SUN, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
+        Reanimation* aSunReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_SUN, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
         aSunReanim->mOverlayMatrix.m02 = mPosX + aPosX;
         aSunReanim->mOverlayMatrix.m12 = mPosY + aPosY;
         aSunReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
@@ -218,7 +218,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 
         float aPosX = 9.0f;
         float aPosY = 9.0f;
-        Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_COIN_SILVER, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
+        Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_COIN_SILVER, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
         aCoinReanim->mOverlayMatrix.m02 = mPosX + aPosX;
         aCoinReanim->mOverlayMatrix.m12 = mPosY + aPosY;
         aCoinReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
@@ -233,7 +233,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 
         float aPosX = 9.0f;
         float aPosY = 9.0f;
-        Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_COIN_GOLD, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
+        Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_COIN_GOLD, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
         aCoinReanim->mOverlayMatrix.m02 = mPosX + aPosX;
         aCoinReanim->mOverlayMatrix.m12 = mPosY + aPosY;
         aCoinReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
@@ -248,7 +248,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 
         float aPosX = -3.0f;
         float aPosY = 4.0f;
-        Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_DIAMOND, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
+        Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_DIAMOND, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? ReanimTimeDomain::Battle : ReanimTimeDomain::Visual));
         aCoinReanim->mOverlayMatrix.m02 = mPosX + aPosX;
         aCoinReanim->mOverlayMatrix.m12 = mPosY + aPosY;
         aCoinReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
@@ -259,42 +259,42 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
 
     if (mApp->IsStormyNightLevel())
     {
-        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0);
+        mDrawPhase = CoinDrawPhase::AboveUi;
     }
 
     // B 形态 -> 常量表 kCoinSizeRows（原 15 支链合并；行序 = CoinType 枚举序
     // 0..27，count_last=末值 PRESENT_SURVIVAL_MODE 锚定）。零尺寸槽 = 原链
     // 不匹配（无 default 体）。PRESENT_PLANT/AWARD_PRESENT 原链只取 W/H 不改
-    // renderOrder（mSetOrder=false），礼物内容挑选特例保留在表外。
-    static constexpr struct { int mWidth; int mHeight; RenderLayer mLayer; uint8_t mRow; uint8_t mLayerOffset; bool mSetOrder; } kCoinSizeRows[] = {
-        {   0,   0, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 0 COIN_NONE（原链不匹配）
-        {   0,   0, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 1 COIN_SILVER（原链不匹配）
-        {   0,   0, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 2 COIN_GOLD（原链不匹配）
-        {   0,   0, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 3 COIN_DIAMOND（原链不匹配）
-        {   0,   0, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 4 COIN_SUN（原链不匹配）
-        {   0,   0, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 5 COIN_SMALLSUN（原链不匹配）
-        {   0,   0, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 6 COIN_LARGESUN（原链不匹配）
-        {  50,  70, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 7 COIN_FINAL_SEED_PACKET
-        {  83,  63, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 8 COIN_TROPHY
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 9 COIN_SHOVEL
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 10 COIN_ALMANAC
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 11 COIN_CARKEYS
-        {  80, 101, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 12 COIN_VASE
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 13 COIN_WATERING_CAN
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 14 COIN_TACO
-        {  78,  52, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 15 COIN_NOTE
-        {  50,  70, RenderLayer::RENDER_LAYER_FOG,      0, 2, true  },  // 16 COIN_USABLE_SEED_PACKET
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 17 COIN_PRESENT_PLANT（不改 renderOrder）
-        {  91,  78, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 18 COIN_AWARD_MONEY_BAG
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, false },  // 19 COIN_AWARD_PRESENT（不改 renderOrder）
-        {  91,  78, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 20 COIN_AWARD_BAG_DIAMOND（共体）
-        { 157, 269, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 21 COIN_AWARD_SILVER_SUNFLOWER
-        { 157, 269, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 22 COIN_AWARD_GOLD_SUNFLOWER（共体）
-        {  57,  66, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 23 COIN_CHOCOLATE
-        {  57,  66, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 24 COIN_AWARD_CHOCOLATE（共体）
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 25 COIN_PRESENT_MINIGAMES
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 26 COIN_PRESENT_PUZZLE_MODE
-        {  80,  80, RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 0, true  },  // 27 COIN_PRESENT_SURVIVAL_MODE
+    // draw phase（mSetPhase=false），礼物内容挑选特例保留在表外。
+    static constexpr struct { int mWidth; int mHeight; CoinDrawPhase mDrawPhase; bool mSetPhase; } kCoinSizeRows[] = {
+        {   0,   0, CoinDrawPhase::AboveUi, false },  // 0 COIN_NONE（原链不匹配）
+        {   0,   0, CoinDrawPhase::AboveUi, false },  // 1 COIN_SILVER（原链不匹配）
+        {   0,   0, CoinDrawPhase::AboveUi, false },  // 2 COIN_GOLD（原链不匹配）
+        {   0,   0, CoinDrawPhase::AboveUi, false },  // 3 COIN_DIAMOND（原链不匹配）
+        {   0,   0, CoinDrawPhase::AboveUi, false },  // 4 COIN_SUN（原链不匹配）
+        {   0,   0, CoinDrawPhase::AboveUi, false },  // 5 COIN_SMALLSUN（原链不匹配）
+        {   0,   0, CoinDrawPhase::AboveUi, false },  // 6 COIN_LARGESUN（原链不匹配）
+        {  50,  70, CoinDrawPhase::AboveUi, true  },  // 7 COIN_FINAL_SEED_PACKET
+        {  83,  63, CoinDrawPhase::AboveUi, true  },  // 8 COIN_TROPHY
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 9 COIN_SHOVEL
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 10 COIN_ALMANAC
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 11 COIN_CARKEYS
+        {  80, 101, CoinDrawPhase::AboveUi, true  },  // 12 COIN_VASE
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 13 COIN_WATERING_CAN
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 14 COIN_TACO
+        {  78,  52, CoinDrawPhase::AboveUi, true  },  // 15 COIN_NOTE
+        {  50,  70, CoinDrawPhase::FieldCard, true  },  // 16 COIN_USABLE_SEED_PACKET
+        {  80,  80, CoinDrawPhase::AboveUi, false },  // 17 COIN_PRESENT_PLANT（不改绘制阶段）
+        {  91,  78, CoinDrawPhase::AboveUi, true  },  // 18 COIN_AWARD_MONEY_BAG
+        {  80,  80, CoinDrawPhase::AboveUi, false },  // 19 COIN_AWARD_PRESENT（不改绘制阶段）
+        {  91,  78, CoinDrawPhase::AboveUi, true  },  // 20 COIN_AWARD_BAG_DIAMOND（共体）
+        { 157, 269, CoinDrawPhase::AboveUi, true  },  // 21 COIN_AWARD_SILVER_SUNFLOWER
+        { 157, 269, CoinDrawPhase::AboveUi, true  },  // 22 COIN_AWARD_GOLD_SUNFLOWER（共体）
+        {  57,  66, CoinDrawPhase::AboveUi, true  },  // 23 COIN_CHOCOLATE
+        {  57,  66, CoinDrawPhase::AboveUi, true  },  // 24 COIN_AWARD_CHOCOLATE（共体）
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 25 COIN_PRESENT_MINIGAMES
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 26 COIN_PRESENT_PUZZLE_MODE
+        {  80,  80, CoinDrawPhase::AboveUi, true  },  // 27 COIN_PRESENT_SURVIVAL_MODE
     };
     static_assert(sizeof(kCoinSizeRows) / sizeof(kCoinSizeRows[0]) == (int)CoinType::COIN_PRESENT_SURVIVAL_MODE + 1,
         "kCoinSizeRows 槽位须与 CoinType 枚举同步");
@@ -304,9 +304,9 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         const auto& aRow = kCoinSizeRows[(int)mType];
         mWidth = aRow.mWidth;
         mHeight = aRow.mHeight;
-        if (aRow.mSetOrder)
+        if (aRow.mSetPhase)
         {
-            mRenderOrder = Board::MakeRenderOrder(aRow.mLayer, aRow.mRow, aRow.mLayerOffset);
+            mDrawPhase = aRow.mDrawPhase;
         }
     }
 
@@ -545,7 +545,7 @@ void Coin::UpdateFall()
                 aEffect = ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW;
             }
 
-            TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + aParticleOffsetX, mPosY + aParticleOffsetY, 0, aEffect, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+            TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + aParticleOffsetX, mPosY + aParticleOffsetY, BoardDrawPlacement::BeforeBackdrop(), aEffect, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
             AttachParticle(mAttachmentID, aParticle, aParticleOffsetX, aParticleOffsetY);
             mHasBouncyArrow = true;
         }
@@ -1117,7 +1117,7 @@ void Coin::Collect()
         {
             mBoard->mPottedPlantsCollected++;
             mBoard->DisplayAdvice(gStr.ADVICE_FOUND_PLANT, MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_NONE);
-            mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+            mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, CoinPlacement(mDrawPhase).Shifted(1), ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
             mApp->mZenGarden->AddPottedPlant(&mPottedPlantSpec);
         }
 
@@ -1136,7 +1136,7 @@ void Coin::Collect()
     {
         TOD_ASSERT(mBoard);
 
-        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, CoinPlacement(mDrawPhase).Shifted(1), ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
 
         mDisappearStartTimeNs = INT64_MAX;
         mFadeEndTimeNs = 0;
@@ -1150,7 +1150,7 @@ void Coin::Collect()
     {
         TOD_ASSERT(mBoard);
 
-        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, CoinPlacement(mDrawPhase).Shifted(1), ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
 
         mDisappearStartTimeNs = INT64_MAX;
         mFadeEndTimeNs = 0;
@@ -1164,7 +1164,7 @@ void Coin::Collect()
     {
         TOD_ASSERT(mBoard);
 
-        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, CoinPlacement(mDrawPhase).Shifted(1), ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
 
         mDisappearStartTimeNs = INT64_MAX;
         mFadeEndTimeNs = 0;
@@ -1180,7 +1180,7 @@ void Coin::Collect()
         TOD_ASSERT(mBoard);
 
         mBoard->mChocolateCollected++;
-        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, CoinPlacement(mDrawPhase).Shifted(1), ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
 
         if (mApp->mPlayerInfo->mPurchases[(int)StoreItem::STORE_ITEM_CHOCOLATE] < PURCHASE_COUNT_OFFSET)
         {
@@ -1268,7 +1268,7 @@ void Coin::Collect()
             mApp->PlaySample(SOUND_TAP2);
         }
 
-        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_STARBURST, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+        mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, CoinPlacement(mDrawPhase).Shifted(1), ParticleEffect::PARTICLE_STARBURST, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
 
         TOD_ASSERT(mBoard);
 
@@ -1279,14 +1279,14 @@ void Coin::Collect()
 
         if (mType == CoinType::COIN_NOTE)
         {
-            mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+            mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, CoinPlacement(mDrawPhase).Shifted(1), ParticleEffect::PARTICLE_PRESENT_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
             mFadeEndTimeNs = ReanimClock::Add(nowNs,150'000'000);
         }
         else if (!aIsEndlessAward)
         {
             float aParticleOffsetX = mWidth / 2;
             float aParticleOffsetY = mHeight / 2;
-            TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + aParticleOffsetX, mPosY + aParticleOffsetY, mRenderOrder - 1, PARTICLE_SEED_PACKET_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
+            TodParticleSystem* aParticle = mApp->AddTodParticle(mPosX + aParticleOffsetX, mPosY + aParticleOffsetY, CoinPlacement(mDrawPhase).Shifted(-1), PARTICLE_SEED_PACKET_PICKUP, (mBoard ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs));
             AttachParticle(mAttachmentID, aParticle, aParticleOffsetX, aParticleOffsetY);
         }
 
@@ -1331,7 +1331,7 @@ void Coin::Collect()
 
         if (mBoard->StageHasFog())
         {
-            mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 2);
+            SetDrawPhase(CoinDrawPhase::CollectedSun);
         }
     }
 
@@ -1446,6 +1446,17 @@ void Coin::MouseDown(int x, int y, int theClickCount)
     }
 }
 
+void Coin::SetDrawPhase(CoinDrawPhase thePhase)
+{
+    if (mDrawPhase == thePhase)
+        return;
+    if (mBoard)
+        mBoard->SetCoinDrawSlot(*this, false);
+    mDrawPhase = thePhase;
+    if (mBoard)
+        mBoard->SetCoinDrawSlot(*this, true);
+}
+
 //0x432DD0
 // GOTY @Patoke: 0x435B20
 void Coin::Die()
@@ -1453,6 +1464,8 @@ void Coin::Die()
     TOD_ASSERT(!mBoard || mBoard->mCursorObject->mCoinID != (CoinID)mBoard->mCoins.DataArrayGetID(this));
 
     mDead = true;
+    if (mBoard)
+        mBoard->SetCoinDrawSlot(*this, false);
     AttachmentDie(mAttachmentID);
 }
 

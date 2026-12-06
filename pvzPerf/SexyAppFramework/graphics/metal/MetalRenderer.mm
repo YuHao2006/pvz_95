@@ -1,4 +1,5 @@
 #include <TargetConditionals.h>
+#include "SexyAppFramework/graphics/GpuTexturedQuad.h"
 #include "SexyAppFramework/graphics/PoolMesh.h"
 #include "MetalRenderer.h"
 #include "MetalContext.h"
@@ -209,6 +210,8 @@ struct MetalRenderer::Impl {
     std::vector<uint32_t> passSlots;
     std::vector<TextureBinding> drawBindings;
     PendingDraw pendingDraw;
+    DrawState encodedDraw{};
+    bool hasEncodedDraw = false;
     struct FrameResources {
         id<MTLCommandBuffer> submitted;
         NSMutableArray* resources;
@@ -490,13 +493,19 @@ struct MetalRenderer::Impl {
         const MetalSceneConstants constants{float(passTarget.width), float(passTarget.height),
             passGenerated ? 1u : 0u, state.coverage ? 1u : 0u};
         id<MTLBuffer> stream = frames[frameIndex].vertices;
-        [targetPass setRenderPipelineState:pipelines[passGenerated ? 1 : 0][size_t(state.blend)]];
+        if (!hasEncodedDraw || encodedDraw.blend != state.blend)
+            [targetPass setRenderPipelineState:pipelines[passGenerated ? 1 : 0][size_t(state.blend)]];
         [targetPass setVertexBuffer:stream offset:pendingDraw.firstVertex * sizeof(GpuVertex) atIndex:0];
-        [targetPass setVertexBytes:&constants length:sizeof(constants) atIndex:1];
-        [targetPass setFragmentBytes:&constants length:sizeof(constants) atIndex:1];
-        if (directTextures)
+        if (!hasEncodedDraw || encodedDraw.coverage != state.coverage) {
+            [targetPass setVertexBytes:&constants length:sizeof(constants) atIndex:1];
+            [targetPass setFragmentBytes:&constants length:sizeof(constants) atIndex:1];
+        }
+        if (directTextures && (!hasEncodedDraw || encodedDraw.directTexture != state.directTexture))
             [targetPass setFragmentTexture:(__bridge id<MTLTexture>)state.directTexture atIndex:0];
-        [targetPass setScissorRect:scissor];
+        if (!hasEncodedDraw || encodedDraw.scissor != state.scissor)
+            [targetPass setScissorRect:scissor];
+        encodedDraw = state;
+        hasEncodedDraw = true;
         if (state.quads) {
             [targetPass drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:pendingDraw.vertexCount / 4 * 6
                 indexType:MTLIndexTypeUInt16 indexBuffer:quadIndices indexBufferOffset:0];
@@ -522,6 +531,7 @@ struct MetalRenderer::Impl {
         [targetPass endEncoding];
         targetPass = nil;
         passTarget = nil;
+        hasEncodedDraw = false;
         for (const auto slot : passSlots)
             passTextures[slot] = nullptr;
         passSlots.clear();
@@ -679,13 +689,16 @@ struct MetalRenderer::Impl {
             rw = std::max(1, int(int64_t(h) * width / height));
         return {(w - rw) / 2, (h - rh) / 2, rw, rh};
     }
+    template<bool DirectQuad = false>
     void Draw(std::span<const GpuVertex> vertices, MetalTexture* texture,
-        GpuBlend blend, const GpuClip* clip, bool coverage, bool quads = false) {
+        GpuBlend blend, const GpuClip* clip, bool coverage, bool quads = false,
+        const GpuTexturedQuad* quad = nullptr) {
         if (!sceneOpen) throw std::logic_error("Metal draw requires an open scene");
         Require(texture);
-        if (vertices.size() % (quads ? 4 : 3) || size_t(blend) >= 3)
+        const size_t vertexCount = DirectQuad ? 4 : vertices.size();
+        if (vertexCount % (quads ? 4 : 3) || size_t(blend) >= 3)
             throw std::invalid_argument("Invalid Metal triangle list or blend");
-        if (vertices.empty()) return;
+        if (!vertexCount) return;
         auto* target = Output();
         int64_t left = 0, top = 0, right = target->width, bottom = target->height;
         if (clip) {
@@ -698,7 +711,7 @@ struct MetalRenderer::Impl {
         Begin();
         auto& frame = frames[frameIndex];
         const size_t firstVertex = frame.vertexCount;
-        if (vertices.size() > 65536 - firstVertex)
+        if (vertexCount > 65536 - firstVertex)
             throw std::runtime_error("Metal frame exceeds the fixed 65536-vertex stream");
         if (!frame.vertices) {
             frame.vertices = [device newBufferWithLength:65536 * sizeof(GpuVertex)
@@ -709,46 +722,69 @@ struct MetalRenderer::Impl {
         auto* copied = static_cast<GpuVertex*>(frame.vertices.contents) + firstVertex;
         constexpr uint32_t filters = GpuVertex::kIndependentColorFilter |
             GpuVertex::kColorFilterMask | GpuVertex::kAlphaEdgeFilter;
-        drawBindings.clear();
-        std::bitset<SlotCount> used;
         bool feedback = false;
-        uint32_t lastSlot = SlotCount;
-        uint32_t sourceFlags = 0;
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            const auto& vertex = vertices[i];
-            const uint32_t slot = vertex.slot & (SlotCount - 1);
-            if ((vertex.slot & ~0xfc000fffu) || vertex.sampler > 3)
-                throw std::invalid_argument("Invalid Metal vertex texture slot or sampler");
-            if (slot != lastSlot) {
-                auto* source = owners[slot];
-                if (!source)
+        std::array<TextureBinding, 1> directBinding{};
+        std::span<TextureBinding> bindings;
+        if constexpr (DirectQuad) {
+            const auto slot = MetalRenderer::SlotOf(texture) & (SlotCount - 1);
+            auto* source = texture->slot == InvalidSlot ? owners[slot] : texture;
+#ifndef NDEBUG
+            if (owners[slot] != source || quad->sampler > 3 || (quad->samplingFlags & ~0xfc000000u))
+                throw std::invalid_argument("Invalid Metal textured quad sampling or texture");
+#endif
+            const auto sourceFlags = (source->generated ? Generated : 0) |
+                (source->opaque ? GpuVertex::kOpaqueInput : 0);
+            WriteTexturedQuad(*quad, clip != nullptr, slot | (quad->samplingFlags & filters) | sourceFlags,
+                [&](const GpuVertex& vertex) { *copied++ = vertex; });
+            directBinding[0] = {slot, source};
+            bindings = directBinding;
+            feedback = source == target;
+        } else {
+            drawBindings.clear();
+            std::bitset<SlotCount> used;
+            uint32_t lastSlot = SlotCount;
+            uint32_t sourceFlags = 0;
+            for (size_t i = 0; i < vertices.size(); ++i) {
+                const auto& vertex = vertices[i];
+                const uint32_t slot = vertex.slot & (SlotCount - 1);
+                if ((vertex.slot & ~0xfc000fffu) || vertex.sampler > 3)
                     throw std::invalid_argument("Invalid Metal vertex texture slot or sampler");
-                if (!used.test(slot)) {
-                    drawBindings.push_back({slot, source});
-                    used.set(slot);
-                    feedback |= source == target;
+                if (slot != lastSlot) {
+                    auto* source = owners[slot];
+                    if (!source)
+                        throw std::invalid_argument("Invalid Metal vertex texture slot or sampler");
+                    if (!used.test(slot)) {
+                        drawBindings.push_back({slot, source});
+                        used.set(slot);
+                        feedback |= source == target;
+                    }
+                    lastSlot = slot;
+                    sourceFlags = (source->generated ? Generated : 0) |
+                        (source->opaque ? GpuVertex::kOpaqueInput : 0);
                 }
-                lastSlot = slot;
-                sourceFlags = (source->generated ? Generated : 0) |
-                    (source->opaque ? GpuVertex::kOpaqueInput : 0);
+                copied[i] = vertex;
+                copied[i].slot = slot | (vertex.slot & filters) | sourceFlags;
             }
-            copied[i] = vertex;
-            copied[i].slot = slot | (vertex.slot & filters) | sourceFlags;
+
+            bindings = drawBindings;
         }
 
         if (feedback || WasSampled(target)) {
             Snapshot(target, feedback);
             auto* old = retired.back().get();
-            for (auto& binding : drawBindings)
+            for (auto& binding : bindings)
                 if (binding.image == target) binding.image = old;
         }
-        TargetPass(target, drawBindings);
-        for (const auto& binding : drawBindings)
+        TargetPass(target, bindings);
+        for (const auto& binding : bindings)
             MarkSampled(binding.image);
 
         DrawState state{blend, {NSUInteger(left), NSUInteger(top),
             NSUInteger(right - left), NSUInteger(bottom - top)}, coverage, quads};
-        if (directTextures) {
+        if (directTextures && DirectQuad) {
+            state.directTexture = (__bridge const void*)directBinding[0].image->resource;
+            QueueDraw(state, firstVertex, vertexCount);
+        } else if (directTextures) {
             const size_t primitiveSize = quads ? 4 : 3;
             for (size_t first = 0; first < vertices.size();) {
                 const auto slot = vertices[first].slot & (SlotCount - 1);
@@ -765,9 +801,9 @@ struct MetalRenderer::Impl {
                 first = end;
             }
         } else {
-            QueueDraw(state, firstVertex, vertices.size());
+            QueueDraw(state, firstVertex, vertexCount);
         }
-        frame.vertexCount += vertices.size();
+        frame.vertexCount += vertexCount;
     }
     bool Present() {
         EndTargetPass();
@@ -1187,6 +1223,10 @@ void MetalRenderer::SubmitQuads(std::span<const GpuVertex> vertices, MetalTextur
     bool, bool, GpuBlend blend, const GpuClip* clip) {
     impl_->Draw(vertices, texture, blend, clip, false, true);
 }
+void MetalRenderer::SubmitTexturedQuad(const GpuTexturedQuad& quad, MetalTexture* texture,
+                                      GpuBlend blend, const GpuClip* clip) {
+    impl_->Draw<true>({}, texture, blend, clip, false, true, &quad);
+}
 void MetalRenderer::SubmitCoverageTriangles(std::span<const GpuVertex> vertices,
     MetalTexture* mask, GpuBlend blend, const GpuClip* clip) {
     impl_->Require(mask);
@@ -1215,6 +1255,7 @@ void MetalRenderer::SubmitPool(MetalTexture* texture, const GpuPoolParams& p) {
     const std::array bindings{Impl::TextureBinding{source->slot, source}};
     id<MTLRenderCommandEncoder> encoder = s.TargetPass(target, bindings);
     s.FlushPendingDraw();
+    s.hasEncodedDraw = false;
     if (s.directTextures)
         [encoder setFragmentTexture:source->resource atIndex:0];
     const MetalSceneConstants scene{float(target->width), float(target->height),

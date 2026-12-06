@@ -14,7 +14,6 @@
 
 namespace
 {
-constexpr unsigned int PARTICLE_POOL_CAPACITY = 1024U;
 // 原素材参数的 10ms 标度，仅用于单位换算，不是独立的模拟步长。
 constexpr std::int64_t ParticleSourceIntervalNs = 10'000'000;
 constexpr std::int64_t ParticleCycle = ParticleClock::Cycle;
@@ -224,7 +223,7 @@ TodParticleSystem::TodParticleSystem()
 	mDead = false;
 	mDontUpdate = false;
 	mIsAttachment = false;
-	mRenderOrder = 0;
+	mDrawPosition = 0;
 	mRandomState = 0;
 }
 
@@ -233,8 +232,91 @@ TodParticleSystem::~TodParticleSystem()
 	ParticleSystemDie();  // Die 内已清册（P3 名册化）；退役链表占位随 TodList 删除（2026-10-02）
 }
 
+void TodParticleSystem::SetBoardDrawOrder(int theLegacyOrder)
+{
+	SetBoardDrawPlacement(BoardDrawPlacement::Decode(theLegacyOrder));
+}
+
+void TodParticleSystem::SetBoardDrawPlacement(BoardDrawPlacement thePlacement)
+{
+	using Stage = BoardDrawPlacement::Stage;
+	mBoardDrawRowOrScreenPass = thePlacement.mPass;
+	mDrawPosition = thePlacement.mPosition;
+	if (mEffectType == PARTICLE_ZOMBIE_BOSS_FIREBALL && thePlacement.mStage == Stage::Screen &&
+		thePlacement.mPass == static_cast<unsigned>(ScreenDrawPass::LawnTop) && mDrawPosition >= 7)
+	{
+		const unsigned aPosition = static_cast<unsigned>(mDrawPosition - 7);
+		if (aPosition % RENDER_LAYER_ROW_OFFSET == 0 && aPosition / RENDER_LAYER_ROW_OFFSET < MAX_GRID_SIZE_Y)
+		{
+			mBoardDrawRowOrScreenPass = static_cast<std::uint8_t>(aPosition / RENDER_LAYER_ROW_OFFSET);
+			mBoardDrawPhase = ParticleDrawPhase::BossSpitBurst;
+			if (mParticleHolder)
+				mParticleHolder->RefreshBoardDrawSlot(*this);
+			return;
+		}
+	}
+	switch (thePlacement.mStage)
+	{
+	case Stage::Boundary: mBoardDrawPhase = ParticleDrawPhase::Boundary; break;
+	case Stage::Ground: mBoardDrawPhase = ParticleDrawPhase::Ground; break;
+	case Stage::Approach: mBoardDrawPhase = ParticleDrawPhase::LawnApproach; break;
+	case Stage::Plant: mBoardDrawPhase = ParticleDrawPhase::PlantForeground; break;
+	case Stage::Zombie: mBoardDrawPhase = ParticleDrawPhase::ZombieForeground; break;
+	case Stage::PostFlight:
+		if (mDrawPosition == 0 && mEffectType == PARTICLE_WALLNUT_EAT_SMALL)
+			mBoardDrawPhase = ParticleDrawPhase::NutCrumbs;
+		else if (mDrawPosition == 1)
+			mBoardDrawPhase = ParticleDrawPhase::ProjectileImpact;
+		else
+			mBoardDrawPhase = ParticleDrawPhase::PostFlight;
+		break;
+	case Stage::Screen: mBoardDrawPhase = ParticleDrawPhase::ScreenForeground; break;
+	}
+	if (mParticleHolder)
+		mParticleHolder->RefreshBoardDrawSlot(*this);
+}
+
+void TodParticleSystem::SetAttachment(bool theAttached)
+{
+	mIsAttachment = theAttached;
+	if (mParticleHolder)
+		mParticleHolder->RefreshBoardDrawSlot(*this);
+}
+
+void TodParticleSystem::SetCutsceneAttachment()
+{
+	mDrawAsCutsceneParticle = true;
+	SetAttachment(true);
+}
+
+int TodParticleSystem::LegacyPlacementOrder() const
+{
+	const int row = mBoardDrawRowOrScreenPass * RENDER_LAYER_ROW_OFFSET;
+	switch (mBoardDrawPhase)
+	{
+	case ParticleDrawPhase::Boundary:
+		return BoardBoundaryPosition{static_cast<BoardBoundaryPass>(mBoardDrawRowOrScreenPass), mDrawPosition}.LegacyOrder();
+	case ParticleDrawPhase::LawnApproach:
+		return LawnApproachPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ParticleDrawPhase::PlantForeground:
+		return PlantForegroundPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ParticleDrawPhase::Ground:
+		return GroundDrawPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ParticleDrawPhase::NutCrumbs: return RENDER_LAYER_PROJECTILE + row;
+	case ParticleDrawPhase::PostFlight:
+		return PostFlightDrawPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	case ParticleDrawPhase::ScreenForeground:
+		return ScreenBoardPosition{static_cast<ScreenDrawPass>(mBoardDrawRowOrScreenPass), mDrawPosition}.LegacyOrder();
+	case ParticleDrawPhase::ProjectileImpact: return RENDER_LAYER_PROJECTILE + 1 + row;
+	case ParticleDrawPhase::BossSpitBurst: return RENDER_LAYER_TOP + 6 + row;
+	case ParticleDrawPhase::ZombieForeground:
+		return ZombieForegroundPosition{mBoardDrawRowOrScreenPass, static_cast<unsigned>(mDrawPosition)}.LegacyOrder();
+	}
+	return mDrawPosition;
+}
+
 //0x515E90 : (edx = theEffectType, *theDefinition, ecx = theRenderOrder, theY, theX, *this)
-void TodParticleSystem::TodParticleInitializeFromDef(float theX, float theY, int theRenderOrder, TodParticleDefinition* theDefinition, ParticleEffect theEffectType, std::int64_t nowNs, std::uint32_t theVariant)
+void TodParticleSystem::TodParticleInitializeFromDef(float theX, float theY, BoardDrawPlacement thePlacement, TodParticleDefinition* theDefinition, ParticleEffect theEffectType, std::int64_t nowNs, std::uint32_t theVariant)
 {
 	TOD_ASSERT(mParticleHolder);
 	if (!theDefinition || theVariant>=theDefinition->mVariantCount)
@@ -243,7 +325,7 @@ void TodParticleSystem::TodParticleInitializeFromDef(float theX, float theY, int
 	mParticleDef = theDefinition;
 	mEffectType = theEffectType;
 	mVariant = theVariant;
-	mRenderOrder = theRenderOrder;
+	SetBoardDrawPlacement(thePlacement);
 	mRandomState = static_cast<std::uint32_t>(Sexy::Rand(0x7fffffff));
 
 	for (int i = 0; i < theDefinition->mEmitterDefCount; i++)
@@ -323,6 +405,8 @@ void TodParticleSystem::ParticleSystemDie()
 #endif
 	EmitterRosterClear();
 	mDead = true;
+	if (mParticleHolder)
+		mParticleHolder->RefreshBoardDrawSlot(*this);
 }
 
 
@@ -940,7 +1024,12 @@ void TodParticleSystem::Update(std::uint64_t deltaNs, std::int64_t nowNs, std::i
 		if ((FloatTrackIsSet(emitter->mEmitterDef->mCrossFadeDuration) && emitter->ParticleRosterCount() > 0) || !emitter->mDead)
 			aEmitterAlive = true;
 	}
-	if (!aEmitterAlive) mDead = true;
+	if (!aEmitterAlive)
+	{
+		mDead = true;
+		if (mParticleHolder)
+			mParticleHolder->RefreshBoardDrawSlot(*this);
+	}
 }
 
 //0x5173E0
@@ -1895,12 +1984,59 @@ void TodParticleData::Dispose()
 	mEmitterLifeFractions.fill(0);
 }
 
+std::span<const std::uint16_t> TodParticleHolder::BoardDrawSlots() const
+{
+	return mData->mBoardDrawSlots[0];
+}
+
+std::span<const std::uint16_t> TodParticleHolder::NutCrumbDrawSlots(unsigned theRow) const
+{
+	return mData->mBoardDrawSlots[theRow + 1];
+}
+
+void TodParticleHolder::RefreshBoardDrawSlot(const TodParticleSystem& theSystem)
+{
+	const auto aSlot = static_cast<std::uint16_t>(mParticleSystems.DataArrayIndexOf(&theSystem));
+	auto& aPreviousGroup = mData->mBoardDrawGroupBySlot[aSlot];
+	std::uint8_t aGroup = 0;
+	if (!theSystem.mDead && (!theSystem.mIsAttachment || theSystem.mDrawAsCutsceneParticle))
+	{
+		aGroup = 1;
+		if (!theSystem.mIsAttachment && theSystem.mBoardDrawPhase == ParticleDrawPhase::NutCrumbs &&
+			theSystem.mBoardDrawRowOrScreenPass <= MAX_GRID_SIZE_Y)
+			aGroup = static_cast<std::uint8_t>(theSystem.mBoardDrawRowOrScreenPass + 2);
+	}
+	if (aPreviousGroup == aGroup)
+		return;
+	if (aGroup)
+	{
+		auto& aSlots = mData->mBoardDrawSlots[aGroup - 1];
+		aSlots.insert(std::lower_bound(aSlots.begin(), aSlots.end(), aSlot), aSlot);
+	}
+	if (aPreviousGroup)
+	{
+		auto& aSlots = mData->mBoardDrawSlots[aPreviousGroup - 1];
+		aSlots.erase(std::lower_bound(aSlots.begin(), aSlots.end(), aSlot));
+	}
+	aPreviousGroup = aGroup;
+}
+
+void TodParticleHolder::RebuildBoardDrawSlots()
+{
+	for (auto& aSlots : mData->mBoardDrawSlots)
+		aSlots.clear();
+	mData->mBoardDrawGroupBySlot.fill(0);
+	TodParticleSystem* aSystem = nullptr;
+	while (mParticleSystems.IterateNext(aSystem))
+		RefreshBoardDrawSlot(*aSystem);
+}
+
 bool TodParticleHolder::IsOverLoaded()
 {
 	return mParticleSystems.mSize > MAX_PARTICLES_SIZE || mEmitters.mSize > MAX_PARTICLES_SIZE || mParticles.mSize > MAX_PARTICLES_SIZE;
 }
 
-TodParticleSystem* TodParticleHolder::AllocParticleSystemFromDef(float theX, float theY, int theRenderOrder, TodParticleDefinition* theDefinition, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant)
+TodParticleSystem* TodParticleHolder::AllocParticleSystemFromDef(float theX, float theY, BoardDrawPlacement thePlacement, TodParticleDefinition* theDefinition, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant)
 {
 	if (!theDefinition || theVariant>=theDefinition->mVariantCount)
 		throw std::out_of_range("particle appearance variant out of range");
@@ -1917,13 +2053,13 @@ TodParticleSystem* TodParticleHolder::AllocParticleSystemFromDef(float theX, flo
 
 	TodParticleSystem* aTodParticle = mParticleSystems.DataArrayAlloc();
 	aTodParticle->mParticleHolder = this;
-	aTodParticle->TodParticleInitializeFromDef(theX, theY, theRenderOrder, theDefinition, theParticleEffect, nowNs, theVariant);
+	aTodParticle->TodParticleInitializeFromDef(theX, theY, thePlacement, theDefinition, theParticleEffect, nowNs, theVariant);
 	return aTodParticle;
 }
 
 //0x518A70
-TodParticleSystem* TodParticleHolder::AllocParticleSystem(float theX, float theY, int theRenderOrder, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant)
+TodParticleSystem* TodParticleHolder::AllocParticleSystem(float theX, float theY, BoardDrawPlacement thePlacement, ParticleEffect theParticleEffect, std::int64_t nowNs, std::uint32_t theVariant)
 {
 	TOD_ASSERT((int)theParticleEffect >= 0 && (int)theParticleEffect < gParticleDefCount);
-	return AllocParticleSystemFromDef(theX, theY, theRenderOrder, &gParticleDefArray[(int)theParticleEffect], theParticleEffect, nowNs, theVariant);
+	return AllocParticleSystemFromDef(theX, theY, thePlacement, &gParticleDefArray[(int)theParticleEffect], theParticleEffect, nowNs, theVariant);
 }

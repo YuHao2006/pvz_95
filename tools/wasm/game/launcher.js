@@ -435,7 +435,7 @@ import('./save-editor-host.js').then(({connectSaveEditor})=>connectSaveEditor({
 })).catch(showError);
 import('./save-maintenance.js').then(({connectSaveMaintenance})=>connectSaveMaintenance({
  module:Module,root:saveRoot,ready:()=>runtimeReady,idle:()=>!rewardBusy,running:()=>running,
- setActive:active=>{rewardBusy=active;start.disabled=active||!runtimeReady},sync:syncSaves,tools:saveToolsReady
+ setActive:active=>{rewardBusy=active;start.disabled=active||!runtimeReady},sync:syncSaves,tools:saveToolsReady,mobile:mobileInput
 })).catch(showError);
 async function progressAction(operation){
  if(!runtimeReady||running||rewardBusy)return;
@@ -488,7 +488,7 @@ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();showEr
 var Module={canvas,pvzSetLandscapePreference(enabled){
  landscape.checked=enabled;
  if(!temporaryPlay)try{localStorage.setItem(storageKey,JSON.stringify(preferences()))}catch{}
-},locateFile:name=>'./'+name,pvzMobileInput:mobileInput,
+},locateFile:name=>webAsset(name),pvzRefreshRate:60,pvzMobileInput:mobileInput,
  pvzStartupPhase:setStartupPhase,
  pvzSetFullscreen:enabled=>{void setBrowserFullscreen(enabled)},
  pvzOnQuit:()=>returnToSettings().catch(showError),
@@ -497,7 +497,7 @@ var Module={canvas,pvzSetLandscapePreference(enabled){
  preRun:[function(){
   if(renderPacks){
    Module.addRunDependency('game-resources');
-   import('./pak-loader.js').then(({loadPak})=>loadPak(renderPacks[renderHeight])).then(bytes=>{
+   import('./pak-loader.js').then(({loadPak})=>loadPak(renderPacks[renderHeight],webAsset)).then(bytes=>{
     Module.FS.createDataFile('/','main.pak64',bytes,true,false,true);
    }).catch(error=>{Module.pvzStartupError=true;showError(error)}).finally(()=>Module.removeRunDependency('game-resources'));
   }
@@ -599,12 +599,14 @@ async function boot(){
  Module.pvzSelectedBackend=backend;
  const stem=runtimeStem(config,backend,memoryModel);
  Module.pvzRuntimeStem=stem;
- const response=await fetch('./'+stem+'.wasm.gz');if(!response.ok)throw Error('Wasm 下载失败：'+response.status);
+ const response=await fetch(webAsset(stem+'.wasm.gz'));if(!response.ok)throw Error('Wasm 下载失败：'+response.status);
  const packed=new Uint8Array(await response.arrayBuffer());
  const binary=packed[0]===31&&packed[1]===139?await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():packed.buffer;
  Module.instantiateWasm=(imports,receive)=>{WebAssembly.instantiate(binary,imports).then(result=>{Module.pvzMemory=Object.values(result.instance.exports).find(value=>value instanceof WebAssembly.Memory)||Object.values(imports).flatMap(Object.values).find(value=>value instanceof WebAssembly.Memory);delete Module.instantiateWasm;receive(result.instance)}).catch(showError);return {}};
- const script=document.createElement('script');script.src='./'+stem+'.js';script.onerror=()=>showError('无法加载游戏 JavaScript');document.body.appendChild(script);
+ const script=document.createElement('script');script.src=webAsset(stem+'.js');script.onerror=()=>showError('无法加载游戏 JavaScript');document.body.appendChild(script);
 }
+
+function webAsset(name){return './'+(window.PVZAssetNames?.[name]??name)}
 window.PVZLauncher={viewportFor,normalizePreferences,preferences,fitCanvas,pointerPosition};
 const textInputReady=import('./text-input.js').then(m=>{Module.pvzTextInput=m.createTextInput()});
 startupDeadline(Promise.all([diagnosticsReady,startupToolsReady,textInputReady,saveToolsReady,lineupToolsReady,import('./audio/music-engine.js').then(m=>m.prepareMusic()).then(audio=>{Module.pvzMusic=audio;audio.onWarning=message=>{const label=document.getElementById('audio-warning');label.hidden=!message;label.title=message;label.textContent=message?'音乐已暂时停用，音效和游戏可继续。'+(audio.compiled?'正常退出后重新开始可重试。 ':'刷新页面后可重试。 ')+message.split('\n',1)[0]:''};if(runtimeReady)start.disabled=false;const force=document.getElementById('force-play');if(force)force.disabled=false}),boot()]),"加载游戏资源",120000).catch(showError);

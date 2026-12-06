@@ -1,5 +1,5 @@
-async function copyPakPart(part, output) {
- const response = await fetch(part.path);
+async function copyPakPart(part, output, resolveAsset) {
+ const response = await fetch(resolveAsset(part.path));
  if (!response.ok || !response.body) throw Error('资源下载失败：'+part.path+' '+response.status);
  const reader = response.body.getReader();
  let received = 0, range = 0;
@@ -25,13 +25,13 @@ async function copyPakPart(part, output) {
  }
 }
 
-export async function loadPak(spec) {
+export async function loadPak(spec, resolveAsset = name => './' + name) {
  if (typeof spec === 'string') {
-  const response = await fetch('./'+spec);
+  const response = await fetch(resolveAsset(spec));
   if (!response.ok) throw Error('资源下载失败：'+response.status);
   return new Uint8Array(await response.arrayBuffer());
  }
  const output = new Uint8Array(spec.bytes);
- await Promise.all(spec.parts.map(part => copyPakPart(part, output)));
+ await Promise.all(spec.parts.map(part => copyPakPart(part, output, resolveAsset)));
  return output;
 }

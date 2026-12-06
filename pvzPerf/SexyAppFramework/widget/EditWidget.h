@@ -30,7 +30,7 @@ public:
 		_Font *mFont;
 		int mWidth;
 	};
-	typedef std::list<WidthCheck> WidthCheckList;
+	typedef std::vector<WidthCheck> WidthCheckList;
 	WidthCheckList				mWidthCheckList;
 	
 	EditListener*			mEditListener;		

@@ -23,6 +23,7 @@
 #include "Sexy.TodLib/Attachment.h"
 #include "Sexy.TodLib/TodParticle.h"
 #include "Sexy.TodLib/EffectSystem.h"
+#include <algorithm>
 #include <array>
 #include <stdexcept>
 
@@ -110,8 +111,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     // 无需回调传参）——return 原样即跳过直呼，BUNGEE 选靶自毙语义零改写。
     struct ZombieInitLocals
     {
-    RenderLayer mRenderLayer;
-    int mRenderOffset;
+    ZombieEffectPlacement mEffectPlacement;
     ReanimationType mBodyReanimType;
     Zombie* mParentZombie;
     int mFromWave;
@@ -160,7 +160,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mDead = false;
 
 
-    z.mRenderOrder = Board::MakeRenderOrder(lc.mRenderLayer, z.mRow, lc.mRenderOffset);
+    z.mEffectPlacement = lc.mEffectPlacement;
     if (z.mZombieHeight == ZombieHeight::HEIGHT_ZOMBIQUARIUM)
     {
     z.mBodyMaxHealth = 300;
@@ -197,7 +197,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mZombieRect = Rect(-17, -38, 125, 154);
     z.mZombieAttackRect = Rect(-30, -38, 89, 154);
     z.mVariant = false;
-    lc.mRenderOffset = 8;
+    lc.mEffectPlacement = ZombieEffectPlacement::LargeActor;
     z.mHasObject = true;
 
     int aPoleHit = Rand(100);
@@ -245,7 +245,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mHelmHealth = 1100;
 
     Reanimation* aBodyReanim = z.mApp->ReanimationGet(z.mBodyReanimID);
-    Reanimation* aFlagReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_FLAG, animationNowNs);
+    Reanimation* aFlagReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_FLAG, animationNowNs);
     aFlagReanim->PlayReanim(ReanimTrackId::Zombie_flag, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aFlagReanim);
     ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::Zombie_flaghand);
@@ -380,7 +380,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mAnimFrames = 2;
     z.mSpriteFramePeriodNs = 8 * 10'000'000LL;
     { z.mX = (WIDE_BOARD_WIDTH + Rand(10)); z.mRootBindingGeneration = 0; }
-    lc.mRenderOffset = 8;
+    lc.mEffectPlacement = ZombieEffectPlacement::LargeActor;
     z.PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_drive, ReanimLoopType::REANIM_LOOP, 0, 12.0f);
     z.mZombieRect = Rect(0, -13, 153, 140);
     z.mZombieAttackRect = Rect(10, -13, 133, 140);
@@ -390,7 +390,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     // 原 case ZOMBIE_BOBSLED
     [](std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, Zombie& z, ZombieInitLocals& lc)
     {
-    lc.mRenderOffset = 3;
+    lc.mEffectPlacement = ZombieEffectPlacement::BobsledDriver;
 
     if (lc.mParentZombie)
     {
@@ -406,17 +406,17 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     { z.mX = ((lc.mParentZombie->mX) + (aPosition + 1) * 50); z.mRootBindingGeneration = 0; }
     if (aPosition == 0)
     {
-    lc.mRenderOffset = 1;
+    lc.mEffectPlacement = ZombieEffectPlacement::BobsledFirstFollower;
     z.mAltitude = 9.0f;
     }
     else if (aPosition == 1)
     {
-    lc.mRenderOffset = 2;
+    lc.mEffectPlacement = ZombieEffectPlacement::BobsledSecondFollower;
     z.mAltitude = -7.0f;
     }
     else
     {
-    lc.mRenderOffset = 0;
+    lc.mEffectPlacement = ZombieEffectPlacement::BobsledBackSeat;
     z.mAltitude = 9.0f;
     }
     }
@@ -504,7 +504,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.SetAnimRate(ownerNowNs, aAnimRate);
     }
 
-    Reanimation* aPropellerReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, lc.mBodyReanimType, animationNowNs);
+    Reanimation* aPropellerReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), lc.mBodyReanimType, animationNowNs);
     aPropellerReanim->SetFramesForLayer(ReanimTrackId::propeller);
     aPropellerReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP_FULL_LAST_FRAME);
     aPropellerReanim->AttachToAnotherReanimation(aBodyReanim, ReanimTrackId::hat);
@@ -535,7 +535,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     {
     z.mZombiePhase = ZombiePhase::PHASE_DIGGER_TUNNELING;
     z.AddAttachedParticle(ownerNowNs, 60, 100, ParticleEffect::PARTICLE_DIGGER_TUNNEL);
-    lc.mRenderOffset = 7;
+    lc.mEffectPlacement = ZombieEffectPlacement::DiggerTunnel;
     z.PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_dig, ReanimLoopType::REANIM_LOOP_FULL_LAST_FRAME, 0, 12.0f);
     z.PickRandomSpeed(ownerNowNs);
     }
@@ -596,8 +596,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     aBodyReanim->AssignRenderGroupToRange(ReanimTrackRanges::Zombie_bungi_leftarm_hand2, RENDER_GROUP_ARMS);
     aBodyReanim->SetTruncateDisappearingFramesAll( false);
 
-    lc.mRenderLayer = RenderLayer::RENDER_LAYER_GRAVE_STONE;
-    lc.mRenderOffset = 7;
+    z.mBungeeDrawPhase = BungeeDrawPhase::Grave;
     z.mZombieRect = Rect(-20, 22, 110, 94);
     z.mZombieAttackRect = Rect(0, 0, 0, 0);
     z.mVariant = false;
@@ -658,7 +657,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     z.mY = (0.0f);
     z.mZombieRect = Rect(700, 80, 90, 430);
     z.mZombieAttackRect = Rect(0, 0, 0, 0);
-    lc.mRenderLayer = RenderLayer::RENDER_LAYER_TOP;
+    lc.mEffectPlacement = ZombieEffectPlacement::Boss;
     z.mBodyHealth = z.mApp->IsAdventureMode() ? 40000 : 60000;
     if (z.IsOnBoard())
     {
@@ -689,7 +688,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
 
     ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::anim_head1);
     aBodyReanim->SetVariantOption(ReanimTrackId::anim_head1, ReanimOptions::Zombie::anim_head1::BLANK);
-    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_PEASHOOTER, animationNowNs);
+    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_PEASHOOTER, animationNowNs);
     aHeadReanim->PlayReanim(ReanimTrackId::anim_head_idle, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aHeadReanim);
     AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
@@ -710,7 +709,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
 
     Reanimation* aBodyReanim = z.mApp->ReanimationGet(z.mBodyReanimID);
     ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::Zombie_body);
-    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_WALLNUT, animationNowNs);
+    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_WALLNUT, animationNowNs);
     aHeadReanim->PlayReanim(ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aHeadReanim);
     AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
@@ -732,7 +731,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
 
     Reanimation* aBodyReanim = z.mApp->ReanimationGet(z.mBodyReanimID);
     ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::Zombie_body);
-    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_JALAPENO, animationNowNs);
+    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_JALAPENO, animationNowNs);
     aHeadReanim->PlayReanim(ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aHeadReanim);
     AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
@@ -760,7 +759,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
 
     ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::anim_head1);
     aBodyReanim->SetVariantOption(ReanimTrackId::anim_head1, ReanimOptions::Zombie::anim_head1::BLANK);
-    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_GATLINGPEA, animationNowNs);
+    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_GATLINGPEA, animationNowNs);
     aHeadReanim->PlayReanim(ReanimTrackId::anim_head_idle, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aHeadReanim);
     AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
@@ -786,7 +785,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
 
     ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::anim_head1);
     aBodyReanim->SetVariantOption(ReanimTrackId::anim_head1, ReanimOptions::Zombie::anim_head1::BLANK);
-    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_SQUASH, animationNowNs);
+    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_SQUASH, animationNowNs);
     aHeadReanim->PlayReanim(ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aHeadReanim);
     AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
@@ -807,7 +806,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
 
     Reanimation* aBodyReanim = z.mApp->ReanimationGet(z.mBodyReanimID);
     ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName(ReanimTrackId::Zombie_body);
-    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_TALLNUT, animationNowNs);
+    Reanimation* aHeadReanim = z.mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_TALLNUT, animationNowNs);
     aHeadReanim->PlayReanim(ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     z.mSpecialHeadReanimID = z.mApp->ReanimationGetID(aHeadReanim);
     AttachEffect* aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
@@ -837,6 +836,8 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     mHasZombatar = false;
     mRow = theRow;
     mFromWave = theFromWave;
+    mSceneDrawSlot = ZombieSceneDrawSlot::None;
+    mEffectPlacement = ZombieEffectPlacement::Lawn;
     { mX = (780 + Rand(ZOMBIE_START_RANDOM_OFFSET)); mRootBindingGeneration = 0; }
     mY = (GetPosYBasedOnRow(theRow));
     mVelX = 0.0f;
@@ -877,6 +878,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     mZombieHeight = ZombieHeight::HEIGHT_ZOMBIE_NORMAL;
     mPhaseCounter = 0;
     mHitUmbrella = false;
+    mBungeeDrawPhase = BungeeDrawPhase::Grave;
     mDroppedLoot = false;
     mRelatedZombieID = ZombieID::ZOMBIEID_NULL;
     mZombieRect = Rect(36, 0, 42, 115);
@@ -927,7 +929,7 @@ void Zombie::ZombieInitialize(std::int64_t ownerNowNs, std::int64_t visualNowNs,
     // C 形态 -> 匿名 lambda 表（固定尾部直呼形态）：尾部公共逻辑具名化，
     // 各槽位结尾直呼 ZombieInitializeTail；case 内 return 原样即跳过尾部；
     // 越界哨兵走 else 直调（原 default 无操作后尾部照跑）。
-    ZombieInitLocals aInitLocals{RenderLayer::RENDER_LAYER_ZOMBIE, 4,
+    ZombieInitLocals aInitLocals{ZombieEffectPlacement::Lawn,
         aZombieDef.mReanimationType, theParentZombie, theFromWave};
     const unsigned aTypeIndex = static_cast<unsigned>(theType);
     if (aTypeIndex < static_cast<unsigned>(ZombieType::NUM_ZOMBIE_TYPES))
@@ -1122,10 +1124,10 @@ void Zombie::LoadPlainZombieReanim()
 //0x524470
 Reanimation* Zombie::LoadReanim(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, ReanimationType theReanimationType)
 {
-    Reanimation* aBodyReanim = mApp->AddReanimation(0.0f, 0.0f, 0, theReanimationType, animationNowNs);
+    Reanimation* aBodyReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), theReanimationType, animationNowNs);
     mBodyReanimID = mApp->ReanimationGetID(aBodyReanim); mRootBindingGeneration = 0;
     aBodyReanim->ChangeLoopType(ReanimLoopType::REANIM_LOOP);
-    aBodyReanim->mIsAttachment = true;
+    aBodyReanim->SetAttachment(true);
 
     if (!IsOnBoard())
     {
@@ -1152,35 +1154,12 @@ Reanimation* Zombie::LoadReanim(std::int64_t ownerNowNs, std::int64_t visualNowN
     return aBodyReanim;
 }
 
-//0x524590
-int Zombie::CountBungeesTargetingSunFlowers()
-{
-    int aCount = 0;
-
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
-    {
-        if (!aZombie->IsDeadOrDying() && aZombie->mZombieType == ZombieType::ZOMBIE_BUNGEE && aZombie->mTargetCol != -1)
-        {
-            Plant* aPlant = mBoard->GetTopPlantAt(aZombie->mTargetCol, aZombie->mRow, PlantPriority::TOPPLANT_BUNGEE_ORDER);
-            if (aPlant && aPlant->MakesSun())
-            {
-                aCount++;
-            }
-        }
-    }
-
-    return aCount;
-}
-
 //0x5246A0
 void Zombie::PickBungeeZombieTarget(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int64_t animationNowNs, int theColumn)
 {
-    bool aAllowSunFlowerTarget = true;
-    if (CountBungeesTargetingSunFlowers() == mBoard->CountSunFlowers() - 1)
-    {
-        aAllowSunFlowerTarget = false;
-    }
+    std::array<std::uint16_t, MAX_GRID_SIZE_Y> aTargetColumns{};
+    const int aTargetedSunFlowers = mBoard->CollectBungeeTargets(aTargetColumns);
+    const bool aAllowSunFlowerTarget = aTargetedSunFlowers != mBoard->CountSunFlowers() - 1;
 
     TodWeightedGridArray aPicks[MAX_GRID_SIZE_X * MAX_GRID_SIZE_Y];
     int aPickCount = 0;
@@ -1192,7 +1171,8 @@ void Zombie::PickBungeeZombieTarget(std::int64_t ownerNowNs, std::int64_t visual
             for (int y = 0; y < MAX_GRID_SIZE_Y; y++)
             {
                 int aWeight = 1;
-                if (mBoard->GetGraveStoneAt(x, y) || mBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_DIRT)
+                if ((aTargetColumns[y] & (1u << x)) || mBoard->GetGraveStoneAt(x, y) ||
+                    mBoard->mGridSquareType[x][y] == GridSquareType::GRIDSQUARE_DIRT)
                 {
                     continue;
                 }
@@ -1213,13 +1193,10 @@ void Zombie::PickBungeeZombieTarget(std::int64_t ownerNowNs, std::int64_t visual
                     aWeight = 10000;
                 }
 
-                if (!mBoard->BungeeIsTargetingCell(x, y))
-                {
-                    aPicks[aPickCount].mX = x;
-                    aPicks[aPickCount].mY = y;
-                    aPicks[aPickCount].mWeight = aWeight;
-                    aPickCount++;
-                }
+                aPicks[aPickCount].mX = x;
+                aPicks[aPickCount].mY = y;
+                aPicks[aPickCount].mWeight = aWeight;
+                aPickCount++;
             }
         }
     }
@@ -1252,7 +1229,7 @@ void Zombie::BungeeDropZombie(std::int64_t ownerNowNs, Zombie* theDroppedZombie,
     theDroppedZombie->mY = (GetPosYBasedOnRow(theGridY));
     theDroppedZombie->mZombieHeight = ZombieHeight::HEIGHT_GETTING_BUNGEE_DROPPED;
     theDroppedZombie->PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 0, 0.0f);
-    theDroppedZombie->mRenderOrder = mRenderOrder + 1;
+    theDroppedZombie->mEffectPlacement = ZombieEffectPlacement::Released;
 }
 
 //0x524A70
@@ -1335,7 +1312,7 @@ void Zombie::BungeeStealTarget(std::int64_t ownerNowNs)
     {
         mTargetPlantID = static_cast<PlantID>(mBoard->mPlants.DataArrayGetID(aPlant));
         aPlant->mOnBungeeState = PlantOnBungeeState::GETTING_GRABBED_BY_BUNGEE;
-        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
+        mBungeeDrawPhase = BungeeDrawPhase::CarryingPlant;
     }
 }
 
@@ -1401,8 +1378,8 @@ void Zombie::BungeeLanding(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
         aPlant->DoSpecial(ownerNowNs, visualNowNs, animationNowNs);
 
         mZombiePhase = ZombiePhase::PHASE_BUNGEE_RISING;
-        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
         mHitUmbrella = true;
+        mBungeeDrawPhase = BungeeDrawPhase::Repelled;
 
         return;
     }
@@ -1523,7 +1500,7 @@ void Zombie::PogoBreak(std::int64_t ownerNowNs, unsigned int theDamageFlags)
 
         float aPosX, aPosY;
         GetTrackPosition(ReanimTrackId::Zombie_pogo_stick, aPosX, aPosY);
-        TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZOMBIE_POGO, ownerNowNs);
+        TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY + 30.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZOMBIE_POGO, ownerNowNs);
         OverrideParticleScale(aParticle);
     }
 
@@ -1600,7 +1577,7 @@ void Zombie::UpdateZombiePogo(std::int64_t ownerNowNs)
         if (aPlant && aPlant->mSeedType == SeedType::SEED_TALLNUT)
         {
             mApp->PlayFoley(FoleyType::FOLEY_BONK);
-            mApp->AddTodParticle((aPlant->mX) + 60, (aPlant->mY) - 20, mRenderOrder + 1, ParticleEffect::PARTICLE_TALL_NUT_BLOCK, ownerNowNs);
+            mApp->AddTodParticle((aPlant->mX) + 60, (aPlant->mY) - 20, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_TALL_NUT_BLOCK, ownerNowNs);
 
             mShieldType = ShieldType::SHIELDTYPE_NONE;
             PogoBreak(ownerNowNs, 0U);
@@ -1658,7 +1635,9 @@ void Zombie::ZombieCatapultFire(Plant* thePlant)
 
     mApp->PlayFoley(FoleyType::FOLEY_BASKETBALL);
 
-    Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_BASKETBALL);
+    Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement(), mRow, ProjectileType::PROJECTILE_BASKETBALL);
+    if (!aProjectile)
+        return;
     float aRangeX = aOriginX - aTargetX - 20.0f;
     float aRangeY = aTargetY - aOriginY;
     if (aRangeX < 40.0f)
@@ -1852,7 +1831,7 @@ void Zombie::UpdateZombiePolevaulter(std::int64_t ownerNowNs)
         Plant* aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_VAULT);
         if (aPlant)
         {
-            if (mBoard->GetLadderAt(aPlant->mPlantCol, aPlant->mRow))
+            if (mBoard->HasLadderAt(aPlant->mPlantCol, aPlant->mRow))
             {
                 float aPlantX = mBoard->GridToPixelX(aPlant->mPlantCol, aPlant->mRow) + 40;
                 if (aPlantX > (mX) && mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL && mUseLadderCol != aPlant->mPlantCol)
@@ -1907,7 +1886,7 @@ void Zombie::UpdateZombiePolevaulter(std::int64_t ownerNowNs)
             {
                 mApp->PlayFoley(FoleyType::FOLEY_BONK);
                 aJumpEnds = true;
-                mApp->AddTodParticle((aPlant->mX) + 60, (aPlant->mY) - 20, mRenderOrder + 1, ParticleEffect::PARTICLE_TALL_NUT_BLOCK, ownerNowNs);
+                mApp->AddTodParticle((aPlant->mX) + 60, (aPlant->mY) - 20, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_TALL_NUT_BLOCK, ownerNowNs);
 
                 mZombieHeight = ZombieHeight::HEIGHT_FALLING;
                 { mX = ((aPlant->mX)); mRootBindingGeneration = 0; }
@@ -1988,10 +1967,10 @@ void Zombie::UpdateZombieDolphinRider(std::int64_t ownerNowNs, std::int64_t visu
             Reanimation* aBodyReanim = z.mApp->ReanimationGet(z.mBodyReanimID);
             if (aBodyReanim->ShouldTriggerTimedEvent(0.56f))
             {
-                Reanimation* aSplashReanim = z.mApp->AddReanimation((z.mX) - 83, (z.mY) + 73, z.mRenderOrder + 1, ReanimationType::REANIM_SPLASH, visualNowNs);
+                Reanimation* aSplashReanim = z.mApp->AddReanimation((z.mX) - 83, (z.mY) + 73, z.DrawPlacement().Shifted(1), ReanimationType::REANIM_SPLASH, visualNowNs);
                 aSplashReanim->mOverlayMatrix.m00 = 1.2f;
                 aSplashReanim->mOverlayMatrix.m11 = 0.8f;
-                z.mApp->AddTodParticle((z.mX) - 46, (z.mY) + 115, z.mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
+                z.mApp->AddTodParticle((z.mX) - 46, (z.mY) + 115, z.DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
                 z.mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
             }
 
@@ -2048,7 +2027,7 @@ void Zombie::UpdateZombieDolphinRider(std::int64_t ownerNowNs, std::int64_t visu
                 {
                     z.mApp->PlayFoley(FoleyType::FOLEY_BONK);
                     aJumpEnds = true;
-                    z.mApp->AddTodParticle((aPlant->mX) + 60, (aPlant->mY) - 20, z.mRenderOrder + 1, ParticleEffect::PARTICLE_TALL_NUT_BLOCK, ownerNowNs);
+                    z.mApp->AddTodParticle((aPlant->mX) + 60, (aPlant->mY) - 20, z.DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_TALL_NUT_BLOCK, ownerNowNs);
 
                     z.mZombieHeight = ZombieHeight::HEIGHT_FALLING;
                     { z.mX = ((aPlant->mX) + 25.0f); z.mRootBindingGeneration = 0; }
@@ -2059,10 +2038,10 @@ void Zombie::UpdateZombieDolphinRider(std::int64_t ownerNowNs, std::int64_t visu
             // Only an actual Tall-nut block cancels the remaining jump events.
             if (!aJumpEnds && aBodyReanim->ShouldTriggerTimedEvent(0.49f))
             {
-                Reanimation* aSplashReanim = z.mApp->AddReanimation((z.mX) - 63, (z.mY) + 73, z.mRenderOrder + 1, ReanimationType::REANIM_SPLASH, visualNowNs);
+                Reanimation* aSplashReanim = z.mApp->AddReanimation((z.mX) - 63, (z.mY) + 73, z.DrawPlacement().Shifted(1), ReanimationType::REANIM_SPLASH, visualNowNs);
                 aSplashReanim->mOverlayMatrix.m00 = 1.2f;
                 aSplashReanim->mOverlayMatrix.m11 = 0.8f;
-                z.mApp->AddTodParticle((z.mX) - 26, (z.mY) + 115, z.mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
+                z.mApp->AddTodParticle((z.mX) - 26, (z.mY) + 115, z.DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
                 z.mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
                 z.mVelX = 0.0f;
             }
@@ -2141,10 +2120,10 @@ void Zombie::UpdateZombieSnorkel(std::int64_t ownerNowNs, std::int64_t visualNow
 
             if (aBodyReanim->ShouldTriggerTimedEvent(0.83f))
             {
-                Reanimation* aSplashReanim = z.mApp->AddReanimation((z.mX) - 47, (z.mY) + 73, z.mRenderOrder + 1, ReanimationType::REANIM_SPLASH, visualNowNs);
+                Reanimation* aSplashReanim = z.mApp->AddReanimation((z.mX) - 47, (z.mY) + 73, z.DrawPlacement().Shifted(1), ReanimationType::REANIM_SPLASH, visualNowNs);
                 aSplashReanim->mOverlayMatrix.m00 = 1.2f;
                 aSplashReanim->mOverlayMatrix.m11 = 0.8f;
-                z.mApp->AddTodParticle((z.mX) - 10, (z.mY) + 115, z.mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
+                z.mApp->AddTodParticle((z.mX) - 10, (z.mY) + 115, z.DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
                 z.mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
             }
 
@@ -2277,7 +2256,7 @@ void Zombie::UpdateZombieJackInTheBox(std::int64_t ownerNowNs, std::int64_t visu
                 mBoard->KillAllPlantsInRadius(aPosX, aPosY, JackInTheBoxPlantRadius);
             }
 
-            mApp->AddTodParticle(aPosX, aPosY, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_JACKEXPLODE, ownerNowNs);
+            mApp->AddTodParticle(aPosX, aPosY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_JACKEXPLODE, ownerNowNs);
             mBoard->mShakeCounter = 12;
             mBoard->mShakeAmountX = 4;
             mBoard->mShakeAmountY = -6;
@@ -2439,7 +2418,8 @@ void Zombie::UpdateZombieGargantuar(std::int64_t ownerNowNs, std::int64_t visual
             aZombieImp->mVariant = false;
             aZombieImp->mAltitude = 88.0f;
             aZombieImp->mAltitudeMotion = {};
-            aZombieImp->mRenderOrder = mRenderOrder + 1;
+            aZombieImp->mEffectPlacement = mEffectPlacement == ZombieEffectPlacement::LargeActor ?
+                ZombieEffectPlacement::ThrownByLargeActor : ZombieEffectPlacement::Released;
             aZombieImp->mZombiePhase = ZombiePhase::PHASE_IMP_GETTING_THROWN;
 #ifdef DO_FIX_BUGS
             aZombieImp->mScaleZombie = mScaleZombie;
@@ -2603,17 +2583,20 @@ void Zombie::UpdateZombiePeaHead()
         if (mMindControlled)  // 魅惑修复
         {
             aOriginX += 90.0f * mScaleZombie;
-            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
-            aProjectile->mDamageRangeFlags = 1;
+            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement(), mRow, ProjectileType::PROJECTILE_PEA);
+            if (aProjectile)
+                aProjectile->mDamageRangeFlags = 1;
         }
         else
         {
-            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-            aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement(), mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+            if (aProjectile)
+                aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
         }
 #else
-        Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-        aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+        Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement(), mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+        if (aProjectile)
+            aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
 #endif
 
         mPhaseCounter = 150;
@@ -2757,17 +2740,20 @@ void Zombie::UpdateZombieGatlingHead()
         if (mMindControlled)  // 魅惑修复
         {
             aOriginX += 90.0f * mScaleZombie;
-            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_PEA);
-            aProjectile->mDamageRangeFlags = 1;
+            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement(), mRow, ProjectileType::PROJECTILE_PEA);
+            if (aProjectile)
+                aProjectile->mDamageRangeFlags = 1;
         }
         else
         {
-            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-            aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+            Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement(), mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+            if (aProjectile)
+                aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
         }
 #else
-        Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder, mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
-        aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
+        Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, DrawPlacement(), mRow, ProjectileType::PROJECTILE_ZOMBIE_PEA);
+        if (aProjectile)
+            aProjectile->mMotionType = ProjectileMotion::MOTION_BACKWARDS;
 #endif
     }
     if (mPhaseCounter == 0)
@@ -2791,7 +2777,7 @@ void Zombie::UpdateZombieSquashHead(std::int64_t ownerNowNs, std::int64_t visual
         Reanimation* aHeadReanim = mApp->ReanimationGet(mSpecialHeadReanimID);
 
         aHeadReanim->PlayReanim(ReanimTrackId::anim_jumpup, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
-        aHeadReanim->mRenderOrder = mRenderOrder + 1;
+        aHeadReanim->SetBoardDrawPlacement(DrawPlacement().Shifted(1));
         aHeadReanim->mOverlayMatrix.m02 = (mX) + 6.0f;
         aHeadReanim->mOverlayMatrix.m12 = (mY) - 21.0f;
 
@@ -3044,8 +3030,8 @@ void Zombie::UpdateZombieDigger(std::int64_t ownerNowNs, std::int64_t visualNowN
                 AttachmentDetachCrossFadeParticleType(z.mAttachmentID, ParticleEffect::PARTICLE_DIGGER_TUNNEL);
                 z.StopZombieSound();
 
-                z.mApp->AddTodParticle((z.mX) + 60.0f, (z.mY) + 118.0f, z.mRenderOrder + 1, ParticleEffect::PARTICLE_DIGGER_RISE, ownerNowNs);
-                Reanimation* aDirtReanim = z.mApp->AddReanimation((z.mX) + 13.0f, (z.mY) + 97.0f, z.mRenderOrder + 1, ReanimationType::REANIM_DIGGER_DIRT, visualNowNs);
+                z.mApp->AddTodParticle((z.mX) + 60.0f, (z.mY) + 118.0f, z.DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_DIGGER_RISE, ownerNowNs);
+                Reanimation* aDirtReanim = z.mApp->AddReanimation((z.mX) + 13.0f, (z.mY) + 97.0f, z.DrawPlacement().Shifted(1), ReanimationType::REANIM_DIGGER_DIRT, visualNowNs);
 
                 aDirtReanim->ApplyRate(24.0f);
             }
@@ -3090,8 +3076,8 @@ void Zombie::UpdateZombieDigger(std::int64_t ownerNowNs, std::int64_t visualNowN
                 z.PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_landing, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 0.0f);
 
                 z.mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
-                z.mApp->AddTodParticle((z.mX) + 60.0f, (z.mY) + 118.0f, z.mRenderOrder + 1, ParticleEffect::PARTICLE_DIGGER_RISE, ownerNowNs);
-                Reanimation* aDirtReanim = z.mApp->AddReanimation((z.mX) + 13.0f, (z.mY) + 97.0f, z.mRenderOrder + 1, ReanimationType::REANIM_DIGGER_DIRT, visualNowNs);
+                z.mApp->AddTodParticle((z.mX) + 60.0f, (z.mY) + 118.0f, z.DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_DIGGER_RISE, ownerNowNs);
+                Reanimation* aDirtReanim = z.mApp->AddReanimation((z.mX) + 13.0f, (z.mY) + 97.0f, z.DrawPlacement().Shifted(1), ReanimationType::REANIM_DIGGER_DIRT, visualNowNs);
 
                 aDirtReanim->ApplyRate(24.0f);
             }
@@ -3176,8 +3162,8 @@ ZombieID Zombie::SummonBackupDancer(std::int64_t ownerNowNs, int theRow, int the
     {
         aParticleY -= HIGH_GROUND_HEIGHT;
     }
-    int aRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theRow, 0);
-    mApp->AddTodParticle(aParticleX, aParticleY, aRenderOrder, ParticleEffect::PARTICLE_DANCER_RISE, ownerNowNs);
+    auto aPlacement = BoardDrawPlacement::LawnRow(theRow, BoardDrawPlacement::kRowEffect);
+    mApp->AddTodParticle(aParticleX, aParticleY, aPlacement, ParticleEffect::PARTICLE_DANCER_RISE, ownerNowNs);
     mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
 
     return mBoard->ZombieGetID(aZombie);
@@ -3790,7 +3776,7 @@ void Zombie::DropFlag(std::int64_t ownerNowNs)
 
     float aFlagPosX, aFlagPosY;
     GetTrackPosition(ReanimTrackId::Zombie_flaghand, aFlagPosX, aFlagPosY);
-    TodParticleSystem* aParticle = mApp->AddTodParticle(aFlagPosX + 6.0f, aFlagPosY - 45.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZOMBIE_FLAG, ownerNowNs);
+    TodParticleSystem* aParticle = mApp->AddTodParticle(aFlagPosX + 6.0f, aFlagPosY - 45.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZOMBIE_FLAG, ownerNowNs);
     OverrideParticleColor(ownerNowNs, aParticle);
     OverrideParticleScale(aParticle);
 }
@@ -3904,7 +3890,7 @@ void Zombie::DropHead(std::int64_t ownerNowNs, unsigned int theDamageFlags)
         return;
     }
 
-    int aRenderOrder = mRenderOrder + 1;
+    auto aPlacement = DrawPlacement().Shifted(1);
     ZombieDrawPosition aDrawPos;
     GetDrawPos(aDrawPos);
     float aPosX = (mX) + aDrawPos.mImageOffsetX + aDrawPos.mHeadX + 11.0f;
@@ -3925,7 +3911,7 @@ void Zombie::DropHead(std::int64_t ownerNowNs, unsigned int theDamageFlags)
     }
     if (mZombieType == ZombieType::ZOMBIE_DANCER)
     {
-        aRenderOrder = mRenderOrder - 1;
+        aPlacement = DrawPlacement().Shifted(-1);
     }
     if (mZombieType == ZombieType::ZOMBIE_NEWSPAPER)
     {
@@ -3953,7 +3939,7 @@ void Zombie::DropHead(std::int64_t ownerNowNs, unsigned int theDamageFlags)
     }
 
     const std::uint32_t aVariant = GetZombieHeadParticleVariant(aEffect, mZombieType);
-    TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, aRenderOrder, aEffect, ownerNowNs, aVariant);
+    TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, aPlacement, aEffect, ownerNowNs, aVariant);
     OverrideParticleColor(ownerNowNs, aParticle);
     OverrideParticleScale(aParticle);
     if (aParticle && mZombieType == ZombieType::ZOMBIE_BACKUP_DANCER)
@@ -3976,7 +3962,7 @@ void Zombie::DropHead(std::int64_t ownerNowNs, unsigned int theDamageFlags)
         {
             aMustacheVariant = ParticleVariants::ZombieMustache::ZombieMustache3;
         }
-        TodParticleSystem* aMustacheParticle = mApp->AddTodParticle(aPosX, aPosY, aRenderOrder,
+        TodParticleSystem* aMustacheParticle = mApp->AddTodParticle(aPosX, aPosY, aPlacement,
             ParticleEffect::PARTICLE_ZOMBIE_MUSTACHE, ownerNowNs, static_cast<std::uint32_t>(aMustacheVariant));
         OverrideParticleColor(ownerNowNs, aMustacheParticle);
         OverrideParticleScale(aMustacheParticle);
@@ -3993,7 +3979,7 @@ void Zombie::DropHead(std::int64_t ownerNowNs, unsigned int theDamageFlags)
 
         if (aFrame != -1)
         {
-            TodParticleSystem* aSunglassParticle = mApp->AddTodParticle(aPosX, aPosY, aRenderOrder, ParticleEffect::PARTICLE_ZOMBIE_SUNGLASS, ownerNowNs);
+            TodParticleSystem* aSunglassParticle = mApp->AddTodParticle(aPosX, aPosY, aPlacement, ParticleEffect::PARTICLE_ZOMBIE_SUNGLASS, ownerNowNs);
             OverrideParticleColor(ownerNowNs, aSunglassParticle);
             OverrideParticleScale(aSunglassParticle);
             if (aSunglassParticle)
@@ -4004,7 +3990,7 @@ void Zombie::DropHead(std::int64_t ownerNowNs, unsigned int theDamageFlags)
     }
     if (mBoard->mPinataMode && mZombiePhase != ZombiePhase::PHASE_ZOMBIE_MOWERED)
     {
-        TodParticleSystem* aPinataParticle = mApp->AddTodParticle(aPosX, aPosY, aRenderOrder, ParticleEffect::PARTICLE_ZOMBIE_PINATA, ownerNowNs);
+        TodParticleSystem* aPinataParticle = mApp->AddTodParticle(aPosX, aPosY, aPlacement, ParticleEffect::PARTICLE_ZOMBIE_PINATA, ownerNowNs);
         (void)aPinataParticle; // Unused
         OverrideParticleScale(aParticle); // Weird, TODO: test the Pinata Mode
     }
@@ -4251,7 +4237,7 @@ void Zombie::SetupReanimForLostArm(std::int64_t ownerNowNs, unsigned int theDama
         }
 
         const std::uint32_t aVariant = GetZombieArmParticleVariant(aEffect, mZombieType);
-        TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, mRenderOrder + 1, aEffect, ownerNowNs, aVariant);
+        TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, DrawPlacement().Shifted(1), aEffect, ownerNowNs, aVariant);
         OverrideParticleColor(ownerNowNs, aParticle);
         OverrideParticleScale(aParticle);
     }
@@ -4619,22 +4605,22 @@ void Zombie::UpdateZombieWalking(std::int64_t ownerNowNs)
         {
             if (aBodyReanim->ShouldTriggerTimedEvent(0.03f))
             {
-                mApp->AddTodParticle((mX) + 81, (mY) + 106, mRenderOrder - 1, ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
+                mApp->AddTodParticle((mX) + 81, (mY) + 106, DrawPlacement().Shifted(-1), ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
             }
             if (aBodyReanim->ShouldTriggerTimedEvent(0.61f))
             {
-                mApp->AddTodParticle((mX) + 87, (mY) + 110, mRenderOrder - 1, ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
+                mApp->AddTodParticle((mX) + 87, (mY) + 110, DrawPlacement().Shifted(-1), ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
             }
         }
         if (mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT)
         {
             if (aBodyReanim->ShouldTriggerTimedEvent(0.16f))
             {
-                mApp->AddTodParticle((mX) + 81, (mY) + 106, mRenderOrder - 1, ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
+                mApp->AddTodParticle((mX) + 81, (mY) + 106, DrawPlacement().Shifted(-1), ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
             }
             if (aBodyReanim->ShouldTriggerTimedEvent(0.67f))
             {
-                mApp->AddTodParticle((mX) + 87, (mY) + 110, mRenderOrder - 1, ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
+                mApp->AddTodParticle((mX) + 87, (mY) + 110, DrawPlacement().Shifted(-1), ParticleEffect::PARTICLE_DUST_FOOT, ownerNowNs);
             }
         }
     }
@@ -4768,6 +4754,97 @@ void Zombie::UpdateZombiePosition(std::int64_t ownerNowNs, std::int64_t visualNo
 }
 
 //0x52AE40
+namespace
+{
+constexpr std::array kZombieRowPlacementOffsets{0, 1, 2, 3, 4, 5, 7, 8, 9};
+static_assert(kZombieRowPlacementOffsets.size() == static_cast<unsigned>(ZombieEffectPlacement::Boss));
+}
+
+BoardDrawPlacement Zombie::DrawPlacement() const
+{
+    using Placement = BoardDrawPlacement;
+    const auto scene = static_cast<unsigned>(mSceneDrawSlot);
+    if (scene <= static_cast<unsigned>(ZombieSceneDrawSlot::StreetLast))
+        return Placement::LawnRow(0, static_cast<int>(scene) * 2);
+    switch (mSceneDrawSlot)
+    {
+    case ZombieSceneDrawSlot::StreetBobsled: return Placement::LawnRow(0, LawnApproachPosition::kGrave);
+    case ZombieSceneDrawSlot::Chimney: return Placement::LawnRow(0, LawnApproachPosition::kChimney);
+    case ZombieSceneDrawSlot::HouseEntrance: return Placement::LawnRow(kZombieHouseEntranceRow, Placement::kZombie);
+    default: break;
+    }
+
+    if (mZombieType == ZOMBIE_BUNGEE)
+    {
+        switch (mBungeeDrawPhase)
+        {
+        case BungeeDrawPhase::StreetPreview: return {Placement::Stage::Ground, 0, 0};
+        case BungeeDrawPhase::Grave: return Placement::LawnRow(mRow, LawnApproachPosition::kBungee);
+        case BungeeDrawPhase::Drop: return Placement::LawnRow(mRow, Placement::kZombie + ZombieForegroundPosition::kDrop);
+        case BungeeDrawPhase::CarryingPlant: return Placement::LawnRow(mRow, Placement::kProjectile);
+        case BungeeDrawPhase::Repelled: return {Placement::Stage::Screen, static_cast<std::uint8_t>(ScreenDrawPass::LawnTop), 2};
+        }
+    }
+    if (mEffectPlacement == ZombieEffectPlacement::Boss)
+        return BoardDrawPlacement{Placement::Stage::Screen, static_cast<std::uint8_t>(ScreenDrawPass::LawnTop), 5}
+            .Shifted(mRow * RENDER_LAYER_ROW_OFFSET);
+    return Placement::LawnRow(mRow, Placement::kZombie + kZombieRowPlacementOffsets[static_cast<unsigned>(mEffectPlacement)]);
+}
+
+int Zombie::LegacyPlacementOrder() const
+{
+    return DrawPlacement().LegacyOrder();
+}
+
+void Zombie::RestoreLegacyPlacementOrder(int theOrder)
+{
+    mSceneDrawSlot = ZombieSceneDrawSlot::None;
+    mEffectPlacement = ZombieEffectPlacement::Lawn;
+    if (mFromWave == ZOMBIE_WAVE_CUTSCENE && mZombieType != ZOMBIE_BUNGEE)
+    {
+        const unsigned anOffset = static_cast<unsigned>(theOrder) - RENDER_LAYER_LAWN;
+        if ((anOffset & 1u) == 0 && anOffset / 2 <= static_cast<unsigned>(ZombieSceneDrawSlot::StreetLast))
+            mSceneDrawSlot = static_cast<ZombieSceneDrawSlot>(anOffset / 2);
+        else if (mZombieType == ZOMBIE_BOBSLED && theOrder == RENDER_LAYER_GRAVE_STONE)
+            mSceneDrawSlot = ZombieSceneDrawSlot::StreetBobsled;
+    }
+    else if (mFromWave == ZOMBIE_WAVE_WINNER)
+    {
+        if (theOrder == BoardDrawPlacement::LawnRow(kZombieHouseEntranceRow, BoardDrawPlacement::kZombie).LegacyOrder())
+            mSceneDrawSlot = ZombieSceneDrawSlot::HouseEntrance;
+        else if (mZombieHeight == HEIGHT_IN_TO_CHIMNEY && theOrder == RENDER_LAYER_GRAVE_STONE + 2)
+            mSceneDrawSlot = ZombieSceneDrawSlot::Chimney;
+    }
+
+    const auto aRowOrder = static_cast<std::int64_t>(theOrder) -
+        static_cast<std::int64_t>(mRow) * RENDER_LAYER_ROW_OFFSET;
+    if (mZombieType == ZOMBIE_BUNGEE)
+    {
+        if (theOrder == RENDER_LAYER_GROUND)
+            mBungeeDrawPhase = BungeeDrawPhase::StreetPreview;
+        else if (theOrder == RENDER_LAYER_TOP + 1)
+            mBungeeDrawPhase = BungeeDrawPhase::Repelled;
+        else if (aRowOrder == RENDER_LAYER_GRAVE_STONE + 7)
+            mBungeeDrawPhase = BungeeDrawPhase::Grave;
+        else if (aRowOrder == RENDER_LAYER_PROJECTILE)
+            mBungeeDrawPhase = BungeeDrawPhase::CarryingPlant;
+        else if (aRowOrder == RENDER_LAYER_ZOMBIE + 4)
+            mBungeeDrawPhase = BungeeDrawPhase::Drop;
+        else
+            mBungeeDrawPhase = mHitUmbrella ? BungeeDrawPhase::Repelled : BungeeDrawPhase::Drop;
+        return;
+    }
+    if (mZombieType == ZOMBIE_BOSS && aRowOrder == RENDER_LAYER_TOP + 4)
+    {
+        mEffectPlacement = ZombieEffectPlacement::Boss;
+        return;
+    }
+    const auto anOffset = aRowOrder - RENDER_LAYER_ZOMBIE;
+    const auto anEntry = std::find(kZombieRowPlacementOffsets.begin(), kZombieRowPlacementOffsets.end(), anOffset);
+    if (anEntry != kZombieRowPlacementOffsets.end())
+        mEffectPlacement = static_cast<ZombieEffectPlacement>(anEntry - kZombieRowPlacementOffsets.begin());
+}
+
 bool Zombie::IsOnBoard()
 {
     if (mFromWave == Zombie::ZOMBIE_WAVE_CUTSCENE || mFromWave == Zombie::ZOMBIE_WAVE_UI)
@@ -4897,7 +4974,7 @@ void Zombie::UpdateClimbingLadder(std::int64_t ownerNowNs)
         aDistOffGround -= HIGH_GROUND_HEIGHT;
     }
     int aLadderOriginX = mBoard->PixelToGridXKeepOnBoard((mX) + 5 + aDistOffGround * 0.5f, (mY));
-    if (mBoard->GetLadderAt(aLadderOriginX, mRow) == nullptr)
+    if (!mBoard->HasLadderAt(aLadderOriginX, mRow))
     {
         mZombieHeight = ZombieHeight::HEIGHT_FALLING;
         return;
@@ -5363,7 +5440,7 @@ void Zombie::AnimateChewSound(std::int64_t ownerNowNs, std::int64_t visualNowNs,
             aPlant->Die(ownerNowNs, visualNowNs, animationNowNs);
 
             StartMindControlled();
-            mApp->AddTodParticle((mX) + 60.0f, (mY) + 40.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MIND_CONTROL, ownerNowNs);
+            mApp->AddTodParticle((mX) + 60.0f, (mY) + 40.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_MIND_CONTROL, ownerNowNs);
             TrySpawnLevelAward();
 
             mVelX = 0.17f;
@@ -5426,7 +5503,7 @@ void Zombie::AnimateChewEffect(std::int64_t ownerNowNs)
     {
         if (aPlant->mSeedType == SeedType::SEED_WALLNUT || aPlant->mSeedType == SeedType::SEED_TALLNUT)
         {
-            int aRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
+            auto aPlacement = BoardDrawPlacement::LawnRow(mRow, BoardDrawPlacement::kProjectile);
             ZombieDrawPosition aDrawPos;
             GetDrawPos(aDrawPos);
 
@@ -5451,7 +5528,7 @@ void Zombie::AnimateChewEffect(std::int64_t ownerNowNs)
                 aPosY += 40.0f;
             }
 
-            mApp->AddTodParticle(aPosX, aPosY, aRenderOrder, ParticleEffect::PARTICLE_WALLNUT_EAT_SMALL, ownerNowNs);
+            mApp->AddTodParticle(aPosX, aPosY, aPlacement, ParticleEffect::PARTICLE_WALLNUT_EAT_SMALL, ownerNowNs);
         }
 
         aPlant->mEatenFlashEndTimeNs = std::max<std::int64_t>(aPlant->mEatenFlashEndTimeNs, ownerNowNs+250'000'000);
@@ -5920,17 +5997,14 @@ void Zombie::DrawBungeeReanim(std::int64_t ownerNowNs, Graphics* g)
 }
 
 //0x52CCA0
+bool Zombie::HasBungeeTarget()
+{
+    return IsOnBoard() && !mApp->IsFinalBossLevel() && mZombiePhase != PHASE_BUNGEE_RISING &&
+        mRelatedZombieID == ZOMBIEID_NULL;
+}
+
 void Zombie::DrawBungeeTarget(Graphics* g)
 {
-    if (!IsOnBoard() || mApp->IsFinalBossLevel())
-        return;
-
-    if (mZombiePhase == ZombiePhase::PHASE_BUNGEE_RISING) // HIT_OUCHY 已删（不可达）
-        return;
-
-    if (mRelatedZombieID != ZombieID::ZOMBIEID_NULL)
-        return;
-
     ZombieDrawPosition aDrawPos;
     GetDrawPos(aDrawPos);
     float aTargetX = (mX) + 10.0f;
@@ -6202,10 +6276,15 @@ void Zombie::DrawBungeeCord(Graphics* g, int theOffsetX)
     GetTrackPosition(ReanimTrackId::Zombie_bungi_body, aPosX, aPosY);
 
     bool aSetClip = false;
+    Zombie* aBoss = nullptr;
     if (IsOnBoard() && mApp->IsFinalBossLevel())
     {
-        Zombie* aBoss = mBoard->GetBossZombie();
-
+        aBoss = mBoard->FindBossBungeeOwner(mBoard->ZombieGetID(this));
+        if (!aBoss)
+            aBoss = mBoard->GetBossZombie();
+    }
+    if (aBoss)
+    {
         int aClipAmount = 55;
         if (aBoss->mZombiePhase == ZombiePhase::PHASE_BOSS_BUNGEES_LEAVE)
         {
@@ -6875,7 +6954,7 @@ bool Zombie::CanTargetPlant(Plant* thePlant, ZombieAttackType theAttackType)
             aPlaceLadder = true;
         }
 
-        if (mBoard->GetLadderAt(thePlant->mPlantCol, thePlant->mRow))
+        if (mBoard->HasLadderAt(thePlant->mPlantCol, thePlant->mRow))
         {
             aPlaceLadder = false;
         }
@@ -7007,7 +7086,7 @@ void Zombie::ZamboniDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
         mVelocityX = {};
         mApp->PlayFoley(FoleyType::FOLEY_TIRE_POP);
         mZombiePhase = ZombiePhase::PHASE_ZOMBIE_DYING;
-        mApp->AddTodParticle((mX) + 29.0f, (mY) + 114.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_TIRE, ownerNowNs);
+        mApp->AddTodParticle((mX) + 29.0f, (mY) + 114.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZAMBONI_TIRE, ownerNowNs);
         mVelX = 0.0f;
         mVelocityX.rate = mVelX;
         mVelocityX.startTimeNs = ownerNowNs;
@@ -7021,7 +7100,7 @@ void Zombie::ZamboniDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
         else
         {
             Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-            TodParticleSystem* aParticle = mApp->AddTodParticle(0.0f, 0.0f, 0, ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
+            TodParticleSystem* aParticle = mApp->AddTodParticle(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
             if (aParticle)
             {
                 aBodyReanim->AttachParticleToTrack(ReanimTrackId::Zombie_zamboni_1, aParticle, 35.0f, 85.0f);
@@ -7033,7 +7112,7 @@ void Zombie::ZamboniDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std
     }
     else
     {
-        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION, ownerNowNs);
+        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION, ownerNowNs);
         DieWithLoot(ownerNowNs, visualNowNs, animationNowNs);
         mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
     }
@@ -7046,7 +7125,7 @@ void Zombie::CatapultDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
     {
         mApp->PlayFoley(FoleyType::FOLEY_TIRE_POP);
         mZombiePhase = ZombiePhase::PHASE_ZOMBIE_DYING;
-        mApp->AddTodParticle((mX) + 29.0f, (mY) + 114.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_TIRE, ownerNowNs);
+        mApp->AddTodParticle((mX) + 29.0f, (mY) + 114.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZAMBONI_TIRE, ownerNowNs);
         mVelX = 0.0f;
 
         AddAttachedParticle(ownerNowNs, 47, 77, ParticleEffect::PARTICLE_ZAMBONI_SMOKE);
@@ -7055,7 +7134,7 @@ void Zombie::CatapultDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
     }
     else
     {
-        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_CATAPULT_EXPLOSION, ownerNowNs);
+        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_CATAPULT_EXPLOSION, ownerNowNs);
         DieWithLoot(ownerNowNs, visualNowNs, animationNowNs);
         mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
     }
@@ -7472,10 +7551,10 @@ void Zombie::PoolSplash(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::
         aOffsetY -= -8.0f;
     }
 
-    Reanimation* aSplashReanim = mApp->AddReanimation((mX) + aOffsetX, (mY) + aOffsetY, mRenderOrder + 1, ReanimationType::REANIM_SPLASH, visualNowNs);
+    Reanimation* aSplashReanim = mApp->AddReanimation((mX) + aOffsetX, (mY) + aOffsetY, DrawPlacement().Shifted(1), ReanimationType::REANIM_SPLASH, visualNowNs);
     aSplashReanim->mOverlayMatrix.m00 = 0.8f;
     aSplashReanim->mOverlayMatrix.m11 = 0.8f;
-    mApp->AddTodParticle((mX) + aOffsetX + 37.0f, (mY) + aOffsetY + 42.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
+    mApp->AddTodParticle((mX) + aOffsetX + 37.0f, (mY) + aOffsetY + 42.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_PLANTING_POOL, ownerNowNs);
 
     if (theInToPoolSound)
     {
@@ -7619,7 +7698,7 @@ void Zombie::EatPlant(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::in
     if (mYuckyFace)
         return;
 
-    if (mBoard->GetLadderAt(thePlant->mPlantCol, thePlant->mRow) && mZombieType != ZombieType::ZOMBIE_DIGGER)  // 矿工僵尸无视梯子
+    if (mBoard->HasLadderAt(thePlant->mPlantCol, thePlant->mRow) && mZombieType != ZombieType::ZOMBIE_DIGGER)  // 矿工僵尸无视梯子
     {
         StopEating(ownerNowNs);
 
@@ -8214,7 +8293,7 @@ void Zombie::DropShield(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::
         {
             float aPosX, aPosY;
             GetTrackPosition(ReanimTrackId::anim_screendoor, aPosX, aPosY);
-            TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, mRenderOrder + 1, ParticleEffect::PARTICLE_ZOMBIE_DOOR, ownerNowNs);
+            TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZOMBIE_DOOR, ownerNowNs);
             OverrideParticleScale(aParticle);
         }
     }
@@ -8236,7 +8315,7 @@ void Zombie::DropShield(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::
         {
             float aPosX, aPosY;
             GetTrackPosition(ReanimTrackId::Zombie_paper_paper, aPosX, aPosY);
-            TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, mRenderOrder + 1, ParticleEffect::PARTICLE_ZOMBIE_NEWSPAPER, ownerNowNs);
+            TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZOMBIE_NEWSPAPER, ownerNowNs);
             OverrideParticleScale(aParticle);
         }
 
@@ -8253,7 +8332,7 @@ void Zombie::DropShield(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::
         {
             float aPosX = (mX) + 31.0f;
             float aPosY = (mY) + 80.0f;
-            TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, mRenderOrder + 1, ParticleEffect::PARTICLE_ZOMBIE_LADDER, ownerNowNs);
+            TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZOMBIE_LADDER, ownerNowNs);
             OverrideParticleScale(aParticle);
         }
     }
@@ -8421,7 +8500,7 @@ void Zombie::DropHelm(std::int64_t ownerNowNs, unsigned int theDamageFlags)
 
     if (!TestBit(theDamageFlags, (int)DamageFlags::DAMAGE_DOESNT_LEAVE_BODY) && aEffect != ParticleEffect::PARTICLE_NONE)
     {
-        TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, mRenderOrder + 1, aEffect, ownerNowNs);
+        TodParticleSystem* aParticle = mApp->AddTodParticle(aPosX, aPosY, DrawPlacement().Shifted(1), aEffect, ownerNowNs);
         OverrideParticleScale(aParticle);
     }
 
@@ -8702,7 +8781,7 @@ void Zombie::TakeBodyDamage(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
 
             if (lc.mBodyHealthOrigin >= z.mBodyMaxHealth / BOSS_FLASH_HEALTH_FRACTION && z.mBodyHealth < z.mBodyMaxHealth / BOSS_FLASH_HEALTH_FRACTION)
             {
-                z.mApp->AddTodParticle(770.0f, 260.0f, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 0), ParticleEffect::PARTICLE_BOSS_EXPLOSION, ownerNowNs);
+                z.mApp->AddTodParticle(770.0f, 260.0f, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_BOSS_EXPLOSION, ownerNowNs);
                 z.mApp->PlayFoley(FoleyType::FOLEY_BOSS_EXPLOSION_SMALL);
                 z.ApplyBossSmokeParticles(ownerNowNs, true);
             }
@@ -8952,7 +9031,10 @@ void Zombie::SetRow(int theRow)
     // mBoard 判空守卫：烟测夹具有栈上僵尸直调本函数（1073 原体不触板）
     const int anOldRow = mRow;
     mRow = theRow;
-    mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ZOMBIE, mRow, 4);
+    mSceneDrawSlot = ZombieSceneDrawSlot::None;
+    if (mZombieType == ZOMBIE_BUNGEE)
+        mBungeeDrawPhase = BungeeDrawPhase::Drop;
+    mEffectPlacement = ZombieEffectPlacement::Lawn;
     if (mBoard != nullptr)
     {
         mBoard->MoveZombieRowBucket(this, anOldRow);
@@ -8987,7 +9069,7 @@ void Zombie::RiseFromGrave(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
         ReanimIgnoreClipRect(ReanimTrackId::None /* Zombie_innerarm3 不在映射表：原版回退轨道 0 */, false);
 
         Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-        TodParticleSystem* aParticle = mApp->AddTodParticle(0.0f, 0.0f, 0, ParticleEffect::PARTICLE_ZOMBIE_SEAWEED, ownerNowNs);
+        TodParticleSystem* aParticle = mApp->AddTodParticle(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_ZOMBIE_SEAWEED, ownerNowNs);
         OverrideParticleScale(aParticle);
 
         if (mZombieType == ZombieType::ZOMBIE_TRAFFIC_CONE && aParticle)
@@ -9003,14 +9085,14 @@ void Zombie::RiseFromGrave(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
             aBodyReanim->AttachParticleToTrack(ReanimTrackId::anim_head1, aParticle, 30.0f, 20.0f);
         }
 
-        TodParticleSystem* aParticle2 = mApp->AddTodParticle(0.0f, 0.0f, 0, ParticleEffect::PARTICLE_ZOMBIE_SEAWEED, ownerNowNs);
+        TodParticleSystem* aParticle2 = mApp->AddTodParticle(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_ZOMBIE_SEAWEED, ownerNowNs);
         if (aParticle2)
         {
             OverrideParticleScale(aParticle2);
             aBodyReanim->AttachParticleToTrack(ReanimTrackId::Zombie_outerarm_upper, aParticle2, 5.0f, 5.0f);
         }
 
-        TodParticleSystem* aParticle3 = mApp->AddTodParticle(0.0f, 0.0f, 0, ParticleEffect::PARTICLE_ZOMBIE_SEAWEED, ownerNowNs);
+        TodParticleSystem* aParticle3 = mApp->AddTodParticle(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_ZOMBIE_SEAWEED, ownerNowNs);
         if (aParticle3)
         {
             OverrideParticleScale(aParticle3);
@@ -9028,16 +9110,16 @@ void Zombie::RiseFromGrave(std::int64_t ownerNowNs, std::int64_t visualNowNs, st
             aParticleY -= HIGH_GROUND_HEIGHT;
         }
 
-        int aRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, theRow, 0);
+        auto aPlacement = BoardDrawPlacement::LawnRow(theRow, BoardDrawPlacement::kRowEffect);
         if (mApp->IsWhackAZombieLevel())
         {
             mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
-            mApp->AddTodParticle(aParticleX, aParticleY, aRenderOrder, ParticleEffect::PARTICLE_WHACK_A_ZOMBIE_RISE, ownerNowNs);
+            mApp->AddTodParticle(aParticleX, aParticleY, aPlacement, ParticleEffect::PARTICLE_WHACK_A_ZOMBIE_RISE, ownerNowNs);
         }
         else
         {
             mApp->PlayFoley(FoleyType::FOLEY_GRAVESTONE_RUMBLE);
-            mApp->AddTodParticle(aParticleX, aParticleY, aRenderOrder, ParticleEffect::PARTICLE_ZOMBIE_RISE, ownerNowNs);
+            mApp->AddTodParticle(aParticleX, aParticleY, aPlacement, ParticleEffect::PARTICLE_ZOMBIE_RISE, ownerNowNs);
         }
     }
 }
@@ -9132,7 +9214,7 @@ TodParticleSystem* Zombie::AddAttachedParticle(std::int64_t ownerNowNs, int theP
     if (IsFullOfAttachments(mAttachmentID))
         return nullptr;
 
-    TodParticleSystem* aParticle = mApp->AddTodParticle((mX) + thePosX, (mY) + thePosY, 0, theEffect, ownerNowNs);
+    TodParticleSystem* aParticle = mApp->AddTodParticle((mX) + thePosX, (mY) + thePosY, BoardDrawPlacement::BeforeBackdrop(), theEffect, ownerNowNs);
     if (aParticle)
     {
         AttachParticle(mAttachmentID, aParticle, thePosX, thePosY);
@@ -9147,7 +9229,7 @@ Reanimation* Zombie::AddAttachedReanim(std::int64_t ownerNowNs, std::int64_t vis
     if (mDead)
         return nullptr;
 
-    Reanimation* aReanim = mApp->AddReanimation((mX) + thePosX, (mY) + thePosY, 0, theReanimType, ownerNowNs);
+    Reanimation* aReanim = mApp->AddReanimation((mX) + thePosX, (mY) + thePosY, BoardDrawPlacement::BeforeBackdrop(), theReanimType, ownerNowNs);
     if (aReanim)
     {
         AttachReanim(mAttachmentID, aReanim, thePosX, thePosY);
@@ -9363,7 +9445,7 @@ void Zombie::MowDown(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int
 
     if (mZombieType == ZombieType::ZOMBIE_CATAPULT)
     {
-        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_CATAPULT_EXPLOSION, ownerNowNs);
+        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_CATAPULT_EXPLOSION, ownerNowNs);
         mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
         DieWithLoot(ownerNowNs, visualNowNs, animationNowNs);
         return;
@@ -9371,7 +9453,7 @@ void Zombie::MowDown(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int
 
     if (mZombieType == ZombieType::ZOMBIE_ZAMBONI)
     {
-        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION, ownerNowNs);
+        mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION, ownerNowNs);
         mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
         DieWithLoot(ownerNowNs, visualNowNs, animationNowNs);
         return;
@@ -9394,10 +9476,10 @@ void Zombie::MowDown(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int
         IsFlying() ||
         mInPool)
     {
-        Reanimation* aPuffReanim = mApp->AddReanimation((mX) - 73.0f, (mY) - 56.0f, mRenderOrder + 2, ReanimationType::REANIM_PUFF, visualNowNs);
+        Reanimation* aPuffReanim = mApp->AddReanimation((mX) - 73.0f, (mY) - 56.0f, DrawPlacement().Shifted(2), ReanimationType::REANIM_PUFF, visualNowNs);
 
         aPuffReanim->SetFramesForLayer(ReanimTrackId::anim_puff);
-        mApp->AddTodParticle((mX) + 110.0f, (mY) + 0.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_MOWER_CLOUD, ownerNowNs);
+        mApp->AddTodParticle((mX) + 110.0f, (mY) + 0.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_MOWER_CLOUD, ownerNowNs);
 
         if (mBoard->mPlantRow[mRow] != PlantRowType::PLANTROW_POOL)
         {
@@ -9481,9 +9563,9 @@ void Zombie::MowDown(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::int
         kMowDownCases[aTypeIndex](ownerNowNs, visualNowNs, animationNowNs, *this);
     }
 
-    Reanimation* aMoweredReanim = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder, ReanimationType::REANIM_LAWN_MOWERED_ZOMBIE, visualNowNs);
+    Reanimation* aMoweredReanim = mApp->AddReanimation(0.0f, 0.0f, DrawPlacement(), ReanimationType::REANIM_LAWN_MOWERED_ZOMBIE, visualNowNs);
     aMoweredReanim->ApplyRate(8.0f);
-    aMoweredReanim->mIsAttachment = false;
+    aMoweredReanim->SetAttachment(false);
     aMoweredReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD);
     mMoweredReanimID = mApp->ReanimationGetID(aMoweredReanim);
     mZombiePhase = ZombiePhase::PHASE_ZOMBIE_MOWERED;
@@ -9621,7 +9703,7 @@ void Zombie::ApplyBurn(std::int64_t ownerNowNs, std::int64_t visualNowNs, std::i
             aCharredPosY -= 10.0f;
         }
 
-        Reanimation* aCharredReanim = mApp->AddReanimation(aCharredPosX, aCharredPosY, mRenderOrder, aReanimType, visualNowNs);
+        Reanimation* aCharredReanim = mApp->AddReanimation(aCharredPosX, aCharredPosY, DrawPlacement(), aReanimType, visualNowNs);
 
         aCharredReanim->ApplyRate(aCharredReanim->mAnimRate * (RandRangeFloat(0.9f, 1.1f)));
         if (mZombiePhase == ZombiePhase::PHASE_DIGGER_WALKING_WITHOUT_AXE)
@@ -9975,8 +10057,8 @@ void Zombie::DoDaisies(std::int64_t ownerNowNs)
         aOffsetY += 15.0f;
     }
 
-    int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, mRow, 5);
-    mApp->AddTodParticle((mX) + aOffsetX, (mY) + aOffsetY, aRenderPosition, ParticleEffect::PARTICLE_ZOMBIE_DAISIES, ownerNowNs);
+    auto aPlacement = BoardDrawPlacement::LawnRow(mRow, LawnApproachPosition::kDaisy);
+    mApp->AddTodParticle((mX) + aOffsetX, (mY) + aOffsetY, aPlacement, ParticleEffect::PARTICLE_ZOMBIE_DAISIES, ownerNowNs);
 }
 
 namespace
@@ -10110,7 +10192,7 @@ void Zombie::UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
             {
                 float aExplosionPosX = RandRangeFloat(600.0f, 750.0f);
                 float aExplosionPosY = RandRangeFloat(50.0f, 300.0f);
-                mApp->AddTodParticle(aExplosionPosX, aExplosionPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_BOSS_EXPLOSION, ownerNowNs);
+                mApp->AddTodParticle(aExplosionPosX, aExplosionPosY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_BOSS_EXPLOSION, ownerNowNs);
                 mApp->PlayFoley(FoleyType::FOLEY_BOSS_EXPLOSION_SMALL);
             }
         }
@@ -10151,11 +10233,11 @@ void Zombie::UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
             aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
             if (aBodyReanim->IsTrackShowing(ReanimTrackId::anim_wheelie2))
             {
-                mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION2, ownerNowNs);
+                mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION2, ownerNowNs);
             }
             else
             {
-                mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION, ownerNowNs);
+                mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_ZAMBONI_EXPLOSION, ownerNowNs);
             }
 
             DieWithLoot(ownerNowNs, visualNowNs, animationNowNs);
@@ -10167,7 +10249,7 @@ void Zombie::UpdateDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, std:
         mPhaseCounter--;
         if (mPhaseCounter == 0)
         {
-            mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_CATAPULT_EXPLOSION, ownerNowNs);
+            mApp->AddTodParticle((mX) + 80.0f, (mY) + 60.0f, DrawPlacement().Shifted(1), ParticleEffect::PARTICLE_CATAPULT_EXPLOSION, ownerNowNs);
             DieWithLoot(ownerNowNs, visualNowNs, animationNowNs);
             mApp->PlayFoley(FoleyType::FOLEY_EXPLOSION);
         }
@@ -10503,6 +10585,7 @@ void Zombie::WalkIntoHouse(std::int64_t ownerNowNs)
 {
     AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_ZAMBONI_SMOKE);
     mFromWave = Zombie::ZOMBIE_WAVE_WINNER;
+    mSceneDrawSlot = ZombieSceneDrawSlot::None;
     ReanimReenableClipping();
 
     if (mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT)
@@ -10515,7 +10598,7 @@ void Zombie::WalkIntoHouse(std::int64_t ownerNowNs)
         mBoard->mBackground == BackgroundType::BACKGROUND_3_POOL || mBoard->mBackground == BackgroundType::BACKGROUND_4_FOG)
     {
         mY = (290.0f);
-        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ZOMBIE, 2, 0);
+        mSceneDrawSlot = ZombieSceneDrawSlot::HouseEntrance;
 
         if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)
         {
@@ -10547,7 +10630,7 @@ void Zombie::WalkIntoHouse(std::int64_t ownerNowNs)
         { mX = (-180.0f); mRootBindingGeneration = 0; }
         mY = (250.0f);
         mZombieHeight = ZombieHeight::HEIGHT_IN_TO_CHIMNEY;
-        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, 0, 2);
+        mSceneDrawSlot = ZombieSceneDrawSlot::Chimney;
 
         if (mZombieType == ZombieType::ZOMBIE_GARGANTUAR || mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)
         {
@@ -10568,6 +10651,7 @@ void Zombie::WalkIntoHouse(std::int64_t ownerNowNs)
             PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
         }
     }
+    mBoard->RefreshZombieSpecialDraw(*this);
 }
 
 //0x534920
@@ -10994,7 +11078,7 @@ void Zombie::BossDestroyIceballInRow(std::int64_t ownerNowNs)
     {
         float aPosX = aFireBallReanim->mOverlayMatrix.m02 + 80.0f;
         float aPosY = aFireBallReanim->mOverlayMatrix.m12 + 80.0f;
-        mApp->AddTodParticle(aPosX, aPosY, 400000, ParticleEffect::PARTICLE_ICEBALL_DEATH, ownerNowNs);
+        mApp->AddTodParticle(aPosX, aPosY, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_ICEBALL_DEATH, ownerNowNs);
 
         aFireBallReanim->ReanimationDie();
         mBossFireBallReanimID = ReanimationID::REANIMATIONID_NULL;
@@ -11013,7 +11097,7 @@ void Zombie::BossDestroyFireball(std::int64_t ownerNowNs, std::int64_t visualNow
         for (int i = 0; i < 6; i++)
         {
             float aAngle = 2 * PI * i / 6 + PI / 2;
-            Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), 400000, ReanimationType::REANIM_JALAPENO_FIRE, visualNowNs);
+            Reanimation* aReanim = mApp->AddReanimation(aPosX + 60.0f * sin(aAngle), aPosY + 60.0f * cos(aAngle), BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ReanimationType::REANIM_JALAPENO_FIRE, visualNowNs);
             aReanim->SeekRatio(0.2f);
 
             aReanim->ChangeLoopType(ReanimLoopType::REANIM_PLAY_ONCE_FULL_LAST_FRAME);
@@ -11038,7 +11122,7 @@ void Zombie::BossHeadSpitEffect(std::int64_t ownerNowNs)
         aBodyReanim->GetCurrentTransform(aTrackIndex, &aTransform);
         float aFlamePosX = (mX) + aTransform.mTransX + 100.0f;
         float aFlamePosY = (mY) + aTransform.mTransY + 50.0f;
-        mApp->AddTodParticle(aFlamePosX, aFlamePosY, mRenderOrder + 2, ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL, ownerNowNs);
+        mApp->AddTodParticle(aFlamePosX, aFlamePosY, DrawPlacement().Shifted(2), ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL, ownerNowNs);
     }
     else
     {
@@ -11048,7 +11132,7 @@ void Zombie::BossHeadSpitEffect(std::int64_t ownerNowNs)
         aBodyReanim->GetCurrentTransform(aTrackIndex, &aTransform);
         float aFlamePosX = (mX) + aTransform.mTransX + 100.0f;
         float aFlamePosY = (mY) + aTransform.mTransY + 50.0f;
-        mApp->AddTodParticle(aFlamePosX, aFlamePosY, mRenderOrder + 2, ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL, ownerNowNs,
+        mApp->AddTodParticle(aFlamePosX, aFlamePosY, DrawPlacement().Shifted(2), ParticleEffect::PARTICLE_ZOMBIE_BOSS_FIREBALL, ownerNowNs,
             static_cast<std::uint32_t>(ParticleVariants::ZombieBossFireball::ZombieBossIceballBurst));
     }
 
@@ -11064,19 +11148,19 @@ void Zombie::BossHeadSpitContact(std::int64_t ownerNowNs, std::int64_t visualNow
     Reanimation* aFireBallReanim;
     if (mIsFireBall)
     {
-        aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_FIREBALL, animationNowNs);
+        aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_BOSS_FIREBALL, animationNowNs);
 
         aFireBallReanim->PlayReanim(ReanimTrackId::anim_form, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 16.0f);
-        aFireBallReanim->mIsAttachment = true;
+        aFireBallReanim->SetAttachment(true);
         aFireBallReanim->AssignRenderGroupToTrack(ReanimTrackId::additive, RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
         aFireBallReanim->AssignRenderGroupToTrack(ReanimTrackId::superglow, RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
     }
     else
     {
-        aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, mRenderOrder + 1, ReanimationType::REANIM_BOSS_ICEBALL, animationNowNs);
+        aFireBallReanim = mApp->AddReanimation(455.0f, aPosY, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_BOSS_ICEBALL, animationNowNs);
 
         aFireBallReanim->PlayReanim(ReanimTrackId::anim_form, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 16.0f);
-        aFireBallReanim->mIsAttachment = true;
+        aFireBallReanim->SetAttachment(true);
         aFireBallReanim->AssignRenderGroupToTrack(ReanimTrackId::ice_highlight, RENDER_GROUP_BOSS_FIREBALL_ADDITIVE);
     }
 
@@ -11135,15 +11219,14 @@ void Zombie::UpdateBossFireball(std::int64_t ownerNowNs, std::int64_t visualNowN
         {
 
             aFireballReanim->PlayReanim(ReanimTrackId::anim_role, ReanimLoopType::REANIM_LOOP, 0, 2.0f);
-            aFireballReanim->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mFireballRow, 0);
         }
 
         if (aFireballReanim->mLoopType == ReanimLoopType::REANIM_LOOP && Sexy::UpdateChance(10))
         {
             float aBallPosX = aPosX + 100.0f + RandRangeFloat(0.0f, 20.0f);
             float aBallPosY = mBoard->GetPosYBasedOnRow(aBallPosX - 40.0f, mFireballRow) + 90.0f + RandRangeFloat(-50.0f, 0.0f);
-            int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, mFireballRow, 6);
-            mApp->AddTodParticle(aBallPosX, aBallPosY, aRenderPosition, ParticleEffect::PARTICLE_FIREBALL_TRAIL, ownerNowNs);
+            auto aPlacement = BoardDrawPlacement::LawnRow(mFireballRow, LawnApproachPosition::kBossTrail);
+            mApp->AddTodParticle(aBallPosX, aBallPosY, aPlacement, ParticleEffect::PARTICLE_FIREBALL_TRAIL, ownerNowNs);
         }
     }
     else
@@ -11152,15 +11235,14 @@ void Zombie::UpdateBossFireball(std::int64_t ownerNowNs, std::int64_t visualNowN
         {
 
             aFireballReanim->PlayReanim(ReanimTrackId::anim_role, ReanimLoopType::REANIM_LOOP, 0, 2.0f);
-            aFireballReanim->mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mFireballRow, 0);
         }
 
         if (aFireballReanim->mLoopType == ReanimLoopType::REANIM_LOOP && Sexy::UpdateChance(10))
         {
             float aBallPosX = aPosX + 100.0f + RandRangeFloat(0.0f, 20.0f);
             float aBallPosY = mBoard->GetPosYBasedOnRow(aBallPosX - 40.0f, mFireballRow) + 90.0f + RandRangeFloat(-50.0f, 0.0f);
-            int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_GRAVE_STONE, mFireballRow, 6);
-            mApp->AddTodParticle(aBallPosX, aBallPosY, aRenderPosition, ParticleEffect::PARTICLE_ICEBALL_TRAIL, ownerNowNs);
+            auto aPlacement = BoardDrawPlacement::LawnRow(mFireballRow, LawnApproachPosition::kBossTrail);
+            mApp->AddTodParticle(aBallPosX, aBallPosY, aPlacement, ParticleEffect::PARTICLE_ICEBALL_TRAIL, ownerNowNs);
         }
     }
 
@@ -11173,7 +11255,7 @@ void Zombie::BossStartDeath(std::int64_t ownerNowNs, std::int64_t visualNowNs, s
     mZombiePhase = ZombiePhase::PHASE_BOSS_HEAD_LEAVE;
     PlayZombieReanim(ownerNowNs, ReanimTrackId::anim_head_leave, ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 24.0f);
 
-    mApp->AddTodParticle(700.0f, 150.0f, 400000, ParticleEffect::PARTICLE_BOSS_EXPLOSION, ownerNowNs);
+    mApp->AddTodParticle(700.0f, 150.0f, BoardDrawPlacement::OnScreen(ScreenDrawPass::LawnTop, 1), ParticleEffect::PARTICLE_BOSS_EXPLOSION, ownerNowNs);
     mApp->PlaySample(SOUND_BOSSEXPLOSION);
     mApp->PlayFoley(FoleyType::FOLEY_GARGANTUDEATH);
 
@@ -11514,7 +11596,7 @@ void Zombie::BossSetupReanim(std::int64_t ownerNowNs, std::int64_t visualNowNs, 
     aBodyReanim->AssignRenderGroupToRange(ReanimTrackRanges::Boss_innerarm, RENDER_GROUP_BOSS_BACK_ARM);
     aBodyReanim->AssignRenderGroupToRange(ReanimTrackRanges::Boss_RV, RENDER_GROUP_BOSS_BACK_ARM);
 
-    Reanimation* aHeadReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_BOSS_DRIVER, animationNowNs);
+    Reanimation* aHeadReanim = mApp->AddReanimation(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ReanimationType::REANIM_BOSS_DRIVER, animationNowNs);
     aHeadReanim->PlayReanim(ReanimTrackId::anim_idle, ReanimLoopType::REANIM_LOOP, 0, 18.0f);
     mSpecialHeadReanimID = mApp->ReanimationGetID(aHeadReanim);
 
@@ -11654,8 +11736,8 @@ void Zombie::ApplyBossSmokeParticles(std::int64_t ownerNowNs, bool theEnable)
 
     if (theEnable)
     {
-        TodParticleSystem* aParticle1 = mApp->AddTodParticle(0.0f, 0.0f, 0, ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
-        TodParticleSystem* aParticle2 = mApp->AddTodParticle(0.0f, 0.0f, 0, ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
+        TodParticleSystem* aParticle1 = mApp->AddTodParticle(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
+        TodParticleSystem* aParticle2 = mApp->AddTodParticle(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
         if (aParticle1)
         {
             AttachEffect* aAttachEffect = aBodyReanim->AttachParticleToTrack(ReanimTrackId::Boss_head, aParticle1, 120.0f, 30.0f);
@@ -11671,7 +11753,7 @@ void Zombie::ApplyBossSmokeParticles(std::int64_t ownerNowNs, bool theEnable)
 
         if (mBodyHealth < mBodyMaxHealth / BOSS_FLASH_HEALTH_FRACTION)
         {
-            TodParticleSystem* aParticle3 = mApp->AddTodParticle(0.0f, 0.0f, 0, ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
+            TodParticleSystem* aParticle3 = mApp->AddTodParticle(0.0f, 0.0f, BoardDrawPlacement::BeforeBackdrop(), ParticleEffect::PARTICLE_ZAMBONI_SMOKE, ownerNowNs);
             if (aParticle3)
             {
                 AttachEffect* aAttachEffect = aBodyReanim->AttachParticleToTrack(ReanimTrackId::Boss_head, aParticle3, 193.0f, 27.0f);

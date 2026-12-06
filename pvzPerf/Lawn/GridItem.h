@@ -34,7 +34,6 @@ public:
         std::int64_t mStateEndTimeNs;   // Other timed grid-item states.
         int mBrainHealth;             // I-Zombie brain: event count, never a clock.
     };								//+0x18
-	int						mRenderOrder;									//+0x1C
 	bool					mDead;											//+0x20
 	float					mPosX;											//+0x24
 	float					mPosY;											//+0x28
@@ -69,7 +68,7 @@ public:
 	void					GridItemDie();
 	void					AddGraveStoneParticles();
 	void					DrawGridItem(Sexy::Graphics* g);
-	void					DrawGridItemOverlay(Sexy::Graphics* g);
+	void					DrawChocolateHint(Sexy::Graphics* g);
 	void					OpenPortal();
 	void					Update();
 	void					ClosePortal();

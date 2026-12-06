@@ -86,7 +86,12 @@ template<class T, class Fn> void VisitSaveMembers(Fn&& visit)
         visit(native, wire - base, oldSize, newSize);
     });
     if constexpr (std::is_base_of_v<GameObject, T>)
-        visit(offsetof(T, mX), 16, 28, 28);
+    {
+        // The old placement word at offset 40 is encoded separately.
+        constexpr size_t gameObjectBytes = 24;
+        static_assert(offsetof(T, mRow) - offsetof(T, mX) + sizeof(T::mRow) == gameObjectBytes);
+        visit(offsetof(T, mX), 16, gameObjectBytes, gameObjectBytes);
+    }
     if constexpr (std::is_same_v<T, SeedBank>)
         for (size_t i = 0; i < 10; ++i)
             VisitSaveMembers<SeedPacket>([&](size_t native, size_t wire, size_t oldSize, size_t newSize) {
@@ -268,6 +273,7 @@ template<class T> void WriteHistoricalProjection(const T& value, std::span<Legac
             {
                 V7SaveSchema::Write(bytes, 56 + i * 96 + 16, pixel(value.mSeedPackets[i].mX), 4);
                 V7SaveSchema::Write(bytes, 56 + i * 96 + 20, pixel(value.mSeedPackets[i].mY), 4);
+                V7SaveSchema::Write(bytes, 56 + i * 96 + 40, RENDER_LAYER_TOP, 4);
                 PutFloat(bytes, 56 + i * 96 + 80, value.mSeedPackets[i].mSlotMachiningPosition);
             }
         if constexpr (std::is_same_v<T, SeedPacket>)
@@ -277,9 +283,18 @@ template<class T> void WriteHistoricalProjection(const T& value, std::span<Legac
             PutFloat(bytes, 56, value.mX);
             PutFloat(bytes, 60, value.mY);
         }
+        if constexpr (std::is_same_v<T, Zombie> || std::is_same_v<T, Projectile> || std::is_same_v<T, Plant>)
+            V7SaveSchema::Write(bytes, 40, static_cast<std::uint32_t>(value.LegacyPlacementOrder()), 4);
+        else if constexpr (std::is_same_v<T, Coin>)
+            V7SaveSchema::Write(bytes, 40, CoinLegacyDrawOrder(value.mDrawPhase), 4);
+        else
+            V7SaveSchema::Write(bytes, 40, RENDER_LAYER_TOP, 4);
     }
+    if constexpr (std::is_same_v<T, TodParticleSystem>)
+        V7SaveSchema::Write(bytes, 60, static_cast<std::uint32_t>(value.LegacyPlacementOrder()), 4);
     if constexpr (std::is_same_v<T, Reanimation>)
     {
+        V7SaveSchema::Write(bytes, 124, static_cast<std::uint32_t>(value.LegacyPlacementOrder()), 4);
         const auto position = value.SamplePlayback();
         PutFloat(bytes, 4, value.mFrameCount > 0
             ? float(double(position.phaseNs) / value.mPeriodNs) : 0.0f);
@@ -467,6 +482,12 @@ template<class T> void ReadSaveRecord(T& value, const LegacyByte* source, Reanim
                 bytes.data() + first, last - first);
         });
     });
+    if constexpr (std::is_same_v<T, Reanimation> || std::is_same_v<T, TodParticleSystem>)
+    {
+        constexpr size_t placementOffset = std::is_same_v<T, Reanimation> ? 124 : 60;
+        value.SetBoardDrawOrder(std::bit_cast<std::int32_t>(
+            static_cast<std::uint32_t>(V7SaveSchema::Read(bytes, placementOffset, 4))));
+    }
     for (const auto& [offset, ns] : times)
     {
         auto decoded = ns;
@@ -500,6 +521,22 @@ template<class T> void ReadSaveRecord(T& value, const LegacyByte* source, Reanim
         };
         value.mX = pixel(16);
         value.mY = pixel(20);
+        if constexpr (std::is_same_v<T, Zombie> || std::is_same_v<T, Projectile> || std::is_same_v<T, Plant>)
+            value.RestoreLegacyPlacementOrder(std::bit_cast<std::int32_t>(
+                static_cast<std::uint32_t>(V7SaveSchema::Read(bytes, 40, 4))));
+        if constexpr (std::is_same_v<T, Coin>)
+        {
+            switch (V7SaveSchema::Read(bytes, 40, 4))
+            {
+            case CoinLegacyDrawOrder(CoinDrawPhase::FieldCard): value.mDrawPhase = CoinDrawPhase::FieldCard; break;
+            case CoinLegacyDrawOrder(CoinDrawPhase::AboveUi): value.mDrawPhase = CoinDrawPhase::AboveUi; break;
+            case CoinLegacyDrawOrder(CoinDrawPhase::RewardSpread): value.mDrawPhase = CoinDrawPhase::RewardSpread; break;
+            case CoinLegacyDrawOrder(CoinDrawPhase::CollectedSun): value.mDrawPhase = CoinDrawPhase::CollectedSun; break;
+            default:
+                value.mDrawPhase = value.mType == COIN_USABLE_SEED_PACKET ? CoinDrawPhase::FieldCard : CoinDrawPhase::Bank;
+                break;
+            }
+        }
         if constexpr (std::is_same_v<T, SeedBank>)
             for (size_t i = 0; i < 10; ++i)
             {
@@ -565,7 +602,8 @@ template<class T> struct Dat64Layout
             const bool disabled = value.IsMusicDisabled();
             ReadSaveRecord(value, bytes); value.SetMusicDisabled(disabled);
         }
-        else ReadSaveRecord(value, bytes, owner);
+        else
+            ReadSaveRecord(value, bytes, owner);
     }
     static void Write(LegacyByte* bytes, const T& value, std::int64_t sampleNowNs = 0)
     {

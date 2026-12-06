@@ -14,12 +14,39 @@
 #include <cerrno>
 #include <cstdlib>
 #include <cstdio>
+#include <atomic>
+
+namespace {
+std::atomic<const char*> startupDiagnosticsDirectory{nullptr};
+
+void LogStartup(const char* message)
+{
+    const char* directory = startupDiagnosticsDirectory.load(std::memory_order_relaxed);
+    if (!directory)
+        return;
+#ifdef PVZ_VULKAN_LEGACY
+    constexpr const char* logName = "startup-vk10.txt";
+#else
+    constexpr const char* logName = "startup-vk13.txt";
+#endif
+    char path[4096];
+    const int length = std::snprintf(path, sizeof(path), "%s/%s", directory, logName);
+    if (length < 0 || static_cast<size_t>(length) >= sizeof(path))
+        return;
+    if (auto* file = std::fopen(path, "a")) {
+        std::fprintf(file, "%s\n", message ? message : "(null)");
+        std::fclose(file);
+    }
+}
+}
 
 namespace Sexy {
 bool ShowNativeErrorDialog(const char* message, const char* title)
 {
     __android_log_print(ANDROID_LOG_FATAL, "pvz_perf", "%s: %s",
         title ? title : "Error", message ? message : "(null)");
+    LogStartup(title ? title : "Error");
+    LogStartup(message);
     std::fprintf(stderr, "%s: %s\n", title ? title : "Error",
         message ? message : "(null)");
     return true;
@@ -128,6 +155,8 @@ void ExtractAssetDirectory(AAssetManager* manager, const char* directory,
 }
 
 void android_main(android_app* state) {
+    startupDiagnosticsDirectory.store(state->activity->internalDataPath, std::memory_order_relaxed);
+    LogStartup("Entered native game process");
     Sexy::EnableDenormalFlushForCurrentThread();
     state->onAppCmd = AndroidAppCommand;
     state->onInputEvent = AndroidAppInput;
@@ -138,6 +167,7 @@ void android_main(android_app* state) {
     int requestedTargetFps=0;
     int resetEndless=0;
     bool restoreGpuFixture = false;
+    bool preparedEmbeddedPak = false;
     try {
     // Prefer the Activity's Android/media directory. Keep the former external
     // files directory as a migration source and a fallback when media is absent.
@@ -158,6 +188,12 @@ void android_main(android_app* state) {
                 if (getIntExtra) requestedTargetFps=env->CallIntMethod(intent,getIntExtra,key,0);
                 const jstring resetKey=env->NewStringUTF("resetEndless");
                 if (getIntExtra) resetEndless=env->CallIntMethod(intent,getIntExtra,resetKey,0);
+                const jmethodID getBooleanExtra = env->GetMethodID(intentClass,
+                        "getBooleanExtra", "(Ljava/lang/String;Z)Z");
+                const jstring pakKey = env->NewStringUTF("preparedEmbeddedPak");
+                if (getBooleanExtra)
+                    preparedEmbeddedPak = env->CallBooleanMethod(intent, getBooleanExtra, pakKey, JNI_FALSE);
+                env->DeleteLocalRef(pakKey);
                 const jmethodID removeExtra=env->GetMethodID(intentClass,"removeExtra","(Ljava/lang/String;)V");
                 if (removeExtra) env->CallVoidMethod(intent,removeExtra,resetKey);
                 env->DeleteLocalRef(resetKey);
@@ -243,6 +279,7 @@ void android_main(android_app* state) {
             if (!completed) throw std::runtime_error("Cannot commit Android user-data migration");
         }
     }
+    LogStartup("Save paths ready; waiting for game surface");
     while (!state->window) {
         int events = 0;
         android_poll_source* source = nullptr;
@@ -250,6 +287,7 @@ void android_main(android_app* state) {
                 reinterpret_cast<void**>(&source)) >= 0 && source)
             source->process(state, source);
     }
+        LogStartup("Game surface ready; preparing settings and assets");
         gTodStringFormats = gLawnStringFormats;
         gTodStringFormatCount = gLawnStringFormatCount;
         gAppCloseRequest = LawnGetCloseRequest;
@@ -316,7 +354,8 @@ void android_main(android_app* state) {
         gLawnApp = app;
         const std::filesystem::path runtimeRoot(state->activity->internalDataPath);
         const auto archivePath = runtimeRoot / "main.pak64";
-        if (!ExtractAsset(state->activity->assetManager, "main.pak64", archivePath, true) &&
+        LogStartup("Preparing main.pak64");
+        if ((preparedEmbeddedPak || !ExtractAsset(state->activity->assetManager, "main.pak64", archivePath, true)) &&
             !std::filesystem::is_regular_file(archivePath))
             throw std::runtime_error("Import main.pak64 in the Android launcher before starting the game");
 #ifdef PVZ_VULKAN_LEGACY
@@ -331,6 +370,7 @@ void android_main(android_app* state) {
             "Vulkan 1.3"
 #endif
         );
+        LogStartup("Preparing Vulkan shaders");
         ExtractAssetDirectory(state->activity->assetManager, shaderAssets, runtimeRoot / "shaders");
         // libbass.so 不走 assets：数据目录的 so 在 targetSdk 29+ 无法 dlopen，
         // 它随 APK 装进 nativeLibraryDir，由 BassLoader 按 soname 加载。
@@ -344,7 +384,9 @@ void android_main(android_app* state) {
             settings.SetInt("targetFps",timing.mTargetFps);
             if (!settings.SaveFile(settingsPath)) throw std::runtime_error("Cannot save settings: "+settingsPath);
         }
+        LogStartup("Assets prepared; initializing game and Vulkan");
         app->Init();
+        LogStartup("Game initialized; entering game loop");
         SetAndroidOutputHeightLimit(600);
         SetAndroidFrameRatePreference(static_cast<float>(app->mFrameTiming.mTargetFps));
         started = true;
@@ -355,6 +397,7 @@ void android_main(android_app* state) {
         app = nullptr;
         gLawnApp = nullptr;
     } catch (const std::exception& error) {
+        LogStartup(error.what());
         __android_log_print(ANDROID_LOG_ERROR, "pvz_perf", "%s", error.what());
         if (app) { app->Shutdown(); delete app; app = nullptr; }
         gLawnApp = nullptr;

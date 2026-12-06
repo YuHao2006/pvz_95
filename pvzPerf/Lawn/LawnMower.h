@@ -19,7 +19,6 @@ public:
     Board*              mBoard;                 //+0x4
     float               mPosX;                  //+0x8
     float               mPosY;                  //+0xC
-    int                 mRenderOrder;           //+0x10
     int                 mRow;                   //+0x14
     ReanimationID       mReanimID;              //+0x1C
     std::int64_t                      mChompEndTimeNs;          //+0x20

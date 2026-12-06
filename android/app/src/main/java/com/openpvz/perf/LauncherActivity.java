@@ -3,7 +3,10 @@ package com.openpvz.perf;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.FeatureInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -51,6 +54,9 @@ public final class LauncherActivity extends Activity {
     private static final String PAK_PROMPT_SHOWN = "pakPromptShown";
     private Button start;
     private boolean bundledPak;
+    private File bundledPakFallback;
+    private String bundledPakStatus;
+    private String importedPakStatus = "尚未检查";
     private boolean pakPromptShown;
     private boolean importing;
 
@@ -58,7 +64,7 @@ public final class LauncherActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         preferences = getSharedPreferences("launcher", MODE_PRIVATE);
-        bundledPak = hasBundledPak();
+        probeBundledPak();
         pakPromptShown = state != null && state.getBoolean(PAK_PROMPT_SHOWN);
 
         ScrollView scroll = new ScrollView(this);
@@ -137,6 +143,10 @@ public final class LauncherActivity extends Activity {
         saveTools.setMinimumHeight(dp(48));
         saveTools.setOnClickListener(view -> startActivity(new Intent(this, SaveEditorActivity.class)));
         spaced(content, saveTools, 8);
+        Button diagnostics = new Button(this);
+        diagnostics.setText("启动诊断");
+        diagnostics.setOnClickListener(view -> showStartupDiagnostics());
+        spaced(content, diagnostics, 8);
         return content;
     }
 
@@ -147,12 +157,49 @@ public final class LauncherActivity extends Activity {
         }
         final boolean legacy = BuildConfig.VULKAN_COMPATIBILITY && renderers.getCheckedRadioButtonId() == COMPATIBILITY;
         if (BuildConfig.VULKAN_COMPATIBILITY) preferences.edit().putBoolean("compatibility", legacy).apply();
+        StartupDiagnostics.begin(this, legacy, advertisedVulkanVersion());
+        if (bundledPakFallback != null) {
+            prepareFallbackPak(legacy);
+            return;
+        }
+        openGame(legacy);
+    }
+
+    private void openGame(boolean legacy) {
         Intent game = new Intent(this, legacy ? CompatibilityActivity.class : PerfActivity.class);
+        game.putExtra("preparedEmbeddedPak", bundledPakFallback != null);
         for (String key : new String[]{"targetFps", "resetEndless"}) {
             if (getIntent().hasExtra(key)) game.putExtra(key, getIntent().getIntExtra(key, 0));
         }
         start.setEnabled(false);
-        startActivity(game);
+        StartupDiagnostics.note(this, legacy, "Requesting game Activity");
+        try {
+            startActivity(game);
+        } catch (RuntimeException error) {
+            StartupDiagnostics.note(this, legacy, "Activity launch rejected: " + error);
+            start.setEnabled(true);
+            showStartupDiagnostics();
+        }
+    }
+
+    private void showStartupDiagnostics() {
+        final String report = StartupDiagnostics.report(this,
+                "构建配置预期内置资源：" + (BuildConfig.BUNDLED_PAK ? "是" : "否")
+                + "\nAPK 资源：" + bundledPakStatus + "\n导入资源：" + importedPakStatus);
+        new AlertDialog.Builder(this)
+                .setTitle("启动诊断")
+                .setMessage(report)
+                .setNegativeButton("关闭", null)
+                .setPositiveButton("复制", (dialog, which) -> {
+                    ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+                    if (clipboard != null) clipboard.setPrimaryClip(
+                            ClipData.newPlainText("pvz_perf 启动诊断", report));
+                })
+                .setNeutralButton("分享", (dialog, which) -> {
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, report);
+                    startActivity(Intent.createChooser(send, "分享启动诊断"));
+                }).show();
     }
 
     @Override
@@ -172,12 +219,63 @@ public final class LauncherActivity extends Activity {
         return new File(getFilesDir(), PAK_NAME);
     }
 
-    private boolean hasBundledPak() {
+    private void probeBundledPak() {
         try (InputStream asset = getAssets().open(PAK_NAME)) {
-            return true;
-        } catch (IOException ignored) {
-            return false;
+            if (asset.read() < 0) throw new IOException("资源为空");
+            bundledPak = true;
+            bundledPakStatus = "AssetManager 可读";
+            return;
+        } catch (IOException | SecurityException error) {
+            bundledPakStatus = "AssetManager " + error;
         }
+        ApplicationInfo info = getApplicationInfo();
+        bundledPakFallback = findPakInApk(info.sourceDir);
+        if (bundledPakFallback == null && info.splitSourceDirs != null) {
+            for (String path : info.splitSourceDirs) {
+                bundledPakFallback = findPakInApk(path);
+                if (bundledPakFallback != null) break;
+            }
+        }
+        bundledPak = bundledPakFallback != null;
+        bundledPakStatus += bundledPak ? "；APK ZIP 内可读" : "；APK ZIP 内未找到可读资源";
+    }
+
+    private File findPakInApk(String path) {
+        if (path == null) return null;
+        try (ZipFile apk = new ZipFile(path)) {
+            ZipEntry entry = apk.getEntry("assets/" + PAK_NAME);
+            return entry != null && entry.getSize() > 0 ? new File(path) : null;
+        } catch (IOException | SecurityException error) {
+            bundledPakStatus += "；APK ZIP " + error;
+            return null;
+        }
+    }
+
+    private void prepareFallbackPak(boolean legacy) {
+        importing = true;
+        start.setEnabled(false);
+        start.setText("正在读取内置资源…");
+        new Thread(() -> {
+            boolean ready = false;
+            try (AndroidSaveFiles lock = AndroidSaveFiles.open(this);
+                 ZipFile apk = new ZipFile(bundledPakFallback);
+                 InputStream pak = apk.getInputStream(apk.getEntry("assets/" + PAK_NAME))) {
+                installPak(pak);
+                StartupDiagnostics.note(this, legacy, "Prepared embedded resources from APK ZIP");
+                ready = true;
+            } catch (IOException | ErrnoException | SecurityException error) {
+                StartupDiagnostics.note(this, legacy, "Could not prepare resources from APK ZIP: " + error);
+            }
+            final boolean success = ready;
+            runOnUiThread(() -> {
+                importing = false;
+                if (isDestroyed()) return;
+                start.setText("开始游戏");
+                start.setEnabled(true);
+                if (success) openGame(legacy);
+                else showStartupDiagnostics();
+            });
+        }, "pvz-embedded-pak").start();
     }
 
     private void validateArchive(File file) throws IOException {
@@ -205,8 +303,10 @@ public final class LauncherActivity extends Activity {
         if (bundledPak) return true;
         try {
             validateArchive(archiveFile());
+            importedPakStatus = "已验证";
             return true;
-        } catch (IOException ignored) {
+        } catch (IOException | SecurityException error) {
+            importedPakStatus = archiveFile().exists() ? error.toString() : "未导入";
             return false;
         }
     }
@@ -214,9 +314,10 @@ public final class LauncherActivity extends Activity {
     private void promptForPak() {
         pakPromptShown = true;
         new AlertDialog.Builder(this)
-                .setTitle("缺少 main.pak64")
+                .setTitle(BuildConfig.BUNDLED_PAK ? "无法读取内置 main.pak64" : "缺少可用的 main.pak64")
                 .setMessage("请选择与当前版本配套的 main.pak64 资源包。")
                 .setNegativeButton("取消", null)
+                .setNeutralButton("启动诊断", (dialog, button) -> showStartupDiagnostics())
                 .setPositiveButton("选择资源包", (dialog, button) -> choosePak())
                 .show();
     }
@@ -242,27 +343,11 @@ public final class LauncherActivity extends Activity {
         start.setText("正在导入 main.pak64…");
         new Thread(() -> {
             String message = "资源包已导入";
-            File temporary = null;
-            try (AndroidSaveFiles lock = AndroidSaveFiles.open(this)) {
-                temporary = File.createTempFile("pak-import-", ".tmp", getFilesDir());
-                try (InputStream input = getContentResolver().openInputStream(selected);
-                     FileOutputStream output = new FileOutputStream(temporary)) {
-                    if (input == null) throw new IOException("无法读取选中的文件。");
-                    byte[] buffer = new byte[256 * 1024];
-                    long total = 0;
-                    for (int count; (count = input.read(buffer)) != -1;) {
-                        total += count;
-                        if (total > 1024L * 1024 * 1024) throw new IOException("资源包超过 1 GiB。");
-                        output.write(buffer, 0, count);
-                    }
-                    output.getFD().sync();
-                }
-                validateArchive(temporary);
-                Os.rename(temporary.getPath(), archiveFile().getPath());
+            try (AndroidSaveFiles lock = AndroidSaveFiles.open(this);
+                 InputStream input = getContentResolver().openInputStream(selected)) {
+                installPak(input);
             } catch (IOException | ErrnoException | SecurityException error) {
                 message = error.getMessage() == null ? "资源包导入失败。" : error.getMessage();
-            } finally {
-                if (temporary != null) temporary.delete();
             }
             String resultMessage = message;
             runOnUiThread(() -> {
@@ -270,9 +355,31 @@ public final class LauncherActivity extends Activity {
                 if (isDestroyed()) return;
                 start.setText("开始游戏");
                 start.setEnabled(true);
+                importedPakStatus = resultMessage;
                 Toast.makeText(this, resultMessage, Toast.LENGTH_LONG).show();
             });
         }, "pvz-pak-import").start();
+    }
+
+    private void installPak(InputStream input) throws IOException, ErrnoException {
+        if (input == null) throw new IOException("无法读取资源包。");
+        File temporary = File.createTempFile("pak-import-", ".tmp", getFilesDir());
+        try {
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                byte[] buffer = new byte[256 * 1024];
+                long total = 0;
+                for (int count; (count = input.read(buffer)) != -1;) {
+                    total += count;
+                    if (total > 1024L * 1024 * 1024) throw new IOException("资源包超过 1 GiB。");
+                    output.write(buffer, 0, count);
+                }
+                output.getFD().sync();
+            }
+            validateArchive(temporary);
+            Os.rename(temporary.getPath(), archiveFile().getPath());
+        } finally {
+            temporary.delete();
+        }
     }
 
     private int advertisedVulkanVersion() {

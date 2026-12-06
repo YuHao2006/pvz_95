@@ -5,6 +5,7 @@
 #include "Image.h"
 #include "TriVertex.h"
 #include "TextureRegion.h"
+#include <vector>
 
 namespace Sexy
 {
@@ -46,8 +47,6 @@ public:
 
 };
 
-typedef std::list<GraphicsState> GraphicsStateList;
-
 class Graphics : public GraphicsState
 {
 public:	
@@ -63,7 +62,7 @@ public:
 	static const Point*		mPFPoints;
 	int						mPFNumVertices = 0;
 
-	GraphicsStateList		mStateStack;
+	std::vector<GraphicsState>	mStateStack;
 
 protected:	
 	static int				PFCompareInd(const void* u, const void* v);

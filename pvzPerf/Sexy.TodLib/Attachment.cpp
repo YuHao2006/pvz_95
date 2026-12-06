@@ -433,7 +433,7 @@ void Attachment::Detach(std::int64_t previousNowNs, std::int64_t nowNs)
 			{
 				TOD_ASSERT(aParticleSystem->mIsAttachment);
 				aParticleSystem->RebaseClock(previousNowNs,nowNs);
-				aParticleSystem->mIsAttachment = false;
+				aParticleSystem->SetAttachment(false);
 			}
 			break;
 		}
@@ -448,7 +448,7 @@ void Attachment::Detach(std::int64_t previousNowNs, std::int64_t nowNs)
 			if (aReanimation)
 			{
 				TOD_ASSERT(aReanimation->mIsAttachment);
-				aReanimation->mIsAttachment = false;
+				aReanimation->SetAttachment(false);
 				// The recipient supplies its current timestamp. Ownership metadata
 				// remains with the effect manager; the animation sees only nowNs.
 				aReanimation->RebaseTime(nowNs);
@@ -543,7 +543,8 @@ AttachmentHolder::~AttachmentHolder()
 
 void AttachmentHolder::InitializeHolder()
 {
-	mAttachments.DataArrayInitialize(1024U, DataArrayKind::Attachments);
+	constexpr unsigned ATTACHMENT_POOL_CAPACITY = 1024;
+	mAttachments.DataArrayInitialize(ATTACHMENT_POOL_CAPACITY, DataArrayKind::Attachments);
 }
 
 void AttachmentHolder::DisposeHolder()
@@ -689,7 +690,7 @@ void AttachmentDetachCrossFadeParticleType(AttachmentID& theAttachmentID, Partic
 {
 	AttachmentDetachParticleType(theAttachmentID, theParticleEffect, [theName, nowNs](TodParticleSystem* theParticleSystem)
 	{
-		theParticleSystem->mIsAttachment = false;
+		theParticleSystem->SetAttachment(false);
 		theParticleSystem->CrossFade(theName, nowNs);
 	});
 }
@@ -698,7 +699,7 @@ void AttachmentDetachCrossFadeParticleType(AttachmentID& theAttachmentID, Partic
 {
 	AttachmentDetachParticleType(theAttachmentID, theParticleEffect, [theRange, nowNs](TodParticleSystem* theParticleSystem)
 	{
-		theParticleSystem->mIsAttachment = false;
+		theParticleSystem->SetAttachment(false);
 		theParticleSystem->CrossFade(theRange, nowNs);
 	});
 }
@@ -859,7 +860,7 @@ AttachEffect* AttachReanim(AttachmentID& theAttachmentID, Reanimation* theReanim
 	AttachEffect* aAttachEffect = CreateEffectAttachment(theAttachmentID, EffectType::EFFECT_REANIM, aReanimId, theOffsetX, theOffsetY);
 
 	TOD_ASSERT(!theReanimation->mIsAttachment);
-	theReanimation->mIsAttachment = true;
+	theReanimation->SetAttachment(true);
 
 	return aAttachEffect;
 }
@@ -874,7 +875,7 @@ AttachEffect* AttachParticle(AttachmentID& theAttachmentID, TodParticleSystem* t
 	AttachEffect* aAttachEffect = CreateEffectAttachment(theAttachmentID, EffectType::EFFECT_PARTICLE, aParticleId, theOffsetX, theOffsetY);
 
 	TOD_ASSERT(!theParticleSystem->mIsAttachment);
-	theParticleSystem->mIsAttachment = true;
+	theParticleSystem->SetAttachment(true);
 
 	return aAttachEffect;
 }
