@@ -29,8 +29,8 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
         buildConfigField 'boolean', 'BUNDLED_PAK', providers.gradleProperty('pvzBundledPak').getOrElse('false')
         def publicRelease = providers.gradleProperty('pvzPublicRelease').getOrElse('false').toBoolean()
         manifestPlaceholders = [pvzVulkanCompatibility: compatibility, pvzDebuggable: (!publicRelease).toString()]
-        versionCode 41
-        versionName '1.0.1'
+        versionCode 42
+        versionName '1.0.2'
         buildConfigField 'boolean', 'HDR_DEVICE_TEST', providers.gradleProperty('pvzHdrTest').getOrElse('false')
     }
     compileOptions {
