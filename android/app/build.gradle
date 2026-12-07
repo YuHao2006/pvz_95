@@ -27,9 +27,9 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
         buildConfigField 'boolean', 'VULKAN_COMPATIBILITY', compatibility
         buildConfigField 'boolean', 'HIGH_RESOLUTION', providers.gradleProperty('pvzHighResolution').getOrElse('false')
         buildConfigField 'boolean', 'BUNDLED_PAK', providers.gradleProperty('pvzBundledPak').getOrElse('false')
-        versionCode 41
+        versionCode 42
         def publicRelease = providers.gradleProperty('pvzPublicRelease').getOrElse('false').toBoolean()
-        versionName '1.0.1'
+        versionName '1.0.2'
         manifestPlaceholders = [pvzVulkanCompatibility: compatibility, pvzDebuggable: (!publicRelease).toString()]
         buildConfigField 'boolean', 'HDR_DEVICE_TEST', providers.gradleProperty('pvzHdrTest').getOrElse('false')
     }
