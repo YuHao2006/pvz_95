@@ -54,7 +54,10 @@ export async function createHarmonyHost(){
   readFile:path=>read(pathName(path))
  };
  const store=new ProfileStore(fs,root);
- const library=new LineupLibrary(localStorage,defaultLineups,{key:'pvz_harmony_lineups_v1',customKey:'pvz_harmony_lineups'});
+ const launcherKey=typeof ArkSave.lineupStorageKey==='function'?ArkSave.lineupStorageKey():null;
+ const library=new LineupLibrary(localStorage,defaultLineups,launcherKey
+  ?{key:launcherKey,customKey:'pvz_devtools_lineups'}
+  :{key:'pvz_harmony_lineups_v1',customKey:'pvz_harmony_lineups'});
  const saves=()=>[...names].filter(name=>/^game[1-9]\d*_\d+\.dat64$/.test(name)).sort();
  const listed=()=>({presets:library.snapshot().lineups});
  async function shareCopy(name,bytes){

@@ -90,8 +90,8 @@ $staging = Join-Path ([IO.Path]::GetTempPath()) ("pvz-apk-" + [guid]::NewGuid().
 $assetDir = Join-Path $staging 'assets'
 $bundledAssets = Join-Path $assetDir 'bundled-saves'
 $bundledNames = if ($PublicRelease) { @() } else { @('users.dat','user1.dat64','game1_58.dat64') }
-$expected = @('assets/shaders/game_ps.spv','assets/save-editor/save-editor.html',`
-    'assets/save-editor/android-save-host.js','assets/save-editor/save-tool-worker.js') +
+$expected = @('assets/shaders/game_ps.spv','assets/save-editor/engine.html',`
+    'assets/save-editor/native-engine.js','assets/save-editor/save-tool-executor.js') +
     @($bundledNames | ForEach-Object { "assets/bundled-saves/$_" })
 $hdrTest = $arm.Hdr.ToString().ToLowerInvariant()
 $highResolutionFlag = ([bool]$TexturePack).ToString().ToLowerInvariant()

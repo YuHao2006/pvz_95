@@ -5,6 +5,7 @@
 #include <algorithm>
 #import <Metal/Metal.h>
 #import <AVFAudio/AVFAudio.h>
+#import "IosSaveEditor.h"
 #include "../macos/MacWindow.h"
 #include "../macos/MacSystem.h"
 #include "SexyAppFramework/SexyAppBase.h"
@@ -28,6 +29,9 @@ static MacWindow* gameWindow;
 static UIViewController* controller;
 static NSURL* documents() {
     return [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+}
+static NSURL* gameDataDirectory() {
+    return [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
 }
 // A full sideload package runs directly from its signed, read-only bundle.
 static NSURL* gameArchive() {
@@ -105,10 +109,12 @@ MacWindow::MacWindow(const MacWindowConfig& c):impl_(std::make_unique<Impl>()){
     GameView* v=[[GameView alloc] initWithFrame:controller.view.bounds];v.multipleTouchEnabled=YES;
     v.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     impl_->view=v; [controller.view addSubview:v]; metalLayer=(__bridge void*)v.layer;
+    [controller setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
     RefreshGeometry();Focused=true;Visible=true;
 }
 MacWindow::~MacWindow(){
     gameWindow=nullptr;
+    [controller setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
     [impl_->view stopDisplayLink];
     [impl_->view removeFromSuperview];
 }
@@ -129,7 +135,12 @@ void MacWindow::RefreshGeometry(){
 }
 void MacWindow::PumpEvents(){
     @autoreleasepool {
-        CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.0001,true);
+        // A touch can arrive behind several ready UIKit sources. Drain that
+        // burst without waiting for future input or starving a game update.
+        constexpr int maxSourcesPerUpdate = 16;
+        for (int source = 0; source < maxSourcesPerUpdate; ++source)
+            if (CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true) != kCFRunLoopRunHandledSource)
+                break;
         auto* app=gSexyAppBase;
         if (app)
             [impl_->view updateDisplayPreference:static_cast<float>(app->mFrameTiming.mTargetFps) focused:Focused];
@@ -165,6 +176,9 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
 @implementation GameController {
     UIButton* play;
     UIButton* pick;
+    UIButton* saveEditor;
+    UIButton* diagnostics;
+    UIButton* settingsButton;
     UILabel* message;
     UISegmentedControl* metalMode;
 }
@@ -193,8 +207,172 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
         [stack addArrangedSubview:metalMode];
     }
     [stack addArrangedSubview:play];
+    saveEditor=[UIButton buttonWithType:UIButtonTypeSystem];
+    [saveEditor setTitle:@"自定义存档" forState:UIControlStateNormal];
+    [saveEditor addTarget:self action:@selector(openSaveEditor) forControlEvents:UIControlEventTouchUpInside];
+    [stack addArrangedSubview:saveEditor];
+    diagnostics=[UIButton buttonWithType:UIButtonTypeSystem];
+    [diagnostics setTitle:@"导出诊断信息" forState:UIControlStateNormal];
+    [diagnostics addTarget:self action:@selector(shareDiagnostics) forControlEvents:UIControlEventTouchUpInside];
+    [stack addArrangedSubview:diagnostics];
+    settingsButton=[UIButton buttonWithType:UIButtonTypeSystem];
+    [settingsButton setTitle:@"游戏设置" forState:UIControlStateNormal];
+    [settingsButton addTarget:self action:@selector(openSettings) forControlEvents:UIControlEventTouchUpInside];
+    [stack addArrangedSubview:settingsButton];
     stack.axis=UILayoutConstraintAxisVertical;stack.spacing=12;stack.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:stack];[NSLayoutConstraint activateConstraints:@[[stack.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],[stack.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor]]];
+}
+- (void)openSaveEditor {
+    try { [self presentViewController:PvzCreateIosSaveEditor(gameDataDirectory()) animated:YES completion:nil]; }
+    catch(const std::exception& error) { message.text=@(error.what()); }
+}
+- (void)showSettingsError:(NSString*)detail {
+    UIAlertController* dialog=[UIAlertController alertControllerWithTitle:@"游戏设置" message:detail
+        preferredStyle:UIAlertControllerStyleAlert];
+    [dialog addAction:[UIAlertAction actionWithTitle:@"确定" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:dialog animated:YES completion:nil];
+}
+- (void)openSettings {
+    NSURL* folder=gameDataDirectory();
+    NSURL* file=[folder URLByAppendingPathComponent:@"settings.json"];
+    NSFileManager* manager=NSFileManager.defaultManager;
+    NSError* error=nil;
+    NSMutableDictionary* settings=[NSMutableDictionary dictionary];
+    if ([manager fileExistsAtPath:file.path]) {
+        NSData* data=[NSData dataWithContentsOfURL:file options:0 error:&error];
+        id parsed=data ? [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:&error] : nil;
+        if (![parsed isKindOfClass:NSDictionary.class]) {
+            [self showSettingsError:error.localizedDescription ?: @"settings.json 必须包含一个 JSON 对象。"];
+            return;
+        }
+        settings=parsed;
+    }
+    UIViewController* panel=[UIViewController new];
+    panel.title=@"游戏设置";
+    panel.view.backgroundColor=UIColor.systemBackgroundColor;
+    UIScrollView* scroll=[UIScrollView new];
+    scroll.translatesAutoresizingMaskIntoConstraints=NO;
+    [panel.view addSubview:scroll];
+    UIStackView* fields=[UIStackView new];
+    fields.axis=UILayoutConstraintAxisVertical;
+    fields.spacing=10;
+    fields.translatesAutoresizingMaskIntoConstraints=NO;
+    [scroll addSubview:fields];
+    UILayoutGuide* safe=panel.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
+        [scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],
+        [scroll.bottomAnchor constraintEqualToAnchor:panel.view.keyboardLayoutGuide.topAnchor],
+        [fields.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:20],
+        [fields.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-20],
+        [fields.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:16],
+        [fields.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-16],
+        [fields.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-40]
+    ]];
+    UISwitch* (^toggle)(NSString*, BOOL) = ^UISwitch*(NSString* name, BOOL value) {
+        UILabel* label=[UILabel new];
+        label.text=name;
+        label.numberOfLines=0;
+        UISwitch* control=[UISwitch new];
+        control.on=value;
+        control.accessibilityLabel=name;
+        [control setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+        UIStackView* row=[[UIStackView alloc] initWithArrangedSubviews:@[label,control]];
+        row.alignment=UIStackViewAlignmentCenter;
+        row.distribution=UIStackViewDistributionEqualSpacing;
+        [fields addArrangedSubview:row];
+        return control;
+    };
+    id autoValue=settings[@"autoDetectFrameRate"];
+    UISwitch* automatic=toggle(@"自动检测屏幕刷新率", ![autoValue isKindOfClass:NSNumber.class] || [autoValue boolValue]);
+    NSArray<NSString*>* keys=@[@"targetFps", @"musicVolume", @"sfxVolume"];
+    NSArray<NSString*>* labels=@[@"目标帧率", @"音乐音量（0–100）", @"音效音量（0–100）"];
+    NSArray<NSNumber*>* defaults=@[@100, @85, @100];
+    NSMutableArray<UITextField*>* inputs=[NSMutableArray array];
+    for (NSUInteger index=0; index<keys.count; ++index) {
+        UILabel* label=[UILabel new];
+        label.text=labels[index];
+        [fields addArrangedSubview:label];
+        UITextField* input=[UITextField new];
+        input.borderStyle=UITextBorderStyleRoundedRect;
+        input.keyboardType=UIKeyboardTypeNumberPad;
+        input.accessibilityLabel=labels[index];
+        NSNumber* value=[settings[keys[index]] isKindOfClass:NSNumber.class] ? settings[keys[index]] : defaults[index];
+        input.text=value.stringValue;
+        [inputs addObject:input];
+        [fields addArrangedSubview:input];
+    }
+    UITextField* fps=inputs.firstObject;
+    fps.enabled=!automatic.on;
+    [automatic addAction:[UIAction actionWithHandler:^(UIAction* action) {
+        fps.enabled=![(UISwitch*)action.sender isOn];
+    }] forControlEvents:UIControlEventValueChanged];
+    id mutedValue=settings[@"muted"];
+    id landscapeValue=settings[@"landscapeUI"];
+    id unlockValue=settings[@"unlockAllLevels"];
+    UISwitch* muted=toggle(@"静音", [mutedValue isKindOfClass:NSNumber.class] && [mutedValue intValue]>0);
+    UISwitch* landscape=toggle(@"使用横板 UI", [landscapeValue isKindOfClass:NSNumber.class] && [landscapeValue boolValue]);
+    UISwitch* unlock=toggle(@"全解锁（模式入口）", [unlockValue isKindOfClass:NSNumber.class] && [unlockValue boolValue]);
+    UILabel* feedback=[UILabel new];
+    feedback.textColor=UIColor.systemRedColor;
+    feedback.numberOfLines=0;
+    [fields addArrangedSubview:feedback];
+    __weak UIViewController* weakPanel=panel;
+    UIButton* cancel=[UIButton buttonWithType:UIButtonTypeSystem];
+    [cancel setTitle:@"取消" forState:UIControlStateNormal];
+    [cancel addAction:[UIAction actionWithHandler:^(UIAction*) {
+        [weakPanel dismissViewControllerAnimated:YES completion:nil];
+    }] forControlEvents:UIControlEventTouchUpInside];
+    panel.navigationItem.leftBarButtonItem=[[UIBarButtonItem alloc] initWithCustomView:cancel];
+    UIButton* save=[UIButton buttonWithType:UIButtonTypeSystem];
+    [save setTitle:@"保存" forState:UIControlStateNormal];
+    [save addAction:[UIAction actionWithHandler:^(UIAction*) {
+            for (NSUInteger index=0; index<keys.count; ++index) {
+                if (index==0 && automatic.on) continue;
+                NSString* text=[inputs[index].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+                NSScanner* scanner=[NSScanner scannerWithString:text];
+                long long integer=0;
+                if (![scanner scanLongLong:&integer] || !scanner.isAtEnd ||
+                    integer<(index==0 ? 30 : 0) || integer>(index==0 ? 1000000000 : 100)) {
+                    feedback.text=[labels[index] stringByAppendingString:@"的数值无效。"];
+                    [inputs[index] becomeFirstResponder];
+                    return;
+                }
+                settings[keys[index]]=@(integer);
+            }
+            settings[@"autoDetectFrameRate"]=@(automatic.on);
+            settings[@"muted"]=@(muted.on ? 1 : 0);
+            settings[@"landscapeUI"]=@(landscape.on);
+            settings[@"unlockAllLevels"]=@(unlock.on);
+            NSError* writeError=nil;
+            NSData* data=[NSJSONSerialization dataWithJSONObject:settings options:NSJSONWritingPrettyPrinted error:&writeError];
+            if (!data || ![manager createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:&writeError] ||
+                ![data writeToURL:file options:NSDataWritingAtomic error:&writeError]) {
+                feedback.text=writeError.localizedDescription ?: @"无法保存设置。";
+                return;
+            }
+        [weakPanel dismissViewControllerAnimated:YES completion:nil];
+    }] forControlEvents:UIControlEventTouchUpInside];
+    panel.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithCustomView:save];
+    UINavigationController* navigation=[[UINavigationController alloc] initWithRootViewController:panel];
+    [self presentViewController:navigation animated:YES completion:nil];
+}
+
+- (void)shareDiagnostics {
+    UIDevice* device=UIDevice.currentDevice;
+    UIScreen* screen=self.view.window.windowScene.screen ?: UIScreen.mainScreen;
+    id<MTLDevice> gpu=MTLCreateSystemDefaultDevice();
+    NSDictionary* info=NSBundle.mainBundle.infoDictionary;
+    id size=nil;
+    [gameArchive() getResourceValue:&size forKey:NSURLFileSizeKey error:nil];
+    NSString* text=[NSString stringWithFormat:
+        @"pvz95 %@ (%@)\n%@ %@ · %@\nGPU: %@\n屏幕最高刷新率：%ld Hz\n选择的后端：%@\n资源包大小：%@\n%@",
+        info[@"CFBundleShortVersionString"] ?: @"?", info[@"CFBundleVersion"] ?: @"?",
+        device.systemName, device.systemVersion, device.model, gpu.name ?: @"不可用",
+        (long)screen.maximumFramesPerSecond, metalMode && metalMode.selectedSegmentIndex==1 ? @"Metal 4" : @"经典 Metal",
+        size ? [NSString stringWithFormat:@"%@ 字节",size] : @"缺少",message.text ?: @""];
+    PvzShareIosItems(self,@[text],diagnostics);
 }
 - (void)selectFile {
     UIDocumentPickerViewController* p=[[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeData] asCopy:YES];p.delegate=self;[self presentViewController:p animated:YES completion:nil];
@@ -222,17 +400,27 @@ bool ShowNativeErrorDialog(const char* msg,const char* title){
     });
 }
 - (void)startGame {
+    NSURL* data=gameDataDirectory();
+    try { PvzRecoverIosSaveEdits(data); }
+    catch(const std::exception& error) { message.text=@(error.what());return; }
     AVAudioSession* audio=AVAudioSession.sharedInstance;
     [audio setCategory:AVAudioSessionCategoryAmbient error:nil];[audio setActive:YES error:nil];
     play.enabled=NO;pick.enabled=NO;message.text=@"正在启动…";
+    saveEditor.enabled=NO;diagnostics.enabled=NO;settingsButton.enabled=NO;
     metalMode.enabled = NO;
     setenv("PVZ_METAL_MODE", metalMode && metalMode.selectedSegmentIndex == 1 ? "4" : "classic", 1);
-    NSURL* data=[NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
     setenv("PVZ_APPDATA_DIR",data.path.fileSystemRepresentation,1);
     NSString* pak=gameArchive().path;setenv("PVZ_IOS_PAK",pak.fileSystemRepresentation,1);
     [self performSelector:@selector(runGame) withObject:nil afterDelay:0.05];
 }
-- (void)runGame {PvzIosRun(0,nullptr);message.text=@"本次游戏已结束，请重新打开应用。";}
+- (void)runGame {
+    const int result=PvzIosRun(0,nullptr);
+    message.text=[NSString stringWithFormat:@"本次游戏已结束（退出码 %d），请重新打开应用。",result];
+    saveEditor.enabled=YES;diagnostics.enabled=YES;settingsButton.enabled=YES;
+}
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    return gameWindow ? UIRectEdgeAll : UIRectEdgeNone;
+}
 - (BOOL)prefersStatusBarHidden{return YES;}
 @end
 @interface GameDelegate : UIResponder <UIApplicationDelegate>

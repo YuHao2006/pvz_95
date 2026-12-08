@@ -10,6 +10,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 app="$stage/Payload/PvZ Perf.app"
 mkdir -p "$app/shaders" "$app/Frameworks"
+python3 "$(dirname "$0")/stage-ios-save-editor.py" "$app/save-editor.html"
 exe=$(find "$release" -type f -name pvz_perf -print -quit)
 test -s "$exe"
 cp "$exe" "$app/pvz_perf"

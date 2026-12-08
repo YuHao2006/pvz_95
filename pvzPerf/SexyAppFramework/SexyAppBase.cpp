@@ -1332,6 +1332,7 @@ bool SexyAppBase::RegistryWriteData(const std::string&, const uchar*, unsigned i
 void SexyAppBase::WriteToRegistry()
 {
 	JsonDoc aDoc;
+	aDoc.LoadFile(SettingsPath());
 	aDoc.SetInt("targetFps", mFrameTiming.mTargetFps);
 	aDoc.SetBool("autoDetectFrameRate",mAutoDetectFrameRate);
 	aDoc.SetBool("unlockAllLevels",mUnlockAllLevels);

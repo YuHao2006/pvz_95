@@ -2737,6 +2737,12 @@ PlantingReason Challenge::CanPlantAt(int theGridX, int theGridY, SeedType theSee
 	}
 	else if (mApp->IsArtChallenge())
 	{
+		// Board::CanPlantAt still requires a gravestone for this seed.
+		if (mApp->mGameMode == GAMEMODE_MINIGAME_SEEING_STARS && theSeedType == SEED_GRAVEBUSTER)
+		{
+			return PLANTING_OK;
+		}
+
 		SeedType anArtSeed = GetArtChallengeSeed(theGridX, theGridY);
 		if (anArtSeed != SEED_NONE && anArtSeed != theSeedType && theSeedType != SEED_LILYPAD && theSeedType != SEED_PUMPKINSHELL)
 		{
