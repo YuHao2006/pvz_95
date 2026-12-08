@@ -2738,6 +2738,12 @@ PlantingReason Challenge::CanPlantAt(int theGridX, int theGridY, SeedType theSee
 	}
 	else if (mApp->IsArtChallenge())
 	{
+		// Board::CanPlantAt still requires a gravestone for this seed.
+		if (mApp->mGameMode == GAMEMODE_MINIGAME_SEEING_STARS && theSeedType == SEED_GRAVEBUSTER)
+		{
+			return PLANTING_OK;
+		}
+
 		SeedType anArtSeed = GetArtChallengeSeed(theGridX, theGridY);
 		if (anArtSeed != SEED_NONE && anArtSeed != theSeedType && theSeedType != SEED_LILYPAD && theSeedType != SEED_PUMPKINSHELL)
 		{
@@ -3293,6 +3299,13 @@ void Challenge::DrawRain(Graphics* g)
 	if (mBoard->mCutScene->IsBeforePreloading())
 		return;
 
+	// The HD rain texture has stronger alpha than the GOTY tile. Modulate both
+	// layers to keep the rain visible without washing out the board.
+	const Color aPreviousColor = g->mColor;
+	const bool aPreviousColorize = g->mColorizeImages;
+	g->mColor = Color(255, 255, 255, 64);
+	g->mColorizeImages = true;
+
 	// 1073 00429640: positive board X includes one extra tile to the left.
 	const int aBoardOffsetX = (mBoard->mX > 0 ? mBoard->mX + 100 : mBoard->mX) / 100 * -100;
 	// 1073 按有符号 int 取模（反汇编 00429640: `*(int*)(...) % 0xa1`），负计数器的
@@ -3330,6 +3343,9 @@ void Challenge::DrawRain(Graphics* g)
 			TodDrawImageScaledF(g, Sexy::IMAGE_RAIN, aImageClsX, aImageClsY, aRainScaleCls, aRainScaleCls);
 		}
 	}
+
+	g->mColor = aPreviousColor;
+	g->mColorizeImages = aPreviousColorize;
 }
 
 //0x426E90
@@ -5492,10 +5508,14 @@ void Challenge::UpdateRain()
 	mRainCounter--;
 	if (mRainCounter < 0 && !mBoard->mCutScene->IsBeforePreloading())
 	{
+		// Both Replanted impact materials use 100/255 opacity. The animation
+		// still fades each frame. Keep the legacy RNG calls for rain placement.
+		const Color aImpactColor(255, 255, 255, 100);
 		float aPosX = RandRangeFloat(40.0f, 740.0f);
 		float aPosY = RandRangeFloat(90.0f, 240.0f);
 		Reanimation* aSplashReanim = mApp->AddReanimation(aPosX, aPosY, BoardDrawPlacement::GroundRow(0, 0), REANIM_RAIN_SPLASH, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(100, 200));
+		aSplashReanim->mColorOverride = aImpactColor;
+		(void)RandRangeInt(100, 200);
 		float aScale = RandRangeFloat(0.7f, 1.2f);
 		aSplashReanim->mOverlayMatrix.m00 = aScale;
 		aSplashReanim->mOverlayMatrix.m11 = aScale;
@@ -5503,8 +5523,8 @@ void Challenge::UpdateRain()
 		aPosX = RandRangeFloat(40.0f, 740.0f);
 		aPosY = RandRangeFloat(290.0f, 410.0f);
 		Reanimation* aCircleReanim = mApp->AddReanimation(aPosX, aPosY, BoardDrawPlacement::GroundRow(0, 0), REANIM_RAIN_CIRCLE, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-		(void)aCircleReanim; // unused
-		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(50, 150));
+		aCircleReanim->mColorOverride = aImpactColor;
+		(void)RandRangeInt(50, 150);
 		aScale = RandRangeFloat(0.7f, 1.1f);
 		aSplashReanim->mOverlayMatrix.m00 = aScale;
 		aSplashReanim->mOverlayMatrix.m11 = aScale;
@@ -5512,8 +5532,8 @@ void Challenge::UpdateRain()
 		aPosX = RandRangeFloat(40.0f, 740.0f);
 		aPosY = RandRangeFloat(450.0f, 580.0f);
 		Reanimation* aRainReanim = mApp->AddReanimation(aPosX, aPosY, BoardDrawPlacement::GroundRow(0, 0), REANIM_RAIN_SPLASH, (mBoard && mBoard->AnimationTimeDomain() == ReanimTimeDomain::Battle ? static_cast<std::int64_t>(mBoard->mLevelTimeNs) : mApp->mEffectSystem->mReanimationHolder->mVisualTimeNs), (mBoard ? mBoard->AnimationTimeDomain() : ReanimTimeDomain::Visual));
-		(void)aRainReanim; // unused
-		aSplashReanim->mColorOverride = Color(255, 255, 255, RandRangeInt(100, 200));
+		aRainReanim->mColorOverride = aImpactColor;
+		(void)RandRangeInt(100, 200);
 		aScale = RandRangeFloat(0.7f, 1.2f);
 		aSplashReanim->mOverlayMatrix.m00 = aScale;
 		aSplashReanim->mOverlayMatrix.m11 = aScale;

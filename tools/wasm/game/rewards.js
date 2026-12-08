@@ -22,7 +22,15 @@ export async function authorizeReward(config,provideToy){
 export async function authorizeFollower(provideToy){
  const toy=await provideToy();
  if(typeof toy?.getAuthorRelation!=='function')throw Error('请在支持关注验证的 B 站 Toy 中打开。');
- const relation=await toy.getAuthorRelation();
+ let relation;
+ for(const delay of [0,250,750]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  try{relation=await toy.getAuthorRelation();break}
+  catch(error){
+   if(!/toy id not available on host/i.test(error?.message))throw error;
+   if(delay===750)throw Error('B 站当前页面未提供 Toy ID，请从 95 版正式入口打开后重试。');
+  }
+ }
  if(relation?.status!=='ok')throw Error('无法验证关注状态，请登录 B 站后重试。');
  if(relation.data?.isFollowing!==true&&relation.data?.isAuthor!==true)
   throw Error('请先关注作者，再验证关注状态。');

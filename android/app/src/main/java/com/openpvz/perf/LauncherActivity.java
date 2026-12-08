@@ -136,7 +136,7 @@ public final class LauncherActivity extends Activity {
         spaced(content, start, 14);
 
         Button saveTools = new Button(this);
-        saveTools.setText("存档工具");
+        saveTools.setText("自定义存档");
         saveTools.setAllCaps(false);
         saveTools.setTextColor(FOREGROUND);
         saveTools.setBackgroundTintList(ColorStateList.valueOf(0xff29394a));
@@ -144,9 +144,13 @@ public final class LauncherActivity extends Activity {
         saveTools.setOnClickListener(view -> startActivity(new Intent(this, SaveEditorActivity.class)));
         spaced(content, saveTools, 8);
         Button diagnostics = new Button(this);
-        diagnostics.setText("启动诊断");
+        diagnostics.setText("导出诊断信息");
         diagnostics.setOnClickListener(view -> showStartupDiagnostics());
         spaced(content, diagnostics, 8);
+        Button settings = new Button(this);
+        settings.setText("游戏设置");
+        settings.setOnClickListener(view -> LauncherSettings.show(this));
+        spaced(content, settings, 8);
         return content;
     }
 

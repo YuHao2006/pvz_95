@@ -22,4 +22,10 @@ for(const data of [{isFollowing:true},{isAuthor:true}]){
 await assert.rejects(authorizeFollower(async()=>({getAuthorRelation:async()=>({status:'ok',data:{isFollowing:false}})})),/请先关注/);
 await assert.rejects(authorizeFollower(async()=>({getAuthorRelation:async()=>({status:'not_login',data:{isFollowing:true}})})),/无法验证/);
 await assert.rejects(authorizeFollower(async()=>({})),/B 站 Toy/);
+let hostAttempts=0;
+await authorizeFollower(async()=>({getAuthorRelation:async()=>{
+ if(++hostAttempts===1)throw Error('Toy ID not available on host');
+ return {status:'ok',data:{isAuthor:true}};
+}}));
+assert.equal(hostAttempts,2);
 console.log('PASS: frame-rate changes require verified follow status or the author account');

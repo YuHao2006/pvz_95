@@ -1342,6 +1342,7 @@ bool SexyAppBase::RegistryWriteData(const std::string&, const uchar*, unsigned i
 void SexyAppBase::WriteToRegistry()
 {
 	JsonDoc aDoc;
+	aDoc.LoadFile(SettingsPath());
     aDoc.SetBool("landscapeUI",mLandscapeUI);
     aDoc.SetBool("autoDetectFrameRate",mAutoDetectFrameRate);
     aDoc.SetBool("unlockAllLevels",mUnlockAllLevels);
