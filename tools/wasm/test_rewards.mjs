@@ -28,6 +28,16 @@ await assert.rejects(authorizeFullUnlock(videoConfig,async()=>({
  getAuthorRelation:async()=>({status:'not_login',data:{isAuthor:true}})
 })),/无法验证/);
 await assert.rejects(authorizeFullUnlock(videoConfig,async()=>({})),/无法验证/);
+let hostChecks=0;
+const missingToyId=()=>Error('[ToySDK] toy id not available on host');
+await authorizeFullUnlock(videoConfig,async()=>({getAuthorRelation:async()=>{
+ if(++hostChecks===1)throw missingToyId();
+ return {status:'ok',data:{isAuthor:true}};
+}}));
+assert.equal(hostChecks,2);
+await assert.rejects(authorizeFullUnlock(videoConfig,async()=>({getAuthorRelation:async()=>{
+ throw missingToyId();
+}})),{code:'TOY_HOST_ID_UNAVAILABLE'});
 for(const liked of [false,true]){
  const check=authorizeFullUnlock(videoConfig,async()=>({getAuthorRelation:following,getVideoUserActions:async()=>({status:'ok',items:[{status:'ok',bvid:unlockVideoBvid,liked,favorited:true,coinCount:1}]})}));
  if(liked)await check;else await assert.rejects(check,/点赞/);

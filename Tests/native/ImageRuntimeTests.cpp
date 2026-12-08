@@ -4078,6 +4078,15 @@ void MinigameRulesRuntime(TestApp& app)
                 if(challenge.GetArtChallengeSeed(col,row)==SEED_STARFRUIT)
                 {
                     Require(challenge.CanPlantAt(col,row,SEED_PEASHOOTER)==PLANTING_NOT_ON_ART,"Seeing Stars allowed the wrong plant on a target");
+                    if(stars==0)
+                    {
+                        Require(board.CanPlantAt(col,row,SEED_GRAVEBUSTER)==PLANTING_ONLY_ON_GRAVES,
+                            "Seeing Stars allowed Grave Buster without a gravestone");
+                        auto* grave=board.AddGridItem(GRIDITEM_GRAVESTONE,col,row);
+                        Require(board.CanPlantAt(col,row,SEED_GRAVEBUSTER)==PLANTING_OK,
+                            "Seeing Stars blocked Grave Buster on a target gravestone");
+                        grave->GridItemDie();
+                    }
                     board.AddPlant(col,row,SEED_STARFRUIT,SEED_NONE);++stars;
                 }
             Require(stars>0&&board.HasLevelAwardDropped(),"Seeing Stars failed to award its completed pattern");

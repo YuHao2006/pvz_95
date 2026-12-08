@@ -24,7 +24,15 @@ export async function authorizeFullUnlock(config,provideToy){
  const toy=await provideToy();
  if(typeof toy?.getAuthorRelation!=='function')
   throw Error('当前 B 站环境无法验证作者身份或关注状态。');
- const relation=await toy.getAuthorRelation();
+ let relation;
+ for(const delay of [0,250,750]){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  try{relation=await toy.getAuthorRelation();break}
+  catch(error){
+   if(!/toy id not available on host/i.test(error?.message))throw error;
+   if(delay===750)throw Object.assign(Error('B 站当前页面未提供 Toy ID，无法验证全解锁权限。'),{code:'TOY_HOST_ID_UNAVAILABLE'});
+  }
+ }
  if(relation?.status!=='ok')
   throw Error('无法验证作者身份或关注状态，请确认已登录 B 站。');
  if(relation.data?.isAuthor===true)return;

@@ -55,11 +55,11 @@ final class StartupDiagnostics {
                     total += count;
                 }
                 report.append(new String(bytes, 0, total, StandardCharsets.UTF_8).trim());
-                if (Build.VERSION.SDK_INT >= 30)
-                    appendProcessExit(context, legacy, record.lastModified(), report);
             } catch (IOException | SecurityException ignored) {
                 report.append("此后端尚无启动记录");
             }
+            if (Build.VERSION.SDK_INT >= 30)
+                appendProcessExit(context, legacy, record.lastModified(), report);
         }
         return report.toString();
     }

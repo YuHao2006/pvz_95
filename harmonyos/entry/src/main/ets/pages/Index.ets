@@ -1,10 +1,24 @@
-import { common } from '@kit.AbilityKit';
+import { bundleManager, common } from '@kit.AbilityKit';
 import { fileIo as fs, picker } from '@kit.CoreFileKit';
 import { Dat64Editor } from '../saves/Dat64Editor';
 import { Dat64Bridge } from '../saves/Dat64Bridge';
 import { inputDevice, KeyCode } from '@kit.InputKit';
 import { inputMethod } from '@kit.IMEKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
+import { systemShare } from '@kit.ShareKit';
+import { uniformTypeDescriptor as utd } from '@kit.ArkData';
+
+import { util } from '@kit.ArkTS';
+
+class LauncherPreferences {
+  autoDetectFrameRate: boolean = true;
+  targetFps: number = 100;
+  musicVolume: number = 85;
+  sfxVolume: number = 100;
+  muted: number = 0;
+  landscapeUI: boolean = false;
+  unlockAllLevels: boolean = false;
+}
 
 interface GameHost {
   start(surfaceId: string, dataRoot: string, vulkanVersion: string): void;
@@ -82,6 +96,16 @@ struct Index {
   @State bundledPak: boolean = false;
   @State needsPak: boolean = false;
   @State importingPak: boolean = false;
+  private lastLaunchError: string = '';
+  @State settingsPanel: boolean = false;
+  @State automaticFps: boolean = true;
+  @State fpsText: string = '';
+  @State musicText: string = '';
+  @State sfxText: string = '';
+  @State muted: boolean = false;
+  @State landscapeUI: boolean = false;
+  @State unlockAllLevels: boolean = false;
+  @State settingsError: string = '';
   private saveBridge?: Dat64Bridge;
   private readonly showLauncher: boolean = deviceInfo.deviceType !== '2in1';
   private autoStartPending: boolean = true;
@@ -94,6 +118,138 @@ struct Index {
 
   private abilityContext(): common.UIAbilityContext {
     return this.getUIContext().getHostContext() as common.UIAbilityContext;
+  }
+
+  private readSettings(path: string): LauncherPreferences {
+    if (!fs.accessSync(path)) return new LauncherPreferences();
+    const text = fs.readTextSync(path).trim();
+    if (!text.startsWith('{')) throw new Error('settings.json 必须包含一个 JSON 对象。');
+    return JSON.parse(text) as LauncherPreferences;
+  }
+
+  private openSettings(): void {
+    try {
+      const settings = this.readSettings(this.abilityContext().filesDir + '/userdata/settings.json');
+      this.automaticFps = typeof settings.autoDetectFrameRate === 'boolean' ? settings.autoDetectFrameRate : true;
+      this.fpsText = typeof settings.targetFps === 'number' ? String(settings.targetFps) : '100';
+      this.musicText = typeof settings.musicVolume === 'number' ? String(settings.musicVolume) : '85';
+      this.sfxText = typeof settings.sfxVolume === 'number' ? String(settings.sfxVolume) : '100';
+      this.muted = settings.muted > 0;
+      this.landscapeUI = settings.landscapeUI === true;
+      this.unlockAllLevels = settings.unlockAllLevels === true;
+      this.settingsError = '';
+      this.settingsPanel = true;
+    } catch (error) {
+      this.message = (error as Error).message;
+    }
+  }
+
+  private settingsNumber(text: string, min: number, max: number, label: string): number {
+    const value = Number(text);
+    if (!/^\d+$/.test(text) || value < min || value > max)
+      throw new Error(`${label}应为 ${min}–${max} 的整数。`);
+    return value;
+  }
+
+  private saveSettings(): void {
+    const folder = this.abilityContext().filesDir + '/userdata';
+    const target = folder + '/settings.json';
+    const temp = target + '.launcher.tmp';
+    try {
+      const settings = this.readSettings(target);
+      settings.autoDetectFrameRate = this.automaticFps;
+      if (!this.automaticFps) settings.targetFps = this.settingsNumber(this.fpsText, 30, 1000000000, '目标帧率');
+      settings.musicVolume = this.settingsNumber(this.musicText, 0, 100, '音乐音量');
+      settings.sfxVolume = this.settingsNumber(this.sfxText, 0, 100, '音效音量');
+      settings.muted = this.muted ? 1 : 0;
+      settings.landscapeUI = this.landscapeUI;
+      settings.unlockAllLevels = this.unlockAllLevels;
+      if (!fs.accessSync(folder)) fs.mkdirSync(folder);
+      const bytes = new util.TextEncoder().encodeInto(JSON.stringify(settings, null, 2) + '\n');
+      const data = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(data).set(bytes);
+      const file = fs.openSync(temp, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+      try {
+        if (fs.writeSync(file.fd, data) !== bytes.byteLength) throw new Error('设置文件写入不完整。');
+        fs.fsyncSync(file.fd);
+      } finally {
+        fs.closeSync(file);
+      }
+      fs.renameSync(temp, target);
+      this.settingsPanel = false;
+    } catch (error) {
+      this.settingsError = (error as Error).message;
+    } finally {
+      try { if (fs.accessSync(temp)) fs.unlinkSync(temp); } catch (_) {}
+    }
+  }
+
+  @Builder
+  SettingsEditor() {
+    Scroll() {
+      Column({ space: 10 }) {
+        Text('游戏设置').fontSize(20).fontColor(Color.White)
+        Row({ space: 10 }) {
+          Text('自动检测屏幕刷新率').fontColor(Color.White)
+          Toggle({ type: ToggleType.Switch, isOn: this.automaticFps })
+            .onChange((value: boolean) => { this.automaticFps = value; })
+        }
+        Text('目标帧率').fontColor(Color.White)
+        TextInput({ text: this.fpsText }).type(InputType.Number).enabled(!this.automaticFps)
+          .onChange((value: string) => { this.fpsText = value; })
+        Text('音乐音量（0–100）').fontColor(Color.White)
+        TextInput({ text: this.musicText }).type(InputType.Number)
+          .onChange((value: string) => { this.musicText = value; })
+        Text('音效音量（0–100）').fontColor(Color.White)
+        TextInput({ text: this.sfxText }).type(InputType.Number)
+          .onChange((value: string) => { this.sfxText = value; })
+        Row({ space: 10 }) {
+          Text('静音').fontColor(Color.White)
+          Toggle({ type: ToggleType.Switch, isOn: this.muted })
+            .onChange((value: boolean) => { this.muted = value; })
+        }
+        Row({ space: 10 }) {
+          Text('使用横板 UI').fontColor(Color.White)
+          Toggle({ type: ToggleType.Switch, isOn: this.landscapeUI })
+            .onChange((value: boolean) => { this.landscapeUI = value; })
+        }
+        Row({ space: 10 }) {
+          Text('全解锁').fontColor(Color.White)
+          Toggle({ type: ToggleType.Switch, isOn: this.unlockAllLevels })
+            .onChange((value: boolean) => { this.unlockAllLevels = value; })
+        }
+        if (this.settingsError) {
+          Text(this.settingsError).fontColor('#FFB4A6')
+        }
+        Row({ space: 12 }) {
+          Button('取消').onClick(() => { this.settingsPanel = false; })
+          Button('保存').onClick(() => this.saveSettings())
+        }
+      }.width('100%').padding(20).backgroundColor('#141C17').borderRadius(20)
+    }.width('90%').constraintSize({ maxWidth: 420, maxHeight: '95%' })
+  }
+
+  private async shareDiagnostics(): Promise<void> {
+    try {
+      const bundle = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+      const report = [
+        `pvz_perf ${bundle.versionName} (${bundle.versionCode})`,
+        `${deviceInfo.productModel} · ${deviceInfo.osFullName}`,
+        `Vulkan ${this.vulkanVersion}`,
+        `资源包：${!this.policyReady ? '正在检查' : this.bundledPak ? '内置' : this.needsPak ? '缺少' : '已导入'}`,
+        `游戏窗口：${this.surfaceReady ? '已就绪' : '未就绪'}`,
+        this.lastLaunchError ? '上次启动错误：' + this.lastLaunchError : this.message
+      ].filter((line: string) => line.length > 0).join('\n');
+      const data = new systemShare.SharedData({
+        utd: utd.UniformDataType.PLAIN_TEXT, content: report, title: 'pvz_perf 诊断信息'
+      });
+      await new systemShare.ShareController(data).show(this.abilityContext(), {
+        previewMode: systemShare.SharePreviewMode.DETAIL,
+        selectionMode: systemShare.SelectionMode.SINGLE
+      });
+    } catch (error) {
+      this.message = (error as Error).message || '无法打开系统分享。';
+    }
   }
 
   private async readLaunchPolicy(): Promise<void> {
@@ -214,7 +370,7 @@ struct Index {
   private launchSelectedBackend(): void {
     const game = this.game;
     if (!game || !this.surfaceReady || !this.launcherOpen || !this.policyReady ||
-        this.savePanel || this.needsPak || this.importingPak) return;
+        this.savePanel || this.settingsPanel || this.needsPak || this.importingPak) return;
     try {
       this.saveBridge?.recover();
     } catch (error) {
@@ -225,6 +381,7 @@ struct Index {
     this.launcherOpen = false;
     this.message = '正在加载本地游戏资源…';
     this.startGame(game, ++this.generation).catch((error: Error) => {
+      this.lastLaunchError = error.message;
       this.message = error.message;
       this.launcherOpen = true;
     });
@@ -274,6 +431,7 @@ struct Index {
       this.message = error.length > 0 ?
         (this.compatibilityAllowed && this.showLauncher ? error : error.replace('，请选择 Vulkan 1.0。', '。')) : game.startupStatus();
       if (error.length > 0) {
+        this.lastLaunchError = this.message;
         clearInterval(this.timer);
         this.timer = -1;
         this.nativeStarted = false;
@@ -455,6 +613,8 @@ struct Index {
           Text(this.message || '请选择与本版本配套的 main.pak64。').fontColor(Color.White)
           Button('导入 main.pak64').enabled(!this.importingPak).onClick(() => this.importPak())
         }.padding(20)
+      } else if (this.showLauncher && this.launcherOpen && this.settingsPanel) {
+        this.SettingsEditor()
       } else if (this.showLauncher && this.launcherOpen && this.savePanel) {
         this.SaveManager()
       } else if (this.showLauncher && this.launcherOpen) {
@@ -480,9 +640,15 @@ struct Index {
               .width('100%').height(46).backgroundColor('#A7CD70').fontColor('#142008')
               .enabled(this.surfaceReady && this.policyReady && !this.needsPak && !this.importingPak)
               .onClick(() => this.launchSelectedBackend())
-            Button('存档管理').fontSize(16).fontColor('#EEF3E6')
+            Button('自定义存档').fontSize(16).fontColor('#EEF3E6')
               .backgroundColor('#27312A').width('100%').height(46)
               .onClick(() => this.openSaves())
+            Button('导出诊断信息').fontSize(16).fontColor('#EEF3E6')
+              .backgroundColor('#27312A').width('100%').height(46)
+              .onClick(() => this.shareDiagnostics())
+            Button('游戏设置').fontSize(16).fontColor('#EEF3E6')
+              .backgroundColor('#27312A').width('100%').height(46)
+              .onClick(() => this.openSettings())
           }.width('100%')
             .padding(22).backgroundColor('#141C17').borderRadius(20)
         }.width('90%').constraintSize({ maxWidth: 420, maxHeight: '95%' })

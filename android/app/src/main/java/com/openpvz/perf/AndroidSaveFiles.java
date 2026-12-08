@@ -50,7 +50,7 @@ final class AndroidSaveFiles implements AutoCloseable {
         recover();
     }
 
-    private static File directory(Context context) {
+    static File directory(Context context) {
         for (File candidate : context.getExternalMediaDirs()) {
             if (writable(candidate)) return candidate;
         }
@@ -100,8 +100,17 @@ final class AndroidSaveFiles implements AutoCloseable {
     }
 
     String read(String name, int offset) throws IOException {
+        return readChunk(file(name), offset);
+    }
+
+    File file(String name) throws IOException {
+        return new File(directory, saveName(name));
+    }
+
+    static String readChunk(File path, int offset) throws IOException {
         if (offset < 0 || offset > LIMIT) throw new IOException("读取位置无效。");
-        try (RandomAccessFile file = new RandomAccessFile(new File(directory, saveName(name)), "r")) {
+        if (path == null) throw new IOException("请先选择文件。");
+        try (RandomAccessFile file = new RandomAccessFile(path, "r")) {
             long size = file.length();
             if (size <= 0 || size > LIMIT) throw new IOException("存档为空或超过 32 MiB。");
             if (offset >= size) return "";

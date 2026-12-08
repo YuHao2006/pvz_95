@@ -6,6 +6,7 @@ let unlockAuthorized=false;
 const landscape=document.getElementById('landscape-ui'),volume=document.getElementById('sfx-volume');
 const canvas=document.getElementById('canvas');
 const musicVolume=document.getElementById('music-volume'),launchFullscreen=document.getElementById('launch-fullscreen');
+const muteAudio=document.getElementById('mute-audio');
 const saveToolsReady=import('./save-tools.js'),lineupToolsReady=import('./lineups.js');
 const progressToolsReady=import('./progress-storage.js');
 const lineupStorageReady=import('./lineup-storage.js');
@@ -52,9 +53,8 @@ document.getElementById('diagnostics-close').onclick=()=>document.getElementById
 document.getElementById('diagnostics-copy').onclick=async()=>{
  const text=document.getElementById('diagnostics-text');try{await navigator.clipboard.writeText(text.value)}catch{text.focus();text.select()}
 };
-document.getElementById('diagnostics-download').onclick=async()=>{
+document.getElementById('diagnostics-download').onclick=()=>{
  const text=document.getElementById('diagnostics-text').value,file=new File([text],'pvz-diagnostics.json',{type:'application/json'});
- if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(error){if(error.name==='AbortError')return}}
  const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 };
 window.addEventListener('pagehide',event=>{diagnostics?.pagehide(JSON.stringify({persisted:event.persisted,trusted:event.isTrusted}));localSaveStorage?.flush().catch(()=>{})});
@@ -79,6 +79,8 @@ const storageKey='pvz_perf_web_launcher_v1';
 // Distribution policy is read once, outside the game loop and user preferences.
 const webConfig=window.PVZWebConfig;
 const unlockRequirement=document.getElementById('unlock-requirement');
+const unlockStatus=document.getElementById('unlock-status');
+const unlockLiveLink=document.getElementById('unlock-live-link');
 if(webConfig.bypassBilibiliChecks)unlockRequirement.textContent='本地版可直接开启。';
 else if(webConfig.unlockVideoBvid)unlockRequirement.textContent='作者可直接开启，其他玩家需关注作者，并给指定视频点赞、投币、收藏。';
 if(typeof webConfig?.bypassBilibiliChecks!=='boolean')throw Error('缺少有效的 web-config.js 配置');
@@ -102,12 +104,12 @@ function normalizePreferences(value){
  return {targetFps:Math.max(10,Math.min(1000000000,Math.round(finite(value.targetFps,mobileUA?60:100)))),
   autoDetectFrameRate:!fixedMobileRate&&(typeof value.autoDetectFrameRate==='boolean'?value.autoDetectFrameRate:!mobileUA),landscapeUI:value.landscapeUI===true,showFps:value.showFps===true,unlockAllLevels:value.unlockAllLevels===true,
   sfxVolume:Math.max(0,Math.min(100,Math.round(finite(value.sfxVolume,100)))),
-  musicVolume:Math.max(0,Math.min(100,Math.round(finite(value.musicVolume,100)))),
+  musicVolume:Math.max(0,Math.min(100,Math.round(finite(value.musicVolume,100)))),muted:Number(value.muted)>0?1:0,
   fullscreen:typeof value.screenMode==='string'?value.screenMode==='fullscreen':value.fullscreen===true,
   aspect:['auto','4:3','16:9','21:9'].includes(value.aspect)?value.aspect:'auto'};
 }
-function fillPreferences(value){const p=normalizePreferences(value);fps.value=p.targetFps;autoFps.checked=p.autoDetectFrameRate;showFps.checked=p.showFps;unlockAll.checked=p.unlockAllLevels;landscape.checked=p.landscapeUI;volume.value=p.sfxVolume;musicVolume.value=p.musicVolume;launchFullscreen.checked=p.fullscreen;aspect.value=p.aspect;updateControls()}
-function preferences(){return normalizePreferences({targetFps:fps.value,autoDetectFrameRate:autoFps.checked,showFps:showFps.checked,unlockAllLevels:unlockAll.checked,landscapeUI:landscape.checked,sfxVolume:volume.value,musicVolume:musicVolume.value,fullscreen:launchFullscreen.checked,aspect:aspect.value})}
+function fillPreferences(value){const p=normalizePreferences(value);fps.value=p.targetFps;autoFps.checked=p.autoDetectFrameRate;showFps.checked=p.showFps;unlockAll.checked=p.unlockAllLevels;landscape.checked=p.landscapeUI;volume.value=p.sfxVolume;musicVolume.value=p.musicVolume;muteAudio.checked=p.muted===1;launchFullscreen.checked=p.fullscreen;aspect.value=p.aspect;updateControls()}
+function preferences(){return normalizePreferences({targetFps:fps.value,autoDetectFrameRate:autoFps.checked,showFps:showFps.checked,unlockAllLevels:unlockAll.checked,landscapeUI:landscape.checked,sfxVolume:volume.value,musicVolume:musicVolume.value,muted:muteAudio.checked?1:0,fullscreen:launchFullscreen.checked,aspect:aspect.value})}
 function showError(message){
  // Safari stacks can contain only frames, omitting the exception name/message.
  // Keep both before persisting or rendering, otherwise a useful trap becomes
@@ -290,7 +292,7 @@ async function saveSettings(p){
  delete previous.texturePackScale;
  const settings={landscapeUI:false,autoDetectFrameRate:true,targetFps:60,musicVolume:85,sfxVolume:100,screenMode:"windowed",hdr:false,...previous,targetFps:p.autoDetectFrameRate?refreshRate:p.targetFps,
   autoDetectFrameRate:p.autoDetectFrameRate,landscapeUI:p.landscapeUI&&Module.pvzViewport.width>=890,
-  unlockAllLevels:p.unlockAllLevels,sfxVolume:p.sfxVolume,musicVolume:p.musicVolume,screenMode:p.fullscreen?'fullscreen':'windowed',hdr:false};
+  unlockAllLevels:p.unlockAllLevels,sfxVolume:p.sfxVolume,musicVolume:p.musicVolume,muted:p.muted,screenMode:p.fullscreen?'fullscreen':'windowed',hdr:false};
  Module.pvzLandscapeActive=settings.landscapeUI;
  Module.FS.writeFile(saveRoot+'/settings.json',JSON.stringify(settings,null,2)+'\n');
  try{localStorage.setItem(storageKey,JSON.stringify(p))}catch{}
@@ -368,14 +370,25 @@ rewardStatus.textContent=webConfig.bypassBilibiliChecks?'本地版：已绕过 B
 let rewardBusy=false;
 async function authorize(){const {authorizeReward,provideBilibiliToy}=await import('./rewards.js');await authorizeReward(webConfig,provideBilibiliToy)}
 async function authorizeUnlock(){
- const {authorizeFullUnlock,provideBilibiliToy}=await import('./rewards.js');
- await authorizeFullUnlock(webConfig,provideBilibiliToy);
+ unlockStatus.textContent='正在验证全解锁权限…';
+ unlockLiveLink.hidden=true;
+ try{
+  const {authorizeFullUnlock,provideBilibiliToy}=await import('./rewards.js');
+  await withDeadline(authorizeFullUnlock(webConfig,provideBilibiliToy),'验证全解锁权限',10000);
+  unlockAuthorized=true;
+  unlockStatus.textContent='已开启全解锁。';
+  return true;
+ }catch(error){
+  unlockAll.checked=false;unlockAuthorized=false;
+  unlockStatus.textContent=error.message||String(error);
+  unlockLiveLink.hidden=error.code!=='TOY_HOST_ID_UNAVAILABLE';
+  return false;
+ }
 }
 unlockAll.addEventListener('change',async()=>{
- if(!unlockAll.checked)return;
+ if(!unlockAll.checked){unlockStatus.textContent='';unlockLiveLink.hidden=true;return}
  rewardBusy=true;unlockAll.disabled=true;start.disabled=true;
- try{await authorizeUnlock();unlockAuthorized=true;rewardStatus.textContent='已解锁全部关卡与 Limbo 入口。'}
- catch(error){unlockAll.checked=false;unlockAuthorized=false;rewardStatus.textContent=error.message||String(error)}
+ try{await authorizeUnlock()}
  finally{rewardBusy=false;unlockAll.disabled=false;start.disabled=!runtimeReady}
 });
 import('./save-editor-host.js').then(({connectSaveEditor})=>connectSaveEditor({
@@ -401,7 +414,11 @@ document.getElementById('save-local').onclick=()=>progressAction(async()=>{
 let startupPhase='页面初始化',startupMonitor=null;
 function setStartupPhase(phase){startupPhase=phase;startupMonitor?.setPhase(phase);diagnostics?.record('phase',phase)}
 function startupDeadline(promise,phase,milliseconds=30000){
- setStartupPhase(phase);let timer;
+ setStartupPhase(phase);
+ return withDeadline(promise,phase,milliseconds);
+}
+function withDeadline(promise,phase,milliseconds){
+ let timer;
  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(phase+'超时，请重新加载；若持续失败，请复制错误信息反馈。')),milliseconds)})]).finally(()=>clearTimeout(timer));
 }
 async function setBrowserFullscreen(enabled){
@@ -465,7 +482,7 @@ form.addEventListener('submit',async event=>{
  if(p.unlockAllLevels&&!unlockAuthorized){
   // Unlock WebAudio inside this gesture even if the account check awaits I/O.
   const audio=Module.pvzMusic.unlock();audio.catch(()=>{});
-  try{await authorizeUnlock();unlockAuthorized=true}catch(error){unlockAll.checked=false;rewardStatus.textContent=error.message||String(error);start.disabled=false;return}
+  if(!await authorizeUnlock()){start.disabled=false;return}
  }
  diagnostics?.start();
  try{
