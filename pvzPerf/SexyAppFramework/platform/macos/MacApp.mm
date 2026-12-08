@@ -360,6 +360,14 @@ void SexyAppBase::UpdateWindowGeometry()
     if (resized != DDInterface::RESULT_OK)
         throw NativeDisplayError(NativeDisplayOperation::ResizePreparedPresent, resized);
     mNativeResizePending = false;
+#ifdef PVZ_IOS
+    // UIKit can change drawable pixels without changing game-space geometry.
+    // WidgetManager::Resize cancels every captured finger, including taps
+    // whose release is still in the native event queue.
+    if (mWidgetManager->mWidth != mWidth || mWidgetManager->mHeight != mHeight ||
+        mWidgetManager->mMouseDestRect != mScreenBounds ||
+        mWidgetManager->mMouseSourceRect != mDDInterface->mVisibleGameRect)
+#endif
     mWidgetManager->Resize(mScreenBounds, mDDInterface->mVisibleGameRect);
     mWidgetManager->MarkAllDirty();
 }

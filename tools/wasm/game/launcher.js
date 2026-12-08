@@ -6,6 +6,7 @@ let unlockAuthorized=false;
 const landscape=document.getElementById('landscape-ui'),volume=document.getElementById('sfx-volume');
 const canvas=document.getElementById('canvas');
 const musicVolume=document.getElementById('music-volume'),launchFullscreen=document.getElementById('launch-fullscreen');
+const muteAudio=document.getElementById('mute-audio');
 const saveToolsReady=import('./save-tools.js'),lineupToolsReady=import('./lineups.js');
 const progressToolsReady=import('./progress-storage.js');
 const lineupStorageReady=import('./lineup-storage.js');
@@ -52,9 +53,8 @@ document.getElementById('diagnostics-close').onclick=()=>document.getElementById
 document.getElementById('diagnostics-copy').onclick=async()=>{
  const text=document.getElementById('diagnostics-text');try{await navigator.clipboard.writeText(text.value)}catch{text.focus();text.select()}
 };
-document.getElementById('diagnostics-download').onclick=async()=>{
+document.getElementById('diagnostics-download').onclick=()=>{
  const text=document.getElementById('diagnostics-text').value,file=new File([text],'pvz-diagnostics.json',{type:'application/json'});
- if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return}catch(error){if(error.name==='AbortError')return}}
  const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=file.name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 };
 window.addEventListener('pagehide',event=>{diagnostics?.pagehide(JSON.stringify({persisted:event.persisted,trusted:event.isTrusted}));localSaveStorage?.flush().catch(()=>{})});
@@ -117,12 +117,12 @@ function normalizePreferences(value){
  return {targetFps:Math.max(10,Math.min(1000000000,Math.round(finite(value.targetFps,mobileUA?60:100)))),
   autoDetectFrameRate:!fixedMobileRate&&(typeof value.autoDetectFrameRate==='boolean'?value.autoDetectFrameRate:!mobileUA),landscapeUI:value.landscapeUI===true,showFps:value.showFps===true,unlockAllLevels:value.unlockAllLevels===true,
   sfxVolume:Math.max(0,Math.min(100,Math.round(finite(value.sfxVolume,100)))),
-  musicVolume:Math.max(0,Math.min(100,Math.round(finite(value.musicVolume,100)))),
+  musicVolume:Math.max(0,Math.min(100,Math.round(finite(value.musicVolume,100)))),muted:Number(value.muted)>0?1:0,
   fullscreen:typeof value.screenMode==='string'?value.screenMode==='fullscreen':value.fullscreen===true,
   aspect:['auto','4:3','16:9','21:9'].includes(value.aspect)?value.aspect:'auto'};
 }
-function fillPreferences(value){const p=normalizePreferences(value);fps.value=p.targetFps;autoFps.checked=p.autoDetectFrameRate;showFps.checked=p.showFps;unlockAll.checked=p.unlockAllLevels;landscape.checked=p.landscapeUI;volume.value=p.sfxVolume;musicVolume.value=p.musicVolume;launchFullscreen.checked=p.fullscreen;aspect.value=p.aspect;updateControls()}
-function preferences(){return normalizePreferences({targetFps:fps.value,autoDetectFrameRate:autoFps.checked,showFps:showFps.checked,unlockAllLevels:unlockAll.checked,landscapeUI:landscape.checked,sfxVolume:volume.value,musicVolume:musicVolume.value,fullscreen:launchFullscreen.checked,aspect:aspect.value})}
+function fillPreferences(value){const p=normalizePreferences(value);fps.value=p.targetFps;autoFps.checked=p.autoDetectFrameRate;showFps.checked=p.showFps;unlockAll.checked=p.unlockAllLevels;landscape.checked=p.landscapeUI;volume.value=p.sfxVolume;musicVolume.value=p.musicVolume;muteAudio.checked=p.muted===1;launchFullscreen.checked=p.fullscreen;aspect.value=p.aspect;updateControls()}
+function preferences(){return normalizePreferences({targetFps:fps.value,autoDetectFrameRate:autoFps.checked,showFps:showFps.checked,unlockAllLevels:unlockAll.checked,landscapeUI:landscape.checked,sfxVolume:volume.value,musicVolume:musicVolume.value,muted:muteAudio.checked?1:0,fullscreen:launchFullscreen.checked,aspect:aspect.value})}
 function showError(message){
  // Safari stacks can contain only frames, omitting the exception name/message.
  // Keep both before persisting or rendering, otherwise a useful trap becomes
@@ -282,7 +282,7 @@ function loadNativeSettings(){try{return JSON.parse(Module.FS.readFile(saveRoot+
 async function saveSettings(p){
  const settings={...loadNativeSettings(),targetFps:p.autoDetectFrameRate?refreshRate:p.targetFps,
   autoDetectFrameRate:p.autoDetectFrameRate,landscapeUI:p.landscapeUI&&Module.pvzViewport.width>=890,
-  unlockAllLevels:p.unlockAllLevels,sfxVolume:p.sfxVolume,musicVolume:p.musicVolume,screenMode:p.fullscreen?'fullscreen':'windowed',customScale:0,hdr:false};
+  unlockAllLevels:p.unlockAllLevels,sfxVolume:p.sfxVolume,musicVolume:p.musicVolume,muted:p.muted,screenMode:p.fullscreen?'fullscreen':'windowed',customScale:0,hdr:false};
  Module.pvzLandscapeActive=settings.landscapeUI;
  Module.FS.writeFile(saveRoot+'/settings.json',JSON.stringify(settings,null,2)+'\n');
  try{localStorage.setItem(storageKey,JSON.stringify(p))}catch{}

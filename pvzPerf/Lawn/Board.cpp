@@ -8047,6 +8047,22 @@ static void DrawBoardBossPart(Zombie& theBoss, Graphics* g, std::int64_t theNow,
 	}
 }
 
+static void DrawBoardBossBody(Zombie& theBoss, Graphics* g, std::int64_t theNow)
+{
+	const float x = g->mTransX, y = g->mTransY;
+	if (!theBoss.BeginDraw(g))
+		return;
+
+	theBoss.DrawBossPart(theNow, g, BOSS_PART_BACK_LEG);
+	if (theBoss.IsDeadOrDying())
+		theBoss.DrawBossPart(theNow, g, BOSS_PART_BACK_ARM);
+	theBoss.DrawBossPart(theNow, g, BOSS_PART_FRONT_LEG);
+	theBoss.DrawBossPart(theNow, g, BOSS_PART_MAIN);
+	if (!theBoss.IsDeadOrDying())
+		theBoss.DrawBossPart(theNow, g, BOSS_PART_BACK_ARM);
+	theBoss.EndDraw(g, x, y);
+}
+
 static void DrawBoardZombieShadow(Zombie& theZombie, Graphics* g)
 {
 	const float x = g->mTransX, y = g->mTransY;
@@ -8372,18 +8388,33 @@ void Board::DrawGameObjects(Graphics* g)
 			}
 		}
 	}
+	unsigned aVisibleBossCount = 0;
+	if (aZombieRows.mBossCount > 1)
+	{
+		for (unsigned i = 0; i < aZombieRows.mBossCount && aVisibleBossCount < 2; ++i)
+		{
+			const auto* aBoss = ZombieAtSlot(aZombieRows.mBosses[i]);
+			aVisibleBossCount += aBoss->mVisible && !aBoss->mDead;
+		}
+	}
+	const bool aLayerBossBodies = aVisibleBossCount > 1;
 	for (unsigned i = 0; i < aZombieRows.mBossCount; ++i)
 	{
 		const auto aSlot = aZombieRows.mBosses[i];
 		auto* aZombie = ZombieAtSlot(aSlot);
 		if (aZombie->mDead)
 			continue;
-		const auto aLegRows = GetBossLegDrawRows(*mApp, *aZombie);
 		using Position = ZombieForegroundPosition;
-		collectZombieForeground(ForegroundSource::BossBackLeg, {static_cast<unsigned>(aLegRows.mBack), Position::kBossBody}, aSlot);
-		collectZombieForeground(ForegroundSource::BossFrontLeg, {static_cast<unsigned>(aLegRows.mFront), Position::kBossBody}, aSlot);
+		// Concurrent bosses share the main-body pass. Slot order places each
+		// complete body over the preceding one, even across different poses.
+		if (!aLayerBossBodies)
+		{
+			const auto aLegRows = GetBossLegDrawRows(*mApp, *aZombie);
+			collectZombieForeground(ForegroundSource::BossBackLeg, {static_cast<unsigned>(aLegRows.mBack), Position::kBossBody}, aSlot);
+			collectZombieForeground(ForegroundSource::BossFrontLeg, {static_cast<unsigned>(aLegRows.mFront), Position::kBossBody}, aSlot);
+			collectZombieForeground(ForegroundSource::BossBackArm, {aZombie->IsDeadOrDying() ? 1u : 4u, Position::kBossBackArm}, aSlot);
+		}
 		collectZombieForeground(ForegroundSource::BossMain, {4, Position::kBossBody}, aSlot);
-		collectZombieForeground(ForegroundSource::BossBackArm, {aZombie->IsDeadOrDying() ? 1u : 4u, Position::kBossBackArm}, aSlot);
 		if (const auto* aBall = mApp->ReanimationTryToGet(aZombie->mBossFireBallReanimID))
 		{
 			if (aBall->mLoopType == REANIM_LOOP)
@@ -8970,8 +9001,16 @@ void Board::DrawGameObjects(Graphics* g)
 			{
 				constexpr BossPart kParts[] = {BOSS_PART_BACK_LEG, BOSS_PART_FRONT_LEG, BOSS_PART_MAIN, BOSS_PART_BACK_ARM};
 				const auto aPart = kParts[aFirst - static_cast<unsigned>(Source::BossBackLeg)];
-				for (const auto aSlot : aSlots)
-					DrawBoardBossPart(*ZombieAtSlot(aSlot), g, aNow, aPart);
+				if (aLayerBossBodies && aPart == BOSS_PART_MAIN)
+				{
+					for (const auto aSlot : aSlots)
+						DrawBoardBossBody(*ZombieAtSlot(aSlot), g, aNow);
+				}
+				else
+				{
+					for (const auto aSlot : aSlots)
+						DrawBoardBossPart(*ZombieAtSlot(aSlot), g, aNow, aPart);
+				}
 				break;
 			}
 			case Source::BungeeTarget:

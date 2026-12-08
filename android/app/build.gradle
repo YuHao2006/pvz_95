@@ -4,14 +4,13 @@ if (stagingDir.isPresent()) layout.buildDirectory.set(file(stagingDir.get() + '/
 
 def gameRoot = rootProject.projectDir.parentFile
 def saveEditorAssets = layout.buildDirectory.dir('generated/pvz-save-assets')
-def stageSaveEditor = tasks.register('stageSaveEditor', Exec) {
-    def stageScript = new File(gameRoot, 'tools/stage-android-save-editor.py')
-    inputs.file(stageScript)
-    inputs.dir(new File(gameRoot, 'tools/bin/web'))
-    inputs.dir(file('src/main/save-editor'))
-    outputs.dir(saveEditorAssets)
-    def python = System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3'
-    commandLine python, stageScript, saveEditorAssets.get().dir('save-editor').asFile
+def stageSaveEditor = tasks.register('stageSaveEditor', Sync) {
+    from(new File(gameRoot, 'harmonyos/entry/src/main/resources/rawfile/save-editor'))
+    from(new File(gameRoot, 'tools/bin/web')) {
+        include 'lineup-library.js', 'save-codec.js', 'save-generate.js', 'save-lineups.js',
+                'save-model.js', 'save-prefab.js', 'save-tool-core.js'
+    }
+    into(saveEditorAssets.map { it.dir('save-editor') })
 }
 
 android { namespace 'com.openpvz.perf'; compileSdk 35
@@ -28,8 +27,8 @@ android { namespace 'com.openpvz.perf'; compileSdk 35
         buildConfigField 'boolean', 'HIGH_RESOLUTION', providers.gradleProperty('pvzHighResolution').getOrElse('false')
         buildConfigField 'boolean', 'BUNDLED_PAK', providers.gradleProperty('pvzBundledPak').getOrElse('false')
         manifestPlaceholders = [pvzVulkanCompatibility: compatibility]
-        versionCode 43
-        versionName '4.0.13'
+        versionCode 44
+        versionName '4.0.14'
         buildConfigField 'boolean', 'HDR_DEVICE_TEST', providers.gradleProperty('pvzHdrTest').getOrElse('false')
     }
     compileOptions {
