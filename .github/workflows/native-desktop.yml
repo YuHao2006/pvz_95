@@ -1,11 +1,11 @@
 name: Native desktop build
 on:
   push:
-    branches: [build/pvz95-v1.0.0-standard-linux-arm64]
+    branches: [build/pvz95-v1.0.2-standard-netdisk-mac]
   workflow_dispatch:
     inputs:
       platforms:
-        default: '["ubuntu-22.04-arm"]'
+        default: '["macos-26"]'
         type: string
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms || '["ubuntu-22.04-arm"]') }}
+        os: ${{ fromJSON(inputs.platforms || '["macos-26"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     steps:
@@ -37,12 +37,14 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y patchelf libpulse-dev libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libvulkan-dev spirv-tools xorg-dev
+            deb_arch=$(dpkg --print-architecture)
             for package in glslc libshaderc1; do
-              curl -fLsS --retry 3 "https://deb.debian.org/debian/pool/main/s/shaderc/${package}_2023.2-1_arm64.deb" -o /tmp/shaderc.deb
+              curl -fLsS --retry 3 "https://deb.debian.org/debian/pool/main/s/shaderc/${package}_2023.2-1_${deb_arch}.deb" -o /tmp/shaderc.deb
               dpkg-deb -x /tmp/shaderc.deb "$RUNNER_TEMP/shaderc"
             done
             mkdir -p "$RUNNER_TEMP/native-tools"
-            printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/usr/lib/aarch64-linux-gnu" exec "%s/usr/bin/glslc" "$@"\n' "$RUNNER_TEMP/shaderc" "$RUNNER_TEMP/shaderc" > "$RUNNER_TEMP/native-tools/glslc"
+            multiarch=$(gcc -print-multiarch)
+            printf '#!/bin/sh\nLD_LIBRARY_PATH="%s/usr/lib/%s-linux-gnu" exec "%s/usr/bin/glslc" "$@"\n' "$RUNNER_TEMP/shaderc" "${multiarch%-linux-gnu}" "$RUNNER_TEMP/shaderc" > "$RUNNER_TEMP/native-tools/glslc"
             chmod +x "$RUNNER_TEMP/native-tools/glslc"
             "$RUNNER_TEMP/native-tools/glslc" --version
             echo "$RUNNER_TEMP/native-tools" >> "$GITHUB_PATH"
@@ -115,6 +117,22 @@ jobs:
             lipo out/game/Release/pvz_perf -verify_arch arm64
             version=$(sed -n 's/.*mProductVersion = "\([0-9.]*\)";.*/\1/p' pvzPerf/LawnApp.cpp)
             sh tools/package-macos-game.sh out/game/Release out/packages "$version" without-pak
+            image=$(find out/packages -name '*.dmg' -print -quit)
+            mount="$RUNNER_TEMP/pvz95-image"
+            mkdir "$mount"
+            hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$image"
+            trap 'hdiutil detach "$mount"' EXIT
+            name=pvz95
+            original=$(find "$mount" -maxdepth 1 -name '*.app' -print -quit)
+            test -n "$original"
+            ditto "$original" "$RUNNER_TEMP/pvz95.app"
+            plist="$RUNNER_TEMP/pvz95.app/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.openpvz.95' "$plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleName $name" "$plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $name" "$plist"
+            codesign --force --sign - "$RUNNER_TEMP/pvz95.app"
+            codesign --verify --deep --strict "$RUNNER_TEMP/pvz95.app"
+            COPYFILE_DISABLE=1 tar -czf "$RUNNER_TEMP/app.tar.gz" -C "$RUNNER_TEMP" pvz95.app
           fi
           if [[ "$RUNNER_OS" == Linux ]]; then
             tar -czf "$RUNNER_TEMP/desktop.tar.gz" -C out/game/Release .
@@ -132,3 +150,4 @@ jobs:
             ${{ runner.temp }}/desktop-vulkan10.tar.gz
             ${{ runner.temp }}/desktop-combined.tar.gz
             out/packages/*.dmg
+            ${{ runner.temp }}/app.tar.gz
