@@ -1,11 +1,11 @@
 name: Native desktop build
 on:
   push:
-    branches: [build/pvz95-v1.0.2-hd-netdisk-mac]
+    branches: [build/pvz95-v1.0.2-hd-netdisk-mac15]
   workflow_dispatch:
     inputs:
       platforms:
-        default: '["macos-26"]'
+        default: '["macos-15"]'
         type: string
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms || '["macos-26"]') }}
+        os: ${{ fromJSON(inputs.platforms || '["macos-15"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     steps:
