@@ -10,6 +10,7 @@
 #include <string>
 #include <cstdio>
 #include <exception>
+#include <cstring>
 #ifdef _WIN32
 #include "SexyAppFramework/platform/windows/WindowApi.h"
 #else
@@ -21,6 +22,23 @@ bool (*gAppCloseRequest)();				//[0x69E6A0]
 
 namespace
 {
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__) && !defined(__OHOS__) && !defined(__EMSCRIPTEN__))
+class RendererProbe final : public LawnApp
+{
+public:
+    void Run()
+    {
+        mPrimaryThreadId = CurrentNativeThreadIdentity();
+#ifdef _WIN32
+        gHInstance = GetModuleHandle(nullptr);
+        RegisterWindowClasses();
+#endif
+        mWidgetManager->Resize(Rect(0, 0, mWidth, mHeight), Rect(0, 0, mWidth, mHeight));
+        MakeWindow();
+    }
+};
+#endif
+
 void WriteFatalLog(const char* message)
 {
 	TodLog("%s\n", message);
@@ -61,7 +79,7 @@ std::string SelectRuntimeRoot(const std::string& theExecutableDirectory)
 
 //0x44E8F0
 #ifdef _WIN32
-int WINAPI WinMain(_In_ HINSTANCE /* hInstance */, _In_opt_ HINSTANCE /* hPrevInstance */, _In_ LPSTR /* lpCmdLine */, _In_ int /* nCmdShow */)
+int WINAPI WinMain(_In_ HINSTANCE /* hInstance */, _In_opt_ HINSTANCE /* hPrevInstance */, _In_ LPSTR lpCmdLine, _In_ int /* nCmdShow */)
 #else
 #if defined(PVZ_IOS)
 int PvzIosRun(int argc, char** argv)
@@ -70,6 +88,27 @@ int main(int argc, char** argv)
 #endif
 #endif
 {
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__) && !defined(__OHOS__) && !defined(__EMSCRIPTEN__))
+#ifdef _WIN32
+    const bool aProbeRenderer = std::strcmp(lpCmdLine, "--probe-renderer") == 0;
+#else
+    const bool aProbeRenderer = argc == 2 && std::strcmp(argv[1], "--probe-renderer") == 0;
+#endif
+    if (aProbeRenderer)
+    {
+        try
+        {
+            RendererProbe aApp;
+            aApp.Run();
+            return 0;
+        }
+        catch (const std::exception& theError)
+        {
+            std::fprintf(stderr, "pvz_perf: %s\n", theError.what());
+            return 1;
+        }
+    }
+#endif
 	try {
     Sexy::EnableDenormalFlushForCurrentThread();
 #ifdef _WIN32
