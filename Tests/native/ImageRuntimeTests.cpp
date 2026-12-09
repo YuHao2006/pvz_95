@@ -111,6 +111,7 @@ bool FixtureCloseRequest() { return false; }
 bool (*gAppCloseRequest)() = FixtureCloseRequest;
 
 static bool gVramOnly=false,gCardAtlasOnly=false,gStepEventsOnly=false,gStepCuesOnly=false;
+static bool gSelectorWateringOnly=false;
 namespace
 {
 using namespace Sexy;
@@ -6047,6 +6048,98 @@ void ChallengeUnlockRulesRuntime(TestApp& app)
     std::cout<<"PASS menu unlock override: all playable modes, Limbo, false/true/false, unchanged profile and blocked custom placeholder\n";
 }
 
+void SelectorWateringRuntime(TestApp& app)
+{
+    PlayerInfo* savedProfile = app.mPlayerInfo;
+    ZenGarden* savedGarden = app.mZenGarden;
+    struct Restore {
+        TestApp& app;
+        PlayerInfo* profile;
+        ZenGarden* garden;
+        ~Restore() { app.mPlayerInfo = profile; app.mZenGarden = garden; }
+    } restore{app, savedProfile, savedGarden};
+    ZenGarden garden;
+    garden.mApp = &app;
+    app.mZenGarden = &garden;
+
+    auto& render = *app.mDDInterface->mRenderInterface;
+    const auto now = std::time(nullptr);
+    const auto draw = [&](GameSelector& selector, bool expectedBubble) {
+        std::unique_ptr<Image> target(render.CreateRenderImage(800, 600));
+        {
+            GpuImageDrawScope destination(render, target.get());
+            Graphics graphics(target.get());
+            graphics.mColor = Color::Black;
+            graphics.FillRect(0, 0, 800, 600);
+            selector.mOverlayWidget->Draw(&graphics);
+            if (expectedBubble) {
+                graphics.mLinearBlend = true;
+                const int x = selector.mZenGardenButton->mX - selector.mOverlayWidget->mX;
+                const int y = selector.mZenGardenButton->mY - selector.mOverlayWidget->mY;
+                Require(x >= 0 && x + 123 < 400 && y + 45 < 550 && y >= 0,
+                    "First selector pose did not position the watering can");
+                graphics.DrawImage(IMAGE_PLANTSPEECHBUBBLE, x + 106, y + 36);
+                graphics.DrawImage(IMAGE_WATERDROP, x + 123, y + 45);
+            }
+        }
+        render.Flush();
+        return render.ReadImagePixels(*target).pixels;
+    };
+
+    using Pixels = decltype(draw(std::declval<GameSelector&>(), false));
+    Pixels wet, expected;
+    for (int i : {0, 1, 2}) {
+        PlayerInfo legacy;
+        legacy.mId = 940 + i;
+        if (const char* existingProfile = std::getenv("PVZ95_EXISTING_PROFILE")) {
+            const auto copy = std::filesystem::path(Sexy::GetAppDataFolder()) /
+                ("user" + std::to_string(legacy.mId) + ".dat64");
+            std::filesystem::copy_file(existingProfile, copy, std::filesystem::copy_options::overwrite_existing);
+            Require(legacy.LoadDetails(), "Could not load the archived PvZ95 player details");
+        }
+        legacy.mLevel = 45;
+        legacy.mFinishedAdventure = 0;
+        legacy.mNumPottedPlants = 1;
+        auto& plant = legacy.mPottedPlant[0];
+        plant.mSeedType = SEED_SUNFLOWER;
+        plant.mPlantAge = PLANTAGE_SPROUT;
+        plant.mWhichZenGarden = GARDEN_MAIN;
+        plant.mFeedingsPerGrow = 3;
+        plant.mLastWateredTime = i == 1 ? now - 86400 : now;
+        plant.mLastNeedFulfilledTime = i == 2 ? now + 3600 : 0;
+        Require(legacy.SaveDetails(), "Could not persist the watering fixture");
+
+        PlayerInfo profile;
+        profile.mId = legacy.mId;
+        Require(profile.LoadDetails() && profile.mNumPottedPlants == 1 &&
+            profile.mPottedPlant[0].mLastWateredTime == plant.mLastWateredTime &&
+            profile.mPottedPlant[0].mLastNeedFulfilledTime == plant.mLastNeedFulfilledTime,
+            "Could not read the previous PVZUSR64 care timestamps");
+        app.mPlayerInfo = &profile;
+        Sexy::SRand(95102);
+        GameSelector selector(&app);
+        // Draw the actual overlay immediately after the constructor, before Update().
+        Require(selector.mZenGardenButton->mVisible && garden.PlantsNeedWater() == (i != 0),
+            "First selector draw used stale watering needs");
+        if (i == 2)
+            Require(profile.mPottedPlant[0].mLastNeedFulfilledTime == 0 &&
+                profile.mPottedPlant[0].mLastWateredTime == 0, "Future care timestamp was not normalized");
+        // The 95 opening pose starts below the viewport. Seek the widget's opening
+        // reanimation into view without running the selector's needs-update loop.
+        app.ReanimationGet(selector.mSelectorReanimID)->Seek(1, 1);
+        selector.TrackButton(selector.mZenGardenButton, ReanimTrackId::SelectorScreen_BG_Right, 900.0f, 360.0f);
+        const auto first = draw(selector, false);
+        if (i == 0) {
+            wet = first;
+            expected = draw(selector, true);
+            Require(wet != expected, "Watering bubble fixture drew no visible pixels");
+        } else {
+            Require(first == expected, "First selector frame did not draw the watering bubble beside the can");
+        }
+    }
+    std::cout << "PASS first selector watering bubble: just-watered, dry, future timestamp, overlay pixels\n";
+}
+
 void SelectorTrophyTouchRuntime(TestApp& app)
 {
     auto& manager=*app.mWidgetManager;
@@ -8968,6 +9061,7 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
     app.mMusicInterface=&silentMusicInterface;
     app.mReanimatorCache=&cache;
     sounds.allowSilentPlayback=true;
+    if(gSelectorWateringOnly) { SelectorWateringRuntime(app); return; }
     if(gStepCuesOnly) {
         CheckStepCueEvents(app);
         return;
@@ -10597,7 +10691,8 @@ int main(int argc, char** argv)
 {
     gCardAtlasOnly=argc==3 && std::string_view(argv[2])=="card-atlas";
     gStepCuesOnly=argc==3 && std::string_view(argv[2])=="step-cues";
-    gStepEventsOnly=gStepCuesOnly || (argc==3 && std::string_view(argv[2])=="step-events");
+    gSelectorWateringOnly=argc==3 && std::string_view(argv[2])=="selector-watering";
+    gStepEventsOnly=gSelectorWateringOnly || gStepCuesOnly || (argc==3 && std::string_view(argv[2])=="step-events");
     gAwardLightOnly=argc==3 && std::string_view(argv[2])=="award-light";
     gColumnSquashOnly=argc==3 && std::string_view(argv[2])=="column-squash";
     gVramOnly=gColumnSquashOnly || gAwardLightOnly || (argc==3 && std::string_view(argv[2])=="gpu-memory");

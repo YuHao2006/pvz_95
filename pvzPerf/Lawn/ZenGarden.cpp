@@ -896,6 +896,17 @@ void ZenGarden::UpdatePlantNeeds()
     for (int i = 0; i < mApp->mPlayerInfo->mNumPottedPlants; i++)
     {
         PottedPlant* aPottedPlant = PottedPlantFromIndex(i);
+        // Normalize saved times before the selector or the garden checks what the plant needs.
+        if (aPottedPlant->mLastWateredTime > mFrameTime ||
+            aPottedPlant->mLastNeedFulfilledTime > mFrameTime ||
+            aPottedPlant->mLastFertilizedTime > mFrameTime ||
+            aPottedPlant->mLastChocolateTime > mFrameTime)
+        {
+            aPottedPlant->mLastWateredTime = 0;
+            aPottedPlant->mLastNeedFulfilledTime = 0;
+            aPottedPlant->mLastFertilizedTime = 0;
+            aPottedPlant->mLastChocolateTime = 0;
+        }
         RefreshPlantNeeds(aPottedPlant);
     }
 }
@@ -2404,18 +2415,6 @@ void ZenGarden::PlantUpdateProduction(Plant* thePlant)
 void ZenGarden::PottedPlantUpdate(Plant* thePlant)
 {
     PottedPlant* aPottedPlant = PottedPlantFromIndex(thePlant->mPottedPlantIndex);
-	const long long aNow = mFrameTime;
-    if (aPottedPlant->mLastWateredTime > aNow ||
-        aPottedPlant->mLastNeedFulfilledTime > aNow ||
-        aPottedPlant->mLastFertilizedTime > aNow ||
-        aPottedPlant->mLastChocolateTime > aNow)
-    {
-        aPottedPlant->mLastWateredTime = 0;
-        aPottedPlant->mLastNeedFulfilledTime = 0;
-        aPottedPlant->mLastFertilizedTime = 0;
-        aPottedPlant->mLastChocolateTime = 0;
-    }
-
     if (thePlant->mIsAsleep)
     {
         return;

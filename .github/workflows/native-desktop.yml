@@ -119,6 +119,10 @@ jobs:
           if [[ "$RUNNER_OS" == Linux ]]; then
             tar -czf "$RUNNER_TEMP/desktop.tar.gz" -C out/game/Release .
             tar -czf "$RUNNER_TEMP/desktop-vulkan10.tar.gz" -C out/game-vulkan10/Release .
+            arch=${triplet%-linux}
+            python3 tools/package-combined-desktop.py linux "$RUNNER_TEMP/desktop-combined.tar.gz" \
+              --engine "$arch/vulkan13=out/game/Release" --engine "$arch/vulkan10=out/game-vulkan10/Release" \
+              --libraries "$arch=out/game/Release"
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -126,4 +130,5 @@ jobs:
           path: |
             ${{ runner.temp }}/desktop.tar.gz
             ${{ runner.temp }}/desktop-vulkan10.tar.gz
+            ${{ runner.temp }}/desktop-combined.tar.gz
             out/packages/*.dmg

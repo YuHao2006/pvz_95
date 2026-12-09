@@ -397,6 +397,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 	mLeafReanimID = mApp->ReanimationGetID(aLeafReanim);
 	mLeafCounter = 50;
 
+	TrackButton(mZenGardenButton, ReanimTrackId::SelectorScreen_BG_Right, SELECTOR_MAIN_PAGE_X + 100.0f, 360.0f);
 	SyncProfile(false);
 	mApp->PlaySample(Sexy::SOUND_ROLL_IN);
 
@@ -647,6 +648,8 @@ void GameSelector::SyncProfile(bool theShowLoading)
 	if (mHasTrophy && mSelectorState != SelectorAnimState::SELECTOR_OPEN)
 		AddTrophySparkle();
 
+	if (mApp->mZenGarden)
+		mApp->mZenGarden->UpdatePlantNeeds();
 	SyncButtons();
 	AlmanacInitForPlayer();
 	Board::sShownMoreSunTutorial = false;
@@ -826,8 +829,11 @@ void GameSelector::DrawOverlay(Graphics* g)
 
 	if (mZenGardenButton->mVisible && mApp->mZenGarden->PlantsNeedWater())
 	{
-		g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, mZenGardenButton->mX + 106, mZenGardenButton->mY + 36);
-		g->DrawImage(Sexy::IMAGE_WATERDROP, mZenGardenButton->mX + 123, mZenGardenButton->mY + 45);
+		// The button is positioned in selector coordinates. Draw in overlay coordinates.
+		const int aButtonX = mZenGardenButton->mX - mOverlayWidget->mX;
+		const int aButtonY = mZenGardenButton->mY - mOverlayWidget->mY;
+		g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, aButtonX + 106, aButtonY + 36);
+		g->DrawImage(Sexy::IMAGE_WATERDROP, aButtonX + 123, aButtonY + 45);
 	}
 
 	Reanimation* aHandReanim = mApp->ReanimationTryToGet(mHandReanimID);
