@@ -3219,6 +3219,45 @@ void PlantAttackCatalogRuntime(TestApp& app)
     std::cout<<"PASS complete Plant primary-behavior catalog: all "<<NUM_SEED_TYPES<<" SeedType values, four schedules each\n";
 }
 
+void CaptureDrawComparison(TestApp& app, Board& board, const char* name,
+    std::span<TodParticleSystem*> moving = {})
+{
+    if (!std::getenv("PVZ95_DRAW_COMPARE"))
+        return;
+    const auto affinity = SetThreadAffinityMask(GetCurrentThread(), DWORD_PTR{1} << 15);
+    Require(affinity != 0, "Could not pin board draw to LP15");
+    auto& render = *app.mDDInterface->mRenderInterface;
+    std::unique_ptr<Image> target(render.CreateRenderImage(800, 600));
+    constexpr int warmup = 100, samples = 501;
+    std::array<double, samples> elapsed{};
+    for (int i = 0; i < warmup + samples; ++i)
+    {
+        {
+            GpuImageDrawScope destination(render, target.get());
+            Graphics graphics(target.get());
+            graphics.mColor = Color(20, 32, 40);
+            graphics.FillRect(0, 0, 800, 600);
+            for (size_t j = 0; j < moving.size(); ++j)
+                moving[j]->mDrawPosition = (j * 7 + i) % 13;
+            const auto start = std::chrono::steady_clock::now();
+            board.DrawGameObjects(&graphics);
+            const auto end = std::chrono::steady_clock::now();
+            if (i >= warmup)
+                elapsed[i - warmup] = std::chrono::duration<double, std::micro>(end - start).count();
+        }
+        render.Flush();
+    }
+    const auto pixels = render.ReadImagePixels(*target);
+    Require(ImageLib::WritePNGImage(std::string(name) + ".png", 800, 600, pixels.pixels),
+        "Could not write comparison pixels");
+    std::ofstream raw(std::string(name) + ".us");
+    for (double value : elapsed)
+        raw << value << '\n';
+    std::sort(elapsed.begin(), elapsed.end());
+    std::cout << "LP15 " << name << " samples=" << samples << " median_us=" << elapsed[samples / 2] << std::endl;
+    SetThreadAffinityMask(GetCurrentThread(), affinity);
+}
+
 void CheckFlightDrawRuntime(TestApp& app)
 {
     ProjectileLoadResources();
@@ -3291,6 +3330,33 @@ void CheckFlightDrawRuntime(TestApp& app)
     bungee->mVisible=true;
     bungee->mBungeeDrawPhase=BungeeDrawPhase::Repelled;
     Require(draw()!=umbrellaOnly,"A repelled bungee was missing from the foreground pass");
+    if (std::getenv("PVZ95_DRAW_COMPARE"))
+    {
+        for (int row = 0; row < rows; ++row)
+            for (int col = 0; col < 9; ++col)
+                if (row != overlapRow || col != overlapCol)
+                    board.NewPlant(col, row, SEED_WALLNUT, SEED_NONE);
+        auto& clocks = *app.mEffectSystem->mReanimationHolder;
+        std::array<TodParticleSystem*, 24> particles{};
+        for (int i = 0; i < 24; ++i)
+        {
+            board.AddCoin(335 + i * 3, 300, COIN_GOLD, COIN_MOTION_COIN);
+            particles[i] = app.AddTodParticle(350 + i * 3, 300, BoardDrawPlacement::OnScreen(ScreenDrawPass::AboveUi),
+                PARTICLE_WALLNUT_EAT_LARGE, board.mLevelTimeNs);
+            Require(particles[i] != nullptr, "Missing foreground particle");
+        }
+        constexpr auto tick = 10'000'000ULL;
+        Sexy::ApplySimulationStep(tick);
+        for (int i = 0; i < 8; ++i)
+        {
+            board.mLevelTimeNs += tick;
+            clocks.mVisualTimeNs += tick;
+            clocks.mBattleTimeNs = board.mLevelTimeNs;
+            app.mEffectSystem->UpdateAt(clocks.mVisualTimeNs, clocks.mBattleTimeNs, clocks.mBattleTimeNs, tick, tick, tick);
+        }
+        CaptureDrawComparison(app, board, "cell-foreground");
+        CaptureDrawComparison(app, board, "moving-foreground", particles);
+    }
     std::cout<<"PASS overlapping umbrella and bungee appear in indexed draw passes\n";
 }
 
@@ -3351,6 +3417,7 @@ void CheckMultiBossDrawRuntime(TestApp& app)
     auto* fireball = app.ReanimationGet(first->mBossFireBallReanimID);
     fireball->PlayReanim(ReanimTrackId::anim_role, REANIM_LOOP, 0, 2.0f);
     const auto bothBalls = draw();
+    CaptureDrawComparison(app, board, "two-bosses");
     Require(secondBall != bothBalls, "The first Boss's fireball was lost while the second Boss had a ball");
     second->mBossFireBallReanimID = REANIMATIONID_NULL;
     const auto firstBall = draw();
@@ -3371,6 +3438,33 @@ void CheckMultiBossDrawRuntime(TestApp& app)
         board.FindBossBungeeOwner(board.ZombieGetID(secondBungee)) == second,
         "Boss bungee rope clipping resolved the wrong owner");
     std::cout << "PASS independent Boss bodies and ice/fire balls through Board draw passes\n";
+}
+
+void CheckBowlingDrawComparison(TestApp& app)
+{
+    if (!std::getenv("PVZ95_DRAW_COMPARE"))
+        return;
+    app.mGameMode = GAMEMODE_MINIGAME_WALLNUT_BOWLING;
+    Board board(&app);
+    board.mLevel = 8;
+    board.mBackground = BACKGROUND_1_DAY;
+    board.mNumWaves = 20;
+    board.mSeedBank->mNumPackets = 0;
+    for (int row = 0; row < MAX_GRID_SIZE_Y; ++row)
+    {
+        board.mPlantRow[row] = row < 5 ? PLANTROW_NORMAL : PLANTROW_DIRT;
+        board.mIceMinX[row] = 1000;
+    }
+    for (int row = 0; row < 5; ++row)
+        for (int col = 0; col < 8; ++col)
+        {
+            auto* nut = board.NewPlant(col, row, SEED_WALLNUT, SEED_NONE);
+            nut->mRow = (row + 1) % 5;
+            nut->mY = (nut->mY + board.GridToPixelY(col, nut->mRow)) / 2;
+            nut->RefreshDrawPlacement();
+            board.MovePlantCellBucket(nut, row, col);
+        }
+    CaptureDrawComparison(app, board, "bowling-cross-row");
 }
 
 void ZombieBehaviorCatalogRuntime(TestApp& app)
@@ -9362,12 +9456,16 @@ void StorePauseClockRuntime(TestApp& app, DecodeOnlySoundManager& sounds)
     }
     if(gPlantCatalogOnly) {PlantAttackCatalogRuntime(app);return;}
     if(gBossDrawOnly) {
+        Sexy::SRand(0xD2A7);
         app.mGameMode=GAMEMODE_ADVENTURE;
         app.mGameScene=SCENE_PLAYING;
         CheckMultiBossDrawRuntime(app);
         app.mBoard=nullptr;
         app.mEffectSystem->EffectSystemFreeAll();
         CheckFlightDrawRuntime(app);
+        app.mBoard=nullptr;
+        app.mEffectSystem->EffectSystemFreeAll();
+        CheckBowlingDrawComparison(app);
         app.mBoard=nullptr;
         app.mEffectSystem->EffectSystemFreeAll();
         if(const char* savePath=std::getenv("PVZ95_EXISTING_DAT64")) {
