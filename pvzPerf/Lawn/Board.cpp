@@ -7,6 +7,7 @@
 #include <optional>
 #include <bit>
 #include <initializer_list>
+#include <ranges>
 #include "ZenGarden.h"
 #include "LandscapeHud.h"
 #include "Sexy.TodLib/generated/SceneAtlasData.h"
@@ -2885,7 +2886,7 @@ void Board::RefreshPlantNonCellDraw(const Plant& thePlant)
 	const bool needsEarlyOrNonCellDraw = thePlant.mSquished ||
 		static_cast<unsigned>(thePlant.mRow) >= MAX_GRID_SIZE_Y ||
 		static_cast<unsigned>(thePlant.mPlantCol) >= MAX_GRID_SIZE_X ||
-		mApp->mGameMode == GAMEMODE_LIMBO_ZEN_GARDEN || mApp->IsWallnutBowlingLevel();
+		mApp->mGameMode == GAMEMODE_LIMBO_ZEN_GARDEN;
 	UpdateOrderedDrawList(ThePlantCellBucket().mEarlyOrNonCellDraws,
 		static_cast<std::uint16_t>(PlantSlotOf(&thePlant)), needsEarlyOrNonCellDraw);
 }
@@ -7929,13 +7930,6 @@ struct BoardDrawSlotStack
 		size = static_cast<std::uint16_t>(newSize);
 	}
 
-	void Rewind(std::uint16_t start, std::vector<std::uint16_t>& overflow)
-	{
-		size = start;
-		if (size > slots.size())
-			overflow.resize(size);
-	}
-
 	std::span<std::uint16_t> View(std::vector<std::uint16_t>& overflow)
 	{
 		return {size <= slots.size() ? slots.data() : overflow.data(), size};
@@ -7972,7 +7966,8 @@ void Board::DrawGameObjects(Graphics* g)
 	const auto& aZombieRows = TheZombieRowBucket();
 	auto& aCells = ThePlantCellBucket();
 	const bool aZenGarden = mApp->mGameMode == GAMEMODE_LIMBO_ZEN_GARDEN;
-	const bool aUsePlantCells = !aZenGarden && !mApp->IsWallnutBowlingLevel();
+	const bool aBowlingLevel = mApp->IsWallnutBowlingLevel();
+	const bool aUsePlantCells = !aZenGarden && !aBowlingLevel;
 	struct ForegroundCollectState { std::size_t mCount; bool mChanged; };
 	std::array<std::array<ForegroundCollectState, PLANT_FOREGROUND_CACHED_SOURCES>, MAX_GRID_SIZE_Y> aForegroundState;
 	std::array<unsigned, MAX_GRID_SIZE_Y> aForegroundUsed{};
@@ -8121,7 +8116,7 @@ void Board::DrawGameObjects(Graphics* g)
 	};
 
 	{
-		for (const auto aSlot : aCells.mEarlyOrNonCellDraws)
+		const auto collectNonCellPlant = [&](std::uint16_t aSlot)
 		{
 			auto* aPlant = PlantAtSlot(aSlot);
 			if (!aPlant->mDead && aPlant->mVisible && aPlant->mOnBungeeState == PlantOnBungeeState::NOT_ON_BUNGEE)
@@ -8165,6 +8160,17 @@ void Board::DrawGameObjects(Graphics* g)
 					}
 				}
 			}
+		};
+		if (aBowlingLevel)
+		{
+			Plant* aPlant = nullptr;
+			while (mPlants.IterateNext(aPlant))
+				collectNonCellPlant(static_cast<std::uint16_t>(PlantSlotOf(aPlant)));
+		}
+		else
+		{
+			for (const auto aSlot : aCells.mEarlyOrNonCellDraws)
+				collectNonCellPlant(aSlot);
 		}
 	}
 	unsigned aVisibleBossCount = 0;
@@ -8717,19 +8723,24 @@ void Board::DrawGameObjects(Graphics* g)
 			}
 
 			auto& aRun = aEntries[aFirst];
-			const auto aStart = aDelayedDraws.size;
-			do
+			const auto aSourceEntries = aRun;
+			if (aSecond == aSourceCount && (!IncludeRaisedArmor || aArmor.empty()))
+				aRun = {};
+			else
 			{
-				aDelayedDraws.Push(aRun.front().mSlot, mDelayedDrawOverflow);
-				aRun = aRun.subspan(1);
+				do
+				{
+					aRun = aRun.subspan(1);
+				}
+				while (!aRun.empty() &&
+					(aSecond == aSourceCount || comesBefore(aFirst, aRun.front(), aSecond, aEntries[aSecond].front())) &&
+					(!IncludeRaisedArmor || aArmor.empty() || comesBefore(aFirst, aRun.front(), anArmorSource, Draw{0, aArmor.front()})));
 			}
-			while (!aRun.empty() &&
-				(aSecond == aSourceCount || comesBefore(aFirst, aRun.front(), aSecond, aEntries[aSecond].front())) &&
-				(!IncludeRaisedArmor || aArmor.empty() || comesBefore(aFirst, aRun.front(), anArmorSource, Draw{0, aArmor.front()})));
 			if (aRun.empty())
 				aSources &= ~(1u << aFirst);
 
-			const auto aSlots = aDelayedDraws.View(mDelayedDrawOverflow).subspan(aStart);
+			const auto aSlots = aSourceEntries.first(aSourceEntries.size() - aRun.size()) |
+				std::views::transform(&Draw::mSlot);
 			switch (static_cast<Source>(aFirst))
 			{
 			case Source::Plant:
@@ -8846,7 +8857,6 @@ void Board::DrawGameObjects(Graphics* g)
 			case Source::Count:
 				break;
 			}
-			aDelayedDraws.Rewind(aStart, mDelayedDrawOverflow);
 		}
 	};
 	const auto drawBoundaryPass = [&](BoardBoundaryPass thePass)
